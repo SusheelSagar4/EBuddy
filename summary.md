@@ -119,3 +119,30 @@ Evaluated across **32 synthetic student profiles** (16 EE, 16 MM) covering CGPA 
 4. **CGPA Protection Activation Accuracy:** 10/10 (100.0%)
 5. **Readiness Gate Objective Gating Accuracy:** 32/32 (100.0%)
 6. **Faculty Match Verification Accuracy:** 32/32 (100.0%)
+
+---
+
+## 5. Higher Studies & Faculty Research Explorer (UI, API & Grounded Integration)
+
+To surface professor research projects, consultancy engagements, and research papers/publications directly in the unified 8-page Web UI (following the merge of `origin/main` into `core_to_core`), the following components were added and verified:
+
+### A. Repository & Faculty-Paper Attribution
+- **`app/kb/higher_studies_repo.py` (`HigherStudiesRepo`):** Loads `research_area.csv` (12 areas), `faculty.csv` (51 entries), `research_project.csv` (196 projects: 138 EE, 58 MM), `project_faculty.csv` (155 investigator links), `project_keyword.csv` (304 keywords), `consultancy_engagement.csv` (17 industry consultancies), `publication.csv` (102 selected faculty publications), and optional raw MME scholar metrics.
+- **`app/kb/core_to_core_repo.py` (`CoreToCoreRepo._load_paper_authors`, `get_authors_for_paper`, `get_papers_for_faculty`):** Links the 120 indexed papers in `papers.csv` to department faculty using explicit `faculty_id` mappings plus department-scoped surname + initial matching across `paper_authors.csv` and `data/raw/library/publications_*.csv`.
+- **`app/engine/faculty_matcher.py` & `app/services/approach_service.py`:** Updated to consume `get_papers_for_faculty()`, added deterministic tie-breaking by `faculty_id`, and removed an unused `app.llm.client` import to preserve engine import boundaries.
+
+### B. Service, API Routes & Planner Fix
+- **`app/services/higher_studies_service.py` (`HigherStudiesService`, `normalize_doi_url`):** Unifies professor directories, research projects (with funding agency, ₹ Lakhs grant, duration, scope text, keywords, and provenance/legibility flags), consultancies, indexed papers, selected publications, open-access-compliant guided paper reader insights, quiz grading, editable approach drafts (never auto-sending emails), and readiness gate evaluation.
+- **`app/services/project_kickoff_service.py` (`get_fellowships_and_timelines`):** Extracted pure read-only fellowship & timeline helper (`SURGE`, `DAAD WISE`, `Mitacs Globalink`, `IISc/TIFR VSRP`, `GATE`/`GRE` milestones).
+- **`app/api/ui_routes.py` & `app/main.py`:** Added page route `GET /higher-studies` and JSON endpoints under `/api/higher-studies/*` (`overview`, `professors`, `professors/{faculty_id}`, `projects`, `papers`, `papers/{paper_id}`, `papers/{paper_id}/quiz`, `approach`, `readiness/{student_id}`), plus `kb.faculty`, `kb.research_area`, `kb.research_project`, and `kb.publication` in the Admin KB table viewer.
+- **`app/engine/planner.py`:** Restored `sem_reqs = self.prog_requirements.get((prog_id, current_sem), [])` before the `elif sem_reqs:` branch (fixing a `NameError` from the merge so roadmap generation succeeds across EE, MM, and Higher Studies goals).
+
+### C. Web UI & Tutor Chat
+- **`app/templates/higher_studies.html`, `app/static/js/app.js`, `app/static/css/style.css`:** Interactive 4-tab explorer (**Professors & Labs**, **Research Projects**, **Research Papers & Reader**, **Pathways, Readiness & Fellowships**) with live search/filtering, skill-fit ranking toggle, professor detail panel (projects, consultancies, papers, publications, editable approach email generator), guided paper reader + comprehension quiz, and zero hardcoded external URLs (`http://`/`https://`).
+- **`app/templates/base.html`, `index.html`, `chat.html`, `admin.html`:** Added Higher Studies navigation tab, quick links, and Tutor Chat quick prompt.
+- **`app/agents/agent_4_query.py` & `app/services/chat_service.py`:** Integrated `higher_studies_service.answer_research_chat_query` so Tutor Chat answers professor, project, and paper queries with grounded KB citations.
+
+### D. Verification Summary (`tests/api/test_higher_studies_endpoints.py` & Regression Suite)
+- **43 passed** in `.venv\Scripts\python.exe -m pytest tests/api/test_higher_studies_endpoints.py tests/api/test_ui_endpoints.py tests/test_core_to_core.py tests/unit/test_import_boundaries.py tests/unit/test_no_external_references.py tests/unit/test_agent_features.py -v`.
+- **Live `uvicorn` probe:** Confirmed HTTP `200` on `/`, `/goals`, `/roadmap`, `/diagnostic`, `/higher-studies`, `/api/higher-studies/*`, and `POST /api/roadmap/generate` for `GOAL_EE_RES_HIGHER_STUDIES`.
+

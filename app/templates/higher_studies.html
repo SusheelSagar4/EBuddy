@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+
+{% block title %}Higher Studies & Faculty Research{% endblock %}
+
+{% block content %}
+<div class="page-header" style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px;">
+  <div>
+    <h1>Higher Studies & Faculty Research Explorer</h1>
+    <p>Explore IIT Bhubaneswar professors, sponsored research projects, consultancy engagements, published research papers, and verified fellowship pathways.</p>
+  </div>
+  <div id="hs-student-badge" style="display: flex; align-items: center; gap: 8px;"></div>
+</div>
+
+<!-- Grounding Notice -->
+<div class="alert alert-info" style="margin-bottom: 20px;">
+  <strong>Verified Grounding & Data Ethics:</strong> All professor profiles, grant amounts, project scopes, and paper records are sourced strictly from institutional seed records. Non-open-access papers show abstract/metadata only, and EBuddy never contacts faculty on your behalf.
+</div>
+
+<!-- KPI Summary Strip -->
+<div id="hs-kpi-grid" class="grid-4" style="margin-bottom: 24px;">
+  <div class="card kpi-card"><div class="kpi-label">Department Faculty</div><div class="kpi-value">—</div></div>
+  <div class="card kpi-card"><div class="kpi-label">Research Projects</div><div class="kpi-value">—</div></div>
+  <div class="card kpi-card"><div class="kpi-label">Research Papers</div><div class="kpi-value">—</div></div>
+  <div class="card kpi-card"><div class="kpi-label">Open-Access Snippets</div><div class="kpi-value">—</div></div>
+</div>
+
+<!-- Sub-navigation Tabs -->
+<div class="hs-tabs" role="tablist" aria-label="Higher Studies Sections">
+  <button class="hs-tab-btn active" role="tab" aria-selected="true" data-hs-tab="professors">👨‍🏫 Professors & Labs</button>
+  <button class="hs-tab-btn" role="tab" aria-selected="false" data-hs-tab="projects">🔬 Research Projects</button>
+  <button class="hs-tab-btn" role="tab" aria-selected="false" data-hs-tab="papers">📄 Research Papers & Reader</button>
+  <button class="hs-tab-btn" role="tab" aria-selected="false" data-hs-tab="pathways">🎓 Pathways, Readiness & Fellowships</button>
+</div>
+
+<!-- Tab 1: Professors & Labs -->
+<section id="hs-panel-professors" class="hs-tab-panel active">
+  <div class="card hs-filter-bar">
+    <div class="hs-filter-grid">
+      <div>
+        <label for="prof-search" class="filter-label">Search Professor, Lab, Topic or Keyword</label>
+        <input id="prof-search" type="text" class="filter-input" placeholder="e.g., Samantaray, Smart Grid, Hydrogen, Alloy...">
+      </div>
+      <div>
+        <label for="prof-dept" class="filter-label">Department</label>
+        <select id="prof-dept" class="filter-input">
+          <option value="ALL">All Departments (EE & MM)</option>
+          <option value="EE">Electrical Engineering (EE)</option>
+          <option value="MM">Metallurgical & Materials (MM)</option>
+        </select>
+      </div>
+      <div>
+        <label for="prof-area" class="filter-label">Research Area</label>
+        <select id="prof-area" class="filter-input">
+          <option value="">All Research Areas</option>
+        </select>
+      </div>
+      <div>
+        <label for="prof-ug" class="filter-label">UG Mentorship</label>
+        <select id="prof-ug" class="filter-input">
+          <option value="">Any Availability</option>
+          <option value="yes">Accepts UG Students (Yes)</option>
+          <option value="unknown">Status Unknown</option>
+          <option value="no">Not Currently Taking UG</option>
+        </select>
+      </div>
+    </div>
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 14px; flex-wrap: wrap; gap: 10px;">
+      <label style="display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.9rem; font-weight: 600; color: var(--color-primary);">
+        <input type="checkbox" id="prof-rank-toggle" checked style="width: 16px; height: 16px;">
+        Rank by My Diagnostic Skill Fit & Research Alignment
+      </label>
+      <span id="prof-count-label" style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;">Loading professors...</span>
+    </div>
+  </div>
+
+  <!-- Professor Detail View (shown when a professor is selected) -->
+  <div id="professor-detail-panel" style="display: none;"></div>
+
+  <!-- Professor Grid -->
+  <div id="professors-list" class="grid-2">
+    <div style="color: var(--text-muted); padding: 24px 0;">Loading verified faculty directory...</div>
+  </div>
+</section>
+
+<!-- Tab 2: Research Projects Explorer -->
+<section id="hs-panel-projects" class="hs-tab-panel" style="display: none;">
+  <div class="card hs-filter-bar">
+    <div class="hs-filter-grid">
+      <div>
+        <label for="proj-search" class="filter-label">Search Project Title, Funding Agency or Keyword</label>
+        <input id="proj-search" type="text" class="filter-input" placeholder="e.g., Substation, DST, Steel, Biomass, VLSI...">
+      </div>
+      <div>
+        <label for="proj-dept" class="filter-label">Department</label>
+        <select id="proj-dept" class="filter-input">
+          <option value="ALL">All Departments (EE & MM)</option>
+          <option value="EE">Electrical Engineering (EE)</option>
+          <option value="MM">Metallurgical & Materials (MM)</option>
+        </select>
+      </div>
+      <div>
+        <label for="proj-area" class="filter-label">Project Area</label>
+        <select id="proj-area" class="filter-input">
+          <option value="">All Project Areas</option>
+        </select>
+      </div>
+      <div>
+        <label for="proj-detail-filter" class="filter-label">Record Detail / Funding</label>
+        <select id="proj-detail-filter" class="filter-input">
+          <option value="all">All Projects</option>
+          <option value="funded">Disclosed Grant Only</option>
+          <option value="full">Full Scope Available</option>
+          <option value="title_only">Title-Only Archive Records</option>
+        </select>
+      </div>
+    </div>
+    <div style="margin-top: 12px; display: flex; justify-content: flex-end;">
+      <span id="proj-count-label" style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;">Loading projects...</span>
+    </div>
+  </div>
+
+  <div id="projects-list" style="display: flex; flex-direction: column; gap: 16px;">
+    <div style="color: var(--text-muted); padding: 24px 0;">Loading sponsored research projects...</div>
+  </div>
+</section>
+
+<!-- Tab 3: Research Papers & Guided Reader -->
+<section id="hs-panel-papers" class="hs-tab-panel" style="display: none;">
+  <div class="card hs-filter-bar">
+    <div class="hs-filter-grid">
+      <div>
+        <label for="paper-search" class="filter-label">Search Paper Title, Author, Venue or Skill</label>
+        <input id="paper-search" type="text" class="filter-input" placeholder="e.g., Microgrid, Corrosion, IEEE, Sintering...">
+      </div>
+      <div>
+        <label for="paper-dept" class="filter-label">Department</label>
+        <select id="paper-dept" class="filter-input">
+          <option value="ALL">All Departments (EE & MM)</option>
+          <option value="EE">Electrical Engineering (EE)</option>
+          <option value="MM">Metallurgical & Materials (MM)</option>
+        </select>
+      </div>
+      <div>
+        <label for="paper-access" class="filter-label">Access & Source Type</label>
+        <select id="paper-access" class="filter-input">
+          <option value="all">All Papers & Selected Publications</option>
+          <option value="oa">Open Access Indexed Papers Only</option>
+          <option value="indexed">Indexed Library Papers Only (120)</option>
+        </select>
+      </div>
+    </div>
+    <div style="margin-top: 12px; display: flex; justify-content: flex-end;">
+      <span id="paper-count-label" style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;">Loading papers...</span>
+    </div>
+  </div>
+
+  <!-- Guided Paper Reader Panel -->
+  <div id="paper-reader-panel" style="display: none; margin-bottom: 24px;"></div>
+
+  <!-- Papers List -->
+  <div id="papers-list" style="display: flex; flex-direction: column; gap: 16px;">
+    <div style="color: var(--text-muted); padding: 24px 0;">Loading verified research papers...</div>
+  </div>
+</section>
+
+<!-- Tab 4: Pathways, Readiness Gate & Fellowships -->
+<section id="hs-panel-pathways" class="hs-tab-panel" style="display: none;">
+  <div id="pathways-content">
+    <div style="color: var(--text-muted); padding: 24px 0;">Loading higher studies pathways and readiness gate...</div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    EBuddy.initHigherStudies();
+  });
+</script>
+{% endblock %}

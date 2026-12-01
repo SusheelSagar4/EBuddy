@@ -52,6 +52,8 @@ class Plan(BaseContract):
     plan_diff: Optional[PlanDiff] = None
     what_changed_and_why: Optional[str] = None
     mismatch_warning: Optional[Dict[str, Any]] = None
+    conflict_flag: Optional[str] = None
+    optional_overload_proposals: List[Dict[str, Any]] = []
     is_active: bool = True
     created_at: datetime
 

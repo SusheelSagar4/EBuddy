@@ -1,10 +1,10 @@
 import os
-import math
+import re
+import csv
 from typing import List, Dict, Optional, Any
 from app.contracts.core_to_core import Faculty, FacultyMatch, Paper
 from app.contracts.student import SkillState
 from app.kb.core_to_core_repo import core_kb_repo
-from app.llm.client import llm_client
 
 class FacultyMatcherEngine:
     """
@@ -41,18 +41,6 @@ class FacultyMatcherEngine:
         student_skills = {s.skill_id: s.estimated_level / 100.0 for s in skill_states}
         matches = []
 
-        # Pre-group papers by faculty ID from paper_authors.csv or heuristics
-        # In our seed data, papers are mapped by faculty_id or author order
-        paper_author_file = os.path.join(self.kb_repo.seed_dir, "paper_authors.csv")
-        fac_papers_map: Dict[str, List[str]] = {}
-        if os.path.exists(paper_author_file):
-            import csv
-            with open(paper_author_file, "r", encoding="utf-8") as f:
-                for r in csv.DictReader(f):
-                    fid = r.get("faculty_id")
-                    if fid:
-                        fac_papers_map.setdefault(fid, []).append(r["paper_id"])
-
         for fac in all_faculty:
             # 1. Area Similarity (w1)
             fac_areas = self.kb_repo.get_faculty_areas(fac.id)
@@ -66,8 +54,8 @@ class FacultyMatcherEngine:
 
             # 2. Skill Fit (w2)
             # Find required skills from papers associated with this faculty
-            p_ids = fac_papers_map.get(fac.id, [])
-            paper_objs = [self.kb_repo.papers[pid] for pid in p_ids if pid in self.kb_repo.papers]
+            paper_objs = self.kb_repo.get_papers_for_faculty(fac.id)
+            p_ids = [p.id for p in paper_objs]
             
             req_skills = set()
             for pid in p_ids:
@@ -153,8 +141,8 @@ class FacultyMatcherEngine:
                 match_reason=reason
             ))
 
-        # Sort descending by match_score
-        matches.sort(key=lambda m: m.match_score, reverse=True)
+        # Sort descending by match_score, deterministic tie-break by faculty_id
+        matches.sort(key=lambda m: (-m.match_score, m.faculty_id))
         return matches[:top_k]
 
 faculty_matcher_engine = FacultyMatcherEngine()

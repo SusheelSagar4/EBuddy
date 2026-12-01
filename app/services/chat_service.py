@@ -150,23 +150,14 @@ class ChatService:
                     f"*(This was a side inquiry. Your active Version {pinned['plan_version']} study plan remains unchanged.)*"
                 )
 
-        # 2. Faculty lookup side question (e.g., "Tell me about Dr. Abhik Jana")
-        msg_lower = message.lower()
-        for fid, fac in core_kb_repo.faculty.items():
-            if fac.name.lower() in msg_lower or fid.lower() in msg_lower:
-                areas = [core_kb_repo.research_areas[fa.area_id].name for fa in core_kb_repo.get_faculty_areas(fac.id) if fa.area_id in core_kb_repo.research_areas]
-                area_str = ", ".join(areas) if areas else "Core Department Research"
-                return (
-                    f"**Faculty Profile - {fac.name}:**\n"
-                    f"- **Designation:** {fac.designation} | **Department:** {fac.department}\n"
-                    f"- **Lab:** {fac.lab_name or 'Department Research Facility'}\n"
-                    f"- **Research Areas:** {area_str}\n"
-                    f"- **UG Mentorship:** {fac.takes_ug_students.capitalize()}\n"
-                    f"- **Profile:** {fac.profile_url}\n\n"
-                    f"*(Your current study roadmap remains active. Would you like to check readiness criteria to approach this faculty?)*"
-                )
+        # 2. Faculty & Research lookup side question (e.g., "Tell me about Dr. Abhik Jana" or projects/papers)
+        from app.services.higher_studies_service import higher_studies_service
+        research_ans = higher_studies_service.answer_research_chat_query(message, pinned.get("programme_id"))
+        if research_ans:
+            return research_ans["response"]
 
         # 3. Academic rule side question (e.g., "credit limit", "backlogs")
+        msg_lower = message.lower()
         if any(kw in msg_lower for kw in ["credit cap", "maximum credit", "credit limit", "how many credits"]):
             return (
                 "**Institutional Regulation (RULE_SEM_CREDIT_CAP_REGULAR):**\n"
