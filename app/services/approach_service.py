@@ -29,17 +29,18 @@ class ApproachService:
         if not fac:
             raise ValueError(f"Faculty ID '{faculty_id}' not found in verified database.")
 
-        # Retrieve verified papers for this faculty
-        paper_author_file = os.path.join(self.kb_repo.seed_dir, "paper_authors.csv")
-        fac_paper_ids = []
-        if os.path.exists(paper_author_file):
-            import csv
-            with open(paper_author_file, "r", encoding="utf-8") as f:
-                for r in csv.DictReader(f):
-                    if r.get("faculty_id") == faculty_id:
-                        fac_paper_ids.append(r["paper_id"])
-
-        papers = [self.kb_repo.papers[pid] for pid in fac_paper_ids if pid in self.kb_repo.papers]
+        # Retrieve verified papers for this faculty (preferring enriched repo index)
+        papers = self.kb_repo.get_papers_for_faculty(faculty_id)
+        if not papers:
+            paper_author_file = os.path.join(self.kb_repo.seed_dir, "paper_authors.csv")
+            fac_paper_ids = []
+            if os.path.exists(paper_author_file):
+                import csv
+                with open(paper_author_file, "r", encoding="utf-8") as f:
+                    for r in csv.DictReader(f):
+                        if r.get("faculty_id") == faculty_id:
+                            fac_paper_ids.append(r["paper_id"])
+            papers = [self.kb_repo.papers[pid] for pid in fac_paper_ids if pid in self.kb_repo.papers]
         primary_paper = papers[0] if papers else None
         paper_citation = (
             f"'{primary_paper.title}' ({primary_paper.year}, {primary_paper.venue})" 

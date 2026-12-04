@@ -1,5 +1,6 @@
 import os
 import csv
+import re
 from typing import List, Dict, Optional, Any
 from app.contracts.core_to_core import (
     AcademicCalendarWeek,
@@ -29,6 +30,9 @@ class CoreToCoreRepo:
         self.papers: Dict[str, Paper] = {}
         self.paper_chunks: List[PaperChunk] = []
         self.paper_skills: List[PaperSkill] = []
+        self.paper_authors: Dict[str, List[Dict[str, str]]] = {}
+        self._paper_institute_authors: Dict[str, str] = {}
+        self._faculty_papers_map: Dict[str, List[str]] = {}
         self.taster_tasks: Dict[str, TasterTask] = {}
         self.industry_milestones: Dict[str, IndustryMilestone] = {}
         self._load()
@@ -179,6 +183,66 @@ class CoreToCoreRepo:
                         source_url=r.get("source_url") or None
                     )
 
+        # 11. Paper Authors & Faculty-Paper Index
+        self._load_paper_authors()
+
+    def _load_paper_authors(self):
+        pa_path = os.path.join(self.seed_dir, "paper_authors.csv")
+        if os.path.exists(pa_path):
+            with open(pa_path, "r", encoding="utf-8") as f:
+                for r in csv.DictReader(f):
+                    pid = r["paper_id"]
+                    self.paper_authors.setdefault(pid, []).append({
+                        "faculty_id": (r.get("faculty_id") or "").strip(),
+                        "author_name": (r.get("author_name") or "").strip(),
+                        "author_order": (r.get("author_order") or "1").strip(),
+                    })
+                    fid = (r.get("faculty_id") or "").strip()
+                    if fid and pid not in self._faculty_papers_map.get(fid, []):
+                        self._faculty_papers_map.setdefault(fid, []).append(pid)
+
+        # Enrich author attribution from raw library metadata if present on disk
+        raw_lib_dir = os.path.join("data", "raw", "library")
+        raw_by_title: Dict[str, str] = {}
+        for fn in ["publications_electrical.csv", "publications_metallurgy.csv"]:
+            fpath = os.path.join(raw_lib_dir, fn)
+            if os.path.exists(fpath):
+                with open(fpath, "r", encoding="utf-8") as f:
+                    for r in csv.DictReader(f):
+                        title_key = (r.get("title") or "").strip().lower()
+                        inst_auth = (r.get("institute_author") or "").strip()
+                        if title_key and inst_auth:
+                            raw_by_title[title_key] = inst_auth
+
+        for pid, paper in self.papers.items():
+            inst_auth = raw_by_title.get(paper.title.strip().lower(), "")
+            if inst_auth:
+                self._paper_institute_authors[pid] = inst_auth
+
+        # Match papers to faculty within the same department by surname + first initial
+        for fac in self.faculty.values():
+            clean = re.sub(r"\(.*?\)", "", fac.name).replace("Dr.", "").replace("Prof.", "").strip()
+            parts = [x.strip(".,") for x in clean.split() if x.strip(".,")]
+            if not parts:
+                continue
+            surname = parts[-1].lower()
+            first_init = parts[0][0].lower()
+            if len(surname) < 2:
+                continue
+            pattern = re.compile(rf"\b{re.escape(surname)}[\s,]+{re.escape(first_init)}", re.IGNORECASE)
+            dept_prefix = f"PAPER_{fac.department.upper()}_"
+            for pid, paper in self.papers.items():
+                if not pid.startswith(dept_prefix):
+                    continue
+                author_texts = [a["author_name"] for a in self.paper_authors.get(pid, [])]
+                if pid in self._paper_institute_authors:
+                    author_texts.append(self._paper_institute_authors[pid])
+                combined = " ; ".join(author_texts)
+                if combined and pattern.search(combined):
+                    existing = self._faculty_papers_map.setdefault(fac.id, [])
+                    if pid not in existing:
+                        existing.append(pid)
+
     def get_calendar_week(self, week_number: int) -> Optional[AcademicCalendarWeek]:
         for w in self.academic_calendar:
             if w.week_number == week_number:
@@ -194,12 +258,27 @@ class CoreToCoreRepo:
     def get_faculty_areas(self, faculty_id: str) -> List[FacultyArea]:
         return [fa for fa in self.faculty_areas if fa.faculty_id == faculty_id]
 
+    def get_authors_for_paper(self, paper_id: str) -> str:
+        inst = self._paper_institute_authors.get(paper_id)
+        pa_list = [a["author_name"] for a in self.paper_authors.get(paper_id, []) if a.get("author_name")]
+        if inst and pa_list:
+            return inst if len(inst) >= len(pa_list[0]) else "; ".join(pa_list)
+        return inst or "; ".join(pa_list) or "IIT Bhubaneswar Faculty / Researchers"
+
+    def get_papers_for_faculty(self, faculty_id: str) -> List[Paper]:
+        pids = self._faculty_papers_map.get(faculty_id, [])
+        return [self.papers[pid] for pid in pids if pid in self.papers]
+
     def get_papers_by_author(self, author_name: str) -> List[Paper]:
         author_clean = author_name.strip().lower()
-        # Search via paper title or doi or matched author in metadata
         matching = []
-        for p in self.papers.values():
-            if author_clean in p.venue.lower() or author_clean in p.doi_or_url.lower():
+        for pid, p in self.papers.items():
+            authors_str = self.get_authors_for_paper(pid).lower()
+            if (
+                author_clean in authors_str
+                or author_clean in p.venue.lower()
+                or author_clean in p.doi_or_url.lower()
+            ):
                 matching.append(p)
         return matching
 

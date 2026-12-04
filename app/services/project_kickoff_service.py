@@ -18,55 +18,10 @@ class ProjectKickoffService:
         self.research_projects: Dict[str, Dict[str, Any]] = {}
         self.research_logs: Dict[str, List[ResearchLogEntry]] = {}
 
-    def kickoff_research_project(
-        self,
-        student_id: str,
-        faculty_id: str,
-        project_title: str
-    ) -> Dict[str, Any]:
-        fac = self.kb_repo.get_faculty_by_id(faculty_id)
-        fac_name = fac.name if fac else "Department Faculty"
-
-        milestones = [
-            ResearchMilestone(
-                milestone_id=f"MILESTONE_RES_01_{uuid.uuid4().hex[:4]}",
-                phase="Phase 1: Literature Synthesis & Problem Formulation",
-                title="Comprehensive Literature Review & Baseline Reproduction",
-                description=f"Read top publications from Prof. {fac_name}'s group; reproduce analytical baseline model.",
-                target_week="Weeks 1-4",
-                deliverable="Literature review report with cited equations and parameter table.",
-                status="in_progress"
-            ),
-            ResearchMilestone(
-                milestone_id=f"MILESTONE_RES_02_{uuid.uuid4().hex[:4]}",
-                phase="Phase 2: Methodology & Simulation Setup",
-                title="Simulation Formulation / Experimental Design",
-                description="Formulate boundary conditions, code simulation scripts or laboratory protocol setup.",
-                target_week="Weeks 5-8",
-                deliverable="Validated simulation code / baseline experimental setup logs.",
-                status="pending"
-            ),
-            ResearchMilestone(
-                milestone_id=f"MILESTONE_RES_03_{uuid.uuid4().hex[:4]}",
-                phase="Phase 3: Execution & Comparative Analysis",
-                title="Parametric Testing & Results Verification",
-                description="Execute comparative test matrix; benchmark performance against existing published literature.",
-                target_week="Weeks 9-12",
-                deliverable="Comparative result plots, error convergence curves, and discussion notes.",
-                status="pending"
-            ),
-            ResearchMilestone(
-                milestone_id=f"MILESTONE_RES_04_{uuid.uuid4().hex[:4]}",
-                phase="Phase 4: Manuscript Preparation & Next Steps",
-                title="Technical Report & Pre-print Drafting",
-                description="Compile technical paper draft following IEEE/Springer LaTeX templates; review with advisor.",
-                target_week="Weeks 13-16",
-                deliverable="Full manuscript draft and project repository archive.",
-                status="pending"
-            )
-        ]
-
-        next_steps = [
+    @staticmethod
+    def get_fellowships_and_timelines() -> List[Dict[str, Any]]:
+        """Verified higher studies fellowships and graduate admission milestones."""
+        return [
             {
                 "category": "Verified Competitive Research Fellowships & Internships",
                 "opportunities": [
@@ -129,6 +84,56 @@ class ProjectKickoffService:
                 ]
             }
         ]
+
+    def kickoff_research_project(
+        self,
+        student_id: str,
+        faculty_id: str,
+        project_title: str
+    ) -> Dict[str, Any]:
+        fac = self.kb_repo.get_faculty_by_id(faculty_id)
+        fac_name = fac.name if fac else "Department Faculty"
+
+        milestones = [
+            ResearchMilestone(
+                milestone_id=f"MILESTONE_RES_01_{uuid.uuid4().hex[:4]}",
+                phase="Phase 1: Literature Synthesis & Problem Formulation",
+                title="Comprehensive Literature Review & Baseline Reproduction",
+                description=f"Read top publications from Prof. {fac_name}'s group; reproduce analytical baseline model.",
+                target_week="Weeks 1-4",
+                deliverable="Literature review report with cited equations and parameter table.",
+                status="in_progress"
+            ),
+            ResearchMilestone(
+                milestone_id=f"MILESTONE_RES_02_{uuid.uuid4().hex[:4]}",
+                phase="Phase 2: Methodology & Simulation Setup",
+                title="Simulation Formulation / Experimental Design",
+                description="Formulate boundary conditions, code simulation scripts or laboratory protocol setup.",
+                target_week="Weeks 5-8",
+                deliverable="Validated simulation code / baseline experimental setup logs.",
+                status="pending"
+            ),
+            ResearchMilestone(
+                milestone_id=f"MILESTONE_RES_03_{uuid.uuid4().hex[:4]}",
+                phase="Phase 3: Execution & Comparative Analysis",
+                title="Parametric Testing & Results Verification",
+                description="Execute comparative test matrix; benchmark performance against existing published literature.",
+                target_week="Weeks 9-12",
+                deliverable="Comparative result plots, error convergence curves, and discussion notes.",
+                status="pending"
+            ),
+            ResearchMilestone(
+                milestone_id=f"MILESTONE_RES_04_{uuid.uuid4().hex[:4]}",
+                phase="Phase 4: Manuscript Preparation & Next Steps",
+                title="Technical Report & Pre-print Drafting",
+                description="Compile technical paper draft following IEEE/Springer LaTeX templates; review with advisor.",
+                target_week="Weeks 13-16",
+                deliverable="Full manuscript draft and project repository archive.",
+                status="pending"
+            )
+        ]
+
+        next_steps = self.get_fellowships_and_timelines()
 
 
         project_data = {
