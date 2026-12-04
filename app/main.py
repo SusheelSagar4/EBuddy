@@ -9,6 +9,7 @@ from app.api.student import router as student_router
 from app.api.simulator import router as simulator_router
 from app.api.admin import router as admin_router
 from app.api.mba import router as mba_router
+from app.api.higher_studies import router as higher_studies_router
 
 app = FastAPI(
     title="Adobe Personalised Learning Buddy",
@@ -24,6 +25,7 @@ app.include_router(student_router)
 app.include_router(simulator_router)
 app.include_router(admin_router)
 app.include_router(mba_router)
+app.include_router(higher_studies_router)
 
 # Ensure static directory exists
 static_dir = os.path.join(os.path.dirname(__file__), "static")
@@ -73,7 +75,9 @@ def root():
                 <strong>System Health & Navigation:</strong>
                 <ul>
                     <li><a href="/app">Interactive Web Application (/app)</a></li>
-                    <li><a href="/health">Health & Seed Entity Status (/health)</a></li>
+                    <li><a href="/app/#higher-studies">Higher Studies, Professor Projects &amp; Research Papers (/app/#higher-studies)</a></li>
+                    <li><a href="/app/#mba">Core to MBA Career &amp; Prep (/app/#mba)</a></li>
+                    <li><a href="/health">Health &amp; Seed Entity Status (/health)</a></li>
                     <li><a href="/docs">OpenAPI Documentation (/docs)</a></li>
                     <li><a href="http://localhost:{settings.ADMINER_PORT}" target="_blank">Adminer Database Viewer (:8080)</a></li>
                 </ul>
