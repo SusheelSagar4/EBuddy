@@ -99,6 +99,66 @@ class ApiClient {
   async getHealth() {
     return this._request('/health');
   }
+
+  // Higher Studies, Professor Projects & Research Papers Endpoints
+  async getHigherStudiesOverview(studentId) {
+    return this._request(`/api/higher-studies/overview?student_id=${encodeURIComponent(studentId)}`);
+  }
+
+  async getHigherStudiesProfessors(params = {}) {
+    const qs = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && String(v) !== '') qs.set(k, v);
+    });
+    return this._request(`/api/higher-studies/professors?${qs.toString()}`);
+  }
+
+  async getHigherStudiesProfessorDetail(facultyId) {
+    return this._request(`/api/higher-studies/professors/${encodeURIComponent(facultyId)}`);
+  }
+
+  async getHigherStudiesProjects(params = {}) {
+    const qs = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && String(v) !== '') qs.set(k, v);
+    });
+    return this._request(`/api/higher-studies/projects?${qs.toString()}`);
+  }
+
+  async getHigherStudiesPapers(params = {}) {
+    const qs = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && String(v) !== '') qs.set(k, v);
+    });
+    return this._request(`/api/higher-studies/papers?${qs.toString()}`);
+  }
+
+  async getHigherStudiesPaperDetail(paperId) {
+    return this._request(`/api/higher-studies/papers/${encodeURIComponent(paperId)}`);
+  }
+
+  async submitHigherStudiesPaperQuiz(paperId, studentId, answers) {
+    return this._request(`/api/higher-studies/papers/${encodeURIComponent(paperId)}/quiz`, {
+      method: 'POST',
+      body: JSON.stringify({ student_id: studentId, answers })
+    });
+  }
+
+  async createHigherStudiesApproach(studentId, facultyId, availableHoursWeekly = 12.0) {
+    return this._request('/api/higher-studies/approach', {
+      method: 'POST',
+      body: JSON.stringify({
+        student_id: studentId,
+        faculty_id: facultyId,
+        available_hours_weekly: availableHoursWeekly
+      })
+    });
+  }
+
+  async getHigherStudiesReadiness(studentId, areaId = '') {
+    const q = areaId ? `?area_id=${encodeURIComponent(areaId)}` : '';
+    return this._request(`/api/higher-studies/readiness/${encodeURIComponent(studentId)}${q}`);
+  }
 }
 
 export const api = new ApiClient();

@@ -109,12 +109,15 @@ export function renderMBA(container, state, navigate) {
     const options = data.options || [];
 
     let html = `
-      <div style="margin-bottom: 16px;">
-        <h3 style="color: #1e3a8a;">Side-by-Side Career Pathways Comparison</h3>
-        <p style="color: var(--text-muted); font-size: 0.95rem;">
-          Compare 5 distinct routes grounded strictly in verified institutional timelines.
-          The buddy maintains strict neutrality and never pushes an MBA over core engineering.
-        </p>
+      <div style="margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+        <div>
+          <h3 style="color: #1e3a8a; margin-bottom: 4px;">Side-by-Side Career Pathways Comparison</h3>
+          <p style="color: var(--text-muted); font-size: 0.95rem; margin: 0;">
+            Compare 5 distinct routes grounded strictly in verified institutional timelines.
+            The buddy maintains strict neutrality and never pushes an MBA over core engineering.
+          </p>
+        </div>
+        <a href="#higher-studies" class="btn btn-outline btn-sm">🔬 Explore Faculty Projects &amp; Research Papers →</a>
       </div>
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px;">
     `;

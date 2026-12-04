@@ -18,9 +18,10 @@ export function renderPlan(container, state, navigate) {
           <h2>Phase-Wise Core Academic Roadmap</h2>
           <p class="subtitle">Structured study & prep roadmap designed to eliminate skill gaps, verified against IIT BBS curriculum regulations.</p>
         </div>
-        <div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <a href="#higher-studies" class="btn btn-outline">🔬 Faculty Projects &amp; Papers</a>
           <button class="btn btn-outline" id="btn-refresh-plan">Re-generate / Validate Plan</button>
-          <button class="btn btn-primary" id="btn-goto-learn" style="margin-left: 8px;">Begin Study & Check-in Tasks →</button>
+          <button class="btn btn-primary" id="btn-goto-learn">Begin Study & Check-in Tasks →</button>
         </div>
       </div>
 

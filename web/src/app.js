@@ -7,6 +7,7 @@ import { renderChat } from './screens/chat.js';
 import { renderAdapt } from './screens/adapt.js';
 import { renderAdmin } from './screens/admin.js';
 import { renderMBA } from './screens/mba.js';
+import { renderHigherStudies } from './screens/higher_studies.js';
 
 // Application global state
 const state = {
@@ -19,6 +20,7 @@ const routes = {
   '#onboard': { title: 'Onboarding', render: renderOnboarding },
   '#diagnostic': { title: 'Diagnostic', render: renderDiagnostic },
   '#plan': { title: 'Academic Plan', render: renderPlan },
+  '#higher-studies': { title: 'Higher Studies & Faculty Research', render: renderHigherStudies },
   '#mba': { title: 'Core to MBA (Career & Prep)', render: renderMBA },
   '#learn': { title: 'Learn & Practise', render: renderLearn },
   '#progress': { title: 'Mastery Progress', render: renderProgress },
