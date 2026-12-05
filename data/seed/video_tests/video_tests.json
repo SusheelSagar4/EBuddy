@@ -1988,5 +1988,1123 @@
     "question_ids": [],
     "difficulty_breakdown": {},
     "language_breakdown": {}
+  },
+  {
+    "test_id": "STEST_AIML_01",
+    "step_number": 1,
+    "video_id": "AIML-R01A",
+    "playlist_video_ids": [
+      "AIML-R01A",
+      "AIML-R01B",
+      "AIML-R01C"
+    ],
+    "video_source": "track_resource",
+    "domain": "aiml",
+    "test_mode": "step",
+    "title": "Step 1: AI/ML career overview & roadmap",
+    "description": "What ML engineers, data scientists and AI engineers do; skills map; how ML, DL and GenAI relate | Checkpoint: Write a one-page plan: target role and the 5 skills you will learn first",
+    "subtopics": [
+      "ML engineer vs data scientist vs AI engineer",
+      "AI/ML skills map",
+      "ML, DL & GenAI relationships"
+    ],
+    "subtopic_coverage": {
+      "ML engineer vs data scientist vs AI engineer": 2,
+      "AI/ML skills map": 6,
+      "ML, DL & GenAI relationships": 4
+    },
+    "draw_count": 10,
+    "time_limit_seconds": 600,
+    "pass_percentage": 70.0,
+    "is_published": true,
+    "unpublished_reason": null,
+    "question_ids": [
+      "MCQ_AIML_8536326F3B",
+      "MCQ_AIML_4656A8E4F4",
+      "MCQ_AIML_A42FC3AF1E",
+      "MCQ_AIML_DEB819CB81",
+      "MCQ_AIML_67533D0978",
+      "MCQ_AIML_85F707F3F0",
+      "MCQ_AIML_8C94461BE9",
+      "MCQ_AIML_C957FA7127",
+      "MCQ_AIML_A726D71AE5",
+      "MCQ_AIML_A44137416D",
+      "MCQ_AIML_75A9E3C0EA",
+      "MCQ_AIML_B7EE3C6CE4"
+    ],
+    "difficulty_breakdown": {
+      "easy": 5,
+      "medium": 7,
+      "hard": 0
+    }
+  },
+  {
+    "test_id": "STEST_AIML_02",
+    "step_number": 2,
+    "video_id": "AIML-R02A",
+    "playlist_video_ids": [
+      "AIML-R02A",
+      "AIML-R02B",
+      "AIML-R02C"
+    ],
+    "video_source": "track_resource",
+    "domain": "aiml",
+    "test_mode": "step",
+    "title": "Step 2: Python for ML",
+    "description": "Syntax, functions, OOP basics, list/dict comprehensions, virtual environments, Jupyter | Checkpoint: Write 5 small data scripts without help",
+    "subtopics": [
+      "Syntax & functions",
+      "OOP basics",
+      "List & dict comprehensions",
+      "Virtual environments & Jupyter"
+    ],
+    "subtopic_coverage": {
+      "Syntax & functions": 7,
+      "OOP basics": 8,
+      "List & dict comprehensions": 3,
+      "Virtual environments & Jupyter": 2
+    },
+    "draw_count": 10,
+    "time_limit_seconds": 600,
+    "pass_percentage": 70.0,
+    "is_published": true,
+    "unpublished_reason": null,
+    "question_ids": [
+      "MCQ_AIML_0AC9B5C08E",
+      "MCQ_AIML_B6F7FDBC7C",
+      "MCQ_AIML_401775217F",
+      "MCQ_AIML_92DD73BCE6",
+      "MCQ_AIML_39334E44FA",
+      "MCQ_AIML_2E38AD479B",
+      "MCQ_AIML_2B279C7D75",
+      "MCQ_AIML_C6696629E4",
+      "MCQ_AIML_7E35C596F4",
+      "MCQ_AIML_41F683CCC4",
+      "MCQ_AIML_7386E5EA08",
+      "MCQ_AIML_AE6DA33A4B",
+      "MCQ_AIML_4AD9878363",
+      "MCQ_AIML_58526D3D58",
+      "MCQ_AIML_D14860B6F5",
+      "MCQ_AIML_67A5EBAF38",
+      "MCQ_AIML_9C2C64809B",
+      "MCQ_AIML_838200E10D",
+      "MCQ_AIML_CC9FFC66D2",
+      "MCQ_AIML_B6E66F88E2"
+    ],
+    "difficulty_breakdown": {
+      "easy": 8,
+      "medium": 8,
+      "hard": 4
+    }
+  },
+  {
+    "test_id": "STEST_AIML_03",
+    "step_number": 3,
+    "video_id": "AIML-R03A",
+    "playlist_video_ids": [
+      "AIML-R03A",
+      "AIML-R03B",
+      "AIML-R03C"
+    ],
+    "video_source": "track_resource",
+    "domain": "aiml",
+    "test_mode": "step",
+    "title": "Step 3: NumPy",
+    "description": "Arrays, indexing, broadcasting, vectorised maths, random numbers | Checkpoint: Re-implement 3 loops with vectorised NumPy",
+    "subtopics": [
+      "Arrays & indexing",
+      "Broadcasting",
+      "Vectorised maths",
+      "Random numbers"
+    ],
+    "subtopic_coverage": {
+      "Arrays & indexing": 12,
+      "Broadcasting": 4,
+      "Vectorised maths": 2,
+      "Random numbers": 2
+    },
+    "draw_count": 10,
+    "time_limit_seconds": 600,
+    "pass_percentage": 70.0,
+    "is_published": true,
+    "unpublished_reason": null,
+    "question_ids": [
+      "MCQ_AIML_EA073232E2",
+      "MCQ_AIML_AA3C3DF19B",
+      "MCQ_AIML_462C7AF64F",
+      "MCQ_AIML_2858BEE0E9",
+      "MCQ_AIML_90EAF2FE35",
+      "MCQ_AIML_2AF6264508",
+      "MCQ_AIML_584DBBBDDA",
+      "MCQ_AIML_C9EB67AC66",
+      "MCQ_AIML_4B0BB2D932",
+      "MCQ_AIML_55E2F2DE33",
+      "MCQ_AIML_DFC7465DB5",
+      "MCQ_AIML_867380A2A2",
+      "MCQ_AIML_66FBA15E78",
+      "MCQ_AIML_01721E47C1",
+      "MCQ_AIML_0FA9DAF167",
+      "MCQ_AIML_CCBE502421",
+      "MCQ_AIML_765DAF2AE4",
+      "MCQ_AIML_4E82BD6C8B",
+      "MCQ_AIML_8AB24CCDF6",
+      "MCQ_AIML_B99736A4B3"
+    ],
+    "difficulty_breakdown": {
+      "easy": 10,
+      "medium": 3,
+      "hard": 7
+    }
+  },
+  {
+    "test_id": "STEST_AIML_04",
+    "step_number": 4,
+    "video_id": "AIML-R04A",
+    "playlist_video_ids": [
+      "AIML-R04A",
+      "AIML-R04B",
+      "AIML-R04C"
+    ],
+    "video_source": "track_resource",
+    "domain": "aiml",
+    "test_mode": "step",
+    "title": "Step 4: Pandas",
+    "description": "DataFrames, filtering, groupby, merge, missing values, time series | Checkpoint: Clean and summarise a real CSV",
+    "subtopics": [
+      "DataFrames & filtering",
+      "GroupBy",
+      "Merge",
+      "Missing values",
+      "Time series"
+    ],
+    "subtopic_coverage": {
+      "DataFrames & filtering": 6,
+      "GroupBy": 3,
+      "Merge": 6,
+      "Missing values": 2,
+      "Time series": 3
+    },
+    "draw_count": 10,
+    "time_limit_seconds": 600,
+    "pass_percentage": 70.0,
+    "is_published": true,
+    "unpublished_reason": null,
+    "question_ids": [
+      "MCQ_AIML_E064BC17E4",
+      "MCQ_AIML_96A4FB62D9",
+      "MCQ_AIML_46093ECC06",
+      "MCQ_AIML_91D38870FA",
+      "MCQ_AIML_7DBFE640E3",
+      "MCQ_AIML_35FBB3B58C",
+      "MCQ_AIML_281E22A89F",
+      "MCQ_AIML_E11CBD195B",
+      "MCQ_AIML_1CDCB7DE76",
+      "MCQ_AIML_9B8839B749",
+      "MCQ_AIML_35867701B1",
+      "MCQ_AIML_1348AADA52",
+      "MCQ_AIML_E3897202D5",
+      "MCQ_AIML_CD61803FD6",
+      "MCQ_AIML_29BEB761DA",
+      "MCQ_AIML_F741A33847",
+      "MCQ_AIML_AEB4654DCA",
+      "MCQ_AIML_1D81CEF06A",
+      "MCQ_AIML_8AC30BF514",
+      "MCQ_AIML_4DC9A056DB"
+    ],
+    "difficulty_breakdown": {
+      "easy": 9,
+      "medium": 6,
+      "hard": 5
+    }
+  },
+  {
+    "test_id": "STEST_AIML_05",
+    "step_number": 5,
+    "video_id": "AIML-R05A",
+    "playlist_video_ids": [
+      "AIML-R05A",
+      "AIML-R05B",
+      "AIML-R05C"
+    ],
+    "video_source": "track_resource",
+    "domain": "aiml",
+    "test_mode": "step",
+    "title": "Step 5: Data visualisation & EDA",
+    "description": "Matplotlib, Seaborn, distributions, correlations, outliers, exploring a dataset | Checkpoint: Produce an EDA notebook with 8 charts and 5 findings",
+    "subtopics": [
+      "Matplotlib & Seaborn",
+      "Distributions",
+      "Correlations",
+      "Outliers & exploring a dataset"
+    ],
+    "subtopic_coverage": {
+      "Matplotlib & Seaborn": 4,
+      "Distributions": 11,
+      "Correlations": 3,
+      "Outliers & exploring a dataset": 2
+    },
+    "draw_count": 10,
+    "time_limit_seconds": 600,
+    "pass_percentage": 70.0,
+    "is_published": true,
+    "unpublished_reason": null,
+    "question_ids": [
+      "MCQ_AIML_03D11E86B1",
+      "MCQ_AIML_3B55C1BD8D",
+      "MCQ_AIML_2B6F5DFAD5",
+      "MCQ_AIML_3DFA1A6F75",
+      "MCQ_AIML_704AE9554C",
+      "MCQ_AIML_D2C5EA153E",
+      "MCQ_AIML_D4FCF2B252",
+      "MCQ_AIML_186C47CB27",
+      "MCQ_AIML_7D938DD5A1",
+      "MCQ_AIML_1F52E844DA",
+      "MCQ_AIML_7A1A7C3393",
+      "MCQ_AIML_5DE42900F2",
+      "MCQ_AIML_4233D44C49",
+      "MCQ_AIML_CE39566562",
+      "MCQ_AIML_F61F065F8C",
+      "MCQ_AIML_63BA67F922",
+      "MCQ_AIML_554C62B5A6",
+      "MCQ_AIML_DFFF8BD358",
+      "MCQ_AIML_5D276D6F28",
+      "MCQ_AIML_53CE485A3D"
+    ],
+    "difficulty_breakdown": {
+      "easy": 11,
+      "medium": 5,
+      "hard": 4
+    }
+  },
+  {
+    "test_id": "STEST_AIML_06",
+    "step_number": 6,
+    "video_id": "AIML-R06A",
+    "playlist_video_ids": [
+      "AIML-R06A",
+      "AIML-R06B",
+      "AIML-R06C"
+    ],
+    "video_source": "track_resource",
+    "domain": "aiml",
+    "test_mode": "step",
+    "title": "Step 6: Linear algebra",
+    "description": "Vectors, matrices, dot products, transformations, eigenvalues, SVD intuition | Checkpoint: Explain what a matrix multiplication does geometrically",
+    "subtopics": [
+      "Vectors & matrices",
+      "Dot products & transformations",
+      "Eigenvalues",
+      "SVD intuition"
+    ],
+    "subtopic_coverage": {
+      "Vectors & matrices": 14,
+      "Dot products & transformations": 3,
+      "Eigenvalues": 2,
+      "SVD intuition": 1
+    },
+    "draw_count": 0,
+    "time_limit_seconds": 0,
+    "pass_percentage": 70.0,
+    "is_published": false,
+    "unpublished_reason": "Step 6 (Linear algebra) below publish gate without LLM API key (missing >= 2 verified MCQs on: SVD intuition).",
+    "question_ids": [],
+    "difficulty_breakdown": {
+      "easy": 0,
+      "medium": 0,
+      "hard": 0
+    }
+  },
+  {
+    "test_id": "STEST_AIML_07",
+    "step_number": 7,
+    "video_id": "AIML-R07A",
+    "playlist_video_ids": [
+      "AIML-R07A",
+      "AIML-R07B",
+      "AIML-R07C"
+    ],
+    "video_source": "track_resource",
+    "domain": "aiml",
+    "test_mode": "step",
+    "title": "Step 7: Calculus & optimisation",
+    "description": "Derivatives, partial derivatives, gradients, chain rule, gradient descent | Checkpoint: Implement gradient descent for linear regression by hand",
+    "subtopics": [
+      "Derivatives & partial derivatives",
+      "Gradients",
+      "Chain rule",
+      "Gradient descent"
+    ],
+    "subtopic_coverage": {
+      "Derivatives & partial derivatives": 5,
+      "Gradients": 7,
+      "Chain rule": 2,
+      "Gradient descent": 6
+    },
+    "draw_count": 10,
+    "time_limit_seconds": 600,
+    "pass_percentage": 70.0,
+    "is_published": true,
+    "unpublished_reason": null,
+    "question_ids": [
+      "MCQ_AIML_3811FB984D",
+      "MCQ_AIML_2868361668",
+      "MCQ_AIML_5169DA150E",
+      "MCQ_AIML_78E5DEF087",
+      "MCQ_AIML_1A10C1E68F",
+      "MCQ_AIML_75327EC393",
+      "MCQ_AIML_BC92263A63",
+      "MCQ_AIML_C2CAC36119",
+      "MCQ_AIML_EBE822531A",
+      "MCQ_AIML_8F05CA4B2F",
+      "MCQ_AIML_351B354257",
+      "MCQ_AIML_77F4EC5FCE",
+      "MCQ_AIML_7417A12D60",
+      "MCQ_AIML_7397F7A062",
+      "MCQ_AIML_B284BBFBA5",
+      "MCQ_AIML_DC56C842B6",
+      "MCQ_AIML_547303EACE",
+      "MCQ_AIML_D8C2176A61",
+      "MCQ_AIML_C61983D0E7",
+      "MCQ_AIML_C1CEDF1193"
+    ],
+    "difficulty_breakdown": {
+      "easy": 7,
+      "medium": 8,
+      "hard": 5
+    }
+  },
+  {
+    "test_id": "STEST_AIML_08",
+    "step_number": 8,
+    "video_id": "AIML-R08A",
+    "playlist_video_ids": [
+      "AIML-R08A",
+      "AIML-R08B",
+      "AIML-R08C"
+    ],
+    "video_source": "track_resource",
+    "domain": "aiml",
+    "test_mode": "step",
+    "title": "Step 8: Probability & statistics",
+    "description": "Distributions, expectation, Bayes' theorem, sampling, hypothesis testing, confidence intervals | Checkpoint: Explain Bayes' theorem with a worked example",
+    "subtopics": [
+      "Distributions & expectation",
+      "Bayes' theorem",
+      "Sampling",
+      "Hypothesis testing & confidence intervals"
+    ],
+    "subtopic_coverage": {
+      "Distributions & expectation": 9,
+      "Bayes' theorem": 6,
+      "Sampling": 2,
+      "Hypothesis testing & confidence intervals": 3
+    },
+    "draw_count": 10,
+    "time_limit_seconds": 600,
+    "pass_percentage": 70.0,
+    "is_published": true,
+    "unpublished_reason": null,
+    "question_ids": [
+      "MCQ_AIML_BAF3D30743",
+      "MCQ_AIML_B6B7BF9B60",
+      "MCQ_AIML_0221C49B23",
+      "MCQ_AIML_6B690B9021",
+      "MCQ_AIML_94A7B8AACF",
+      "MCQ_AIML_74E0FA5933",
+      "MCQ_AIML_B8360139E2",
+      "MCQ_AIML_4562858FB2",
+      "MCQ_AIML_3080BA2C68",
+      "MCQ_AIML_B99CB7DF70",
+      "MCQ_AIML_0E81AF9CDF",
+      "MCQ_AIML_9EA4C9D0DB",
+      "MCQ_AIML_05750722E3",
+      "MCQ_AIML_9D04CDD6E8",
+      "MCQ_AIML_BDDDA4829C",
+      "MCQ_AIML_DBA67A579C",
+      "MCQ_AIML_5626F7223C",
+      "MCQ_AIML_6A646E7FCB",
+      "MCQ_AIML_3B22F206F2",
+      "MCQ_AIML_0C4E6AC1A7"
+    ],
+    "difficulty_breakdown": {
+      "easy": 8,
+      "medium": 8,
+      "hard": 4
+    }
+  },
+  {
+    "test_id": "STEST_AIML_09",
+    "step_number": 9,
+    "video_id": "AIML-R09A",
+    "playlist_video_ids": [
+      "AIML-R09A",
+      "AIML-R09B",
+      "AIML-R09C"
+    ],
+    "video_source": "track_resource",
+    "domain": "aiml",
+    "test_mode": "step",
+    "title": "Step 9: ML fundamentals",
+    "description": "Supervised vs unsupervised, train/validation/test split, overfitting, bias-variance, loss functions | Checkpoint: Explain overfitting and how to detect it",
+    "subtopics": [
+      "Supervised vs unsupervised",
+      "Train/validation/test split",
+      "Overfitting & bias-variance",
+      "Loss functions"
+    ],
+    "subtopic_coverage": {
+      "Supervised vs unsupervised": 2,
+      "Train/validation/test split": 7,
+      "Overfitting & bias-variance": 5,
+      "Loss functions": 6
+    },
+    "draw_count": 10,
+    "time_limit_seconds": 600,
+    "pass_percentage": 70.0,
+    "is_published": true,
+    "unpublished_reason": null,
+    "question_ids": [
+      "MCQ_AIML_734B4C290A",
+      "MCQ_AIML_90EACE1308",
+      "MCQ_AIML_AFD7565531",
+      "MCQ_AIML_E003587A81",
+      "MCQ_AIML_5969FA5898",
+      "MCQ_AIML_002C652CE5",
+      "MCQ_AIML_2A1EF4577B",
+      "MCQ_AIML_B845D65844",
+      "MCQ_AIML_B7876C833F",
+      "MCQ_AIML_913B5878EA",
+      "MCQ_AIML_3F9329B94A",
+      "MCQ_AIML_DC2A6969CB",
+      "MCQ_AIML_E19AF31CD8",
+      "MCQ_AIML_BD94D5990E",
+      "MCQ_AIML_B834882D64",
+      "MCQ_AIML_F621240F5F",
+      "MCQ_AIML_94560F729A",
+      "MCQ_AIML_54446581B9",
+      "MCQ_AIML_40957A7B14",
+      "MCQ_AIML_081DEB187B"
+    ],
+    "difficulty_breakdown": {
+      "easy": 8,
+      "medium": 8,
+      "hard": 4
+    }
+  },
+  {
+    "test_id": "STEST_AIML_10",
+    "step_number": 10,
+    "video_id": "AIML-R10A",
+    "playlist_video_ids": [
+      "AIML-R10A",
+      "AIML-R10B",
+      "AIML-R10C"
+    ],
+    "video_source": "track_resource",
+    "domain": "aiml",
+    "test_mode": "step",
+    "title": "Step 10: Core ML algorithms",
+    "description": "Linear/logistic regression, kNN, decision trees, random forests, SVM, gradient boosting | Checkpoint: Implement and compare 5 algorithms on one dataset",
+    "subtopics": [
+      "Linear & logistic regression",
+      "kNN",
+      "Decision trees & random forests",
+      "SVM & gradient boosting"
+    ],
+    "subtopic_coverage": {
+      "Linear & logistic regression": 7,
+      "kNN": 2,
+      "Decision trees & random forests": 8,
+      "SVM & gradient boosting": 3
+    },
+    "draw_count": 10,
+    "time_limit_seconds": 600,
+    "pass_percentage": 70.0,
+    "is_published": true,
+    "unpublished_reason": null,
+    "question_ids": [
+      "MCQ_AIML_8073EBF141",
+      "MCQ_AIML_56607CF1A3",
+      "MCQ_AIML_8BE53D18B5",
+      "MCQ_AIML_4277A3DC84",
+      "MCQ_AIML_1E5A000E31",
+      "MCQ_AIML_CE81C5BF18",
+      "MCQ_AIML_15643AE7F1",
+      "MCQ_AIML_805369C63C",
+      "MCQ_AIML_D706125F2B",
+      "MCQ_AIML_9084CF3CEC",
+      "MCQ_AIML_1BC34D5C88",
+      "MCQ_AIML_A05355F9BE",
+      "MCQ_AIML_16CD8E51FF",
+      "MCQ_AIML_B14E525846",
+      "MCQ_AIML_AAC295BAD8",
+      "MCQ_AIML_F75804DDB7",
+      "MCQ_AIML_6244C7E004",
+      "MCQ_AIML_AF49BCF591",
+      "MCQ_AIML_624725C61F",
+      "MCQ_AIML_1CDDC8A4C4"
+    ],
+    "difficulty_breakdown": {
+      "easy": 9,
+      "medium": 8,
+      "hard": 3
+    }
+  },
+  {
+    "test_id": "STEST_AIML_11",
+    "step_number": 11,
+    "video_id": "AIML-R11A",
+    "playlist_video_ids": [
+      "AIML-R11A",
+      "AIML-R11B",
+      "AIML-R11C"
+    ],
+    "video_source": "track_resource",
+    "domain": "aiml",
+    "test_mode": "step",
+    "title": "Step 11: Model evaluation, feature engineering & tuning",
+    "description": "Metrics (precision/recall/ROC-AUC), cross-validation, feature scaling/encoding/selection, hyperparameter tuning, pipelines | Checkpoint: Build a scikit-learn pipeline with cross-validation and grid search",
+    "subtopics": [
+      "Evaluation metrics (precision/recall/ROC-AUC)",
+      "Cross-validation",
+      "Feature engineering",
+      "Hyperparameter tuning & pipelines"
+    ],
+    "subtopic_coverage": {
+      "Evaluation metrics (precision/recall/ROC-AUC)": 10,
+      "Cross-validation": 4,
+      "Feature engineering": 2,
+      "Hyperparameter tuning & pipelines": 4
+    },
+    "draw_count": 10,
+    "time_limit_seconds": 600,
+    "pass_percentage": 70.0,
+    "is_published": true,
+    "unpublished_reason": null,
+    "question_ids": [
+      "MCQ_AIML_E5EE5823A0",
+      "MCQ_AIML_61048C6323",
+      "MCQ_AIML_9E82895148",
+      "MCQ_AIML_4DE4B79582",
+      "MCQ_AIML_1DD9B1B04A",
+      "MCQ_AIML_EE1F66E89D",
+      "MCQ_AIML_7A869B35DC",
+      "MCQ_AIML_BB163C5493",
+      "MCQ_AIML_4646E8E818",
+      "MCQ_AIML_97B4CFDC7A",
+      "MCQ_AIML_194E3572D4",
+      "MCQ_AIML_25A2E02A3E",
+      "MCQ_AIML_4FC0358BE1",
+      "MCQ_AIML_2C8ED1D15F",
+      "MCQ_AIML_F9942B00EA",
+      "MCQ_AIML_5B354242F2",
+      "MCQ_AIML_1C6C2D4039",
+      "MCQ_AIML_93DFF3E508",
+      "MCQ_AIML_0311515219",
+      "MCQ_AIML_0A91D3BF30"
+    ],
+    "difficulty_breakdown": {
+      "easy": 5,
+      "medium": 8,
+      "hard": 7
+    }
+  },
+  {
+    "test_id": "STEST_AIML_12",
+    "step_number": 12,
+    "video_id": "AIML-R12A",
+    "playlist_video_ids": [
+      "AIML-R12A",
+      "AIML-R12B",
+      "AIML-R12C"
+    ],
+    "video_source": "track_resource",
+    "domain": "aiml",
+    "test_mode": "step",
+    "title": "Step 12: Unsupervised learning",
+    "description": "K-means, hierarchical clustering, DBSCAN, PCA, dimensionality reduction | Checkpoint: Cluster a customer dataset and interpret the groups",
+    "subtopics": [
+      "K-means clustering",
+      "Hierarchical clustering",
+      "DBSCAN",
+      "PCA & dimensionality reduction"
+    ],
+    "subtopic_coverage": {
+      "K-means clustering": 4,
+      "Hierarchical clustering": 2,
+      "DBSCAN": 4,
+      "PCA & dimensionality reduction": 4
+    },
+    "draw_count": 10,
+    "time_limit_seconds": 600,
+    "pass_percentage": 70.0,
+    "is_published": true,
+    "unpublished_reason": null,
+    "question_ids": [
+      "MCQ_AIML_4C84D892E2",
+      "MCQ_AIML_9A4563555A",
+      "MCQ_AIML_0AAFB1B622",
+      "MCQ_AIML_68D219C34F",
+      "MCQ_AIML_56758B8271",
+      "MCQ_AIML_6B05AC1A43",
+      "MCQ_AIML_BDE7EC18CC",
+      "MCQ_AIML_D71BAFFD23",
+      "MCQ_AIML_ED54E07AE8",
+      "MCQ_AIML_45F2D224B1",
+      "MCQ_AIML_D6527FA34F",
+      "MCQ_AIML_BE5E9D0A10",
+      "MCQ_AIML_FD071D87AC",
+      "MCQ_AIML_43B7196A9F"
+    ],
+    "difficulty_breakdown": {
+      "easy": 4,
+      "medium": 6,
+      "hard": 4
+    }
+  },
+  {
+    "test_id": "STEST_AIML_13",
+    "step_number": 13,
+    "video_id": "AIML-R13A",
+    "playlist_video_ids": [
+      "AIML-R13A",
+      "AIML-R13B",
+      "AIML-R13C"
+    ],
+    "video_source": "track_resource",
+    "domain": "aiml",
+    "test_mode": "step",
+    "title": "Step 13: Neural network fundamentals",
+    "description": "Perceptron, activation functions, backpropagation, initialisation, regularisation, optimisers | Checkpoint: Train a small neural network from scratch in NumPy",
+    "subtopics": [
+      "Perceptron & activation functions",
+      "Backpropagation",
+      "Initialisation & regularisation",
+      "Optimisers"
+    ],
+    "subtopic_coverage": {
+      "Perceptron & activation functions": 3,
+      "Backpropagation": 4,
+      "Initialisation & regularisation": 10,
+      "Optimisers": 3
+    },
+    "draw_count": 10,
+    "time_limit_seconds": 600,
+    "pass_percentage": 70.0,
+    "is_published": true,
+    "unpublished_reason": null,
+    "question_ids": [
+      "MCQ_AIML_59C8B7E204",
+      "MCQ_AIML_E5D94F14B6",
+      "MCQ_AIML_B693CEAA63",
+      "MCQ_AIML_A5ABCEFA58",
+      "MCQ_AIML_F32D75C2AD",
+      "MCQ_AIML_4C6F9D7C9A",
+      "MCQ_AIML_0531F646E2",
+      "MCQ_AIML_B9F59FDB86",
+      "MCQ_AIML_EB775D1B44",
+      "MCQ_AIML_A1335BC55A",
+      "MCQ_AIML_88562A2840",
+      "MCQ_AIML_7975878A46",
+      "MCQ_AIML_DF29757DA0",
+      "MCQ_AIML_215B1A065C",
+      "MCQ_AIML_3ED219F11D",
+      "MCQ_AIML_4533EBCAFD",
+      "MCQ_AIML_20FFDE636D",
+      "MCQ_AIML_C895CF318E",
+      "MCQ_AIML_96C53BA5F2",
+      "MCQ_AIML_ED3B3D9F16"
+    ],
+    "difficulty_breakdown": {
+      "easy": 6,
+      "medium": 10,
+      "hard": 4
+    }
+  },
+  {
+    "test_id": "STEST_AIML_14",
+    "step_number": 14,
+    "video_id": "AIML-R14A",
+    "playlist_video_ids": [
+      "AIML-R14A",
+      "AIML-R14B",
+      "AIML-R14C"
+    ],
+    "video_source": "track_resource",
+    "domain": "aiml",
+    "test_mode": "step",
+    "title": "Step 14: PyTorch (and TensorFlow basics)",
+    "description": "Tensors, autograd, datasets/dataloaders, training loops, GPUs, saving models | Checkpoint: Train and evaluate a model with your own training loop",
+    "subtopics": [
+      "Tensors & autograd",
+      "Datasets & DataLoaders",
+      "Training loops & GPUs",
+      "Saving models & TensorFlow basics"
+    ],
+    "subtopic_coverage": {
+      "Tensors & autograd": 5,
+      "Datasets & DataLoaders": 5,
+      "Training loops & GPUs": 4,
+      "Saving models & TensorFlow basics": 0
+    },
+    "draw_count": 0,
+    "time_limit_seconds": 0,
+    "pass_percentage": 70.0,
+    "is_published": false,
+    "unpublished_reason": "Step 14 (PyTorch (and TensorFlow basics)) below publish gate without LLM API key (missing >= 2 verified MCQs on: Saving models & TensorFlow basics).",
+    "question_ids": [],
+    "difficulty_breakdown": {
+      "easy": 0,
+      "medium": 0,
+      "hard": 0
+    }
+  },
+  {
+    "test_id": "STEST_AIML_15",
+    "step_number": 15,
+    "video_id": "AIML-R15A",
+    "playlist_video_ids": [
+      "AIML-R15A",
+      "AIML-R15B",
+      "AIML-R15C"
+    ],
+    "video_source": "track_resource",
+    "domain": "aiml",
+    "test_mode": "step",
+    "title": "Step 15: Computer vision (CNNs)",
+    "description": "Convolutions, pooling, architectures (ResNet), transfer learning, detection, segmentation | Checkpoint: Fine-tune a pretrained CNN on a small image dataset",
+    "subtopics": [
+      "Convolutions & pooling",
+      "CNN architectures (ResNet)",
+      "Transfer learning",
+      "Detection & segmentation"
+    ],
+    "subtopic_coverage": {
+      "Convolutions & pooling": 12,
+      "CNN architectures (ResNet)": 2,
+      "Transfer learning": 2,
+      "Detection & segmentation": 4
+    },
+    "draw_count": 10,
+    "time_limit_seconds": 600,
+    "pass_percentage": 70.0,
+    "is_published": true,
+    "unpublished_reason": null,
+    "question_ids": [
+      "MCQ_AIML_8B739CB40F",
+      "MCQ_AIML_9C2696ABA4",
+      "MCQ_AIML_64121B7ED7",
+      "MCQ_AIML_F571B2CCD0",
+      "MCQ_AIML_E2FB29A86D",
+      "MCQ_AIML_E7A2963A1E",
+      "MCQ_AIML_F5A00E19EB",
+      "MCQ_AIML_A188FD61AD",
+      "MCQ_AIML_F90AC2788F",
+      "MCQ_AIML_6DB99820E1",
+      "MCQ_AIML_2A4920D8AD",
+      "MCQ_AIML_C2D882011D",
+      "MCQ_AIML_D693B777AA",
+      "MCQ_AIML_2E243B2F35",
+      "MCQ_AIML_15F0CAF348",
+      "MCQ_AIML_51B1BF145F",
+      "MCQ_AIML_EADACAA06A",
+      "MCQ_AIML_68FF495CDA",
+      "MCQ_AIML_0BC67FB712",
+      "MCQ_AIML_61969475B7"
+    ],
+    "difficulty_breakdown": {
+      "easy": 8,
+      "medium": 8,
+      "hard": 4
+    }
+  },
+  {
+    "test_id": "STEST_AIML_16",
+    "step_number": 16,
+    "video_id": "AIML-R16A",
+    "playlist_video_ids": [
+      "AIML-R16A",
+      "AIML-R16B",
+      "AIML-R16C"
+    ],
+    "video_source": "track_resource",
+    "domain": "aiml",
+    "test_mode": "step",
+    "title": "Step 16: NLP & transformers",
+    "description": "Tokenisation, embeddings, RNN/LSTM, attention, transformers | Checkpoint: Fine-tune a small transformer for text classification",
+    "subtopics": [
+      "Tokenisation & embeddings",
+      "RNN / LSTM",
+      "Attention mechanism",
+      "Transformers"
+    ],
+    "subtopic_coverage": {
+      "Tokenisation & embeddings": 7,
+      "RNN / LSTM": 5,
+      "Attention mechanism": 5,
+      "Transformers": 3
+    },
+    "draw_count": 10,
+    "time_limit_seconds": 600,
+    "pass_percentage": 70.0,
+    "is_published": true,
+    "unpublished_reason": null,
+    "question_ids": [
+      "MCQ_AIML_7321E324C6",
+      "MCQ_AIML_8492DBAA95",
+      "MCQ_AIML_B92720398F",
+      "MCQ_AIML_A6CF5F7F4E",
+      "MCQ_AIML_AE2E055313",
+      "MCQ_AIML_7F14A695EB",
+      "MCQ_AIML_45F5D906EA",
+      "MCQ_AIML_9BF8CE4CEC",
+      "MCQ_AIML_A6598D5D9B",
+      "MCQ_AIML_C91CA4CBA6",
+      "MCQ_AIML_B0A4723FF8",
+      "MCQ_AIML_9E4473A71F",
+      "MCQ_AIML_E678D53202",
+      "MCQ_AIML_9993FB3E53",
+      "MCQ_AIML_6D55477AB8",
+      "MCQ_AIML_C8B9EC5BBC",
+      "MCQ_AIML_AE843F6BFD",
+      "MCQ_AIML_8DC9D678E1",
+      "MCQ_AIML_806A447811",
+      "MCQ_AIML_000C295A19"
+    ],
+    "difficulty_breakdown": {
+      "easy": 8,
+      "medium": 9,
+      "hard": 3
+    }
+  },
+  {
+    "test_id": "STEST_AIML_17",
+    "step_number": 17,
+    "video_id": "AIML-R17A",
+    "playlist_video_ids": [
+      "AIML-R17A",
+      "AIML-R17B",
+      "AIML-R17C"
+    ],
+    "video_source": "track_resource",
+    "domain": "aiml",
+    "test_mode": "step",
+    "title": "Step 17: Large language models & generative AI",
+    "description": "How LLMs work, prompting, fine-tuning (LoRA), evaluation, safety | Checkpoint: Fine-tune or prompt-tune a small model and measure the change",
+    "subtopics": [
+      "How LLMs work",
+      "Prompting",
+      "Fine-tuning (LoRA)",
+      "Evaluation & safety"
+    ],
+    "subtopic_coverage": {
+      "How LLMs work": 4,
+      "Prompting": 4,
+      "Fine-tuning (LoRA)": 9,
+      "Evaluation & safety": 3
+    },
+    "draw_count": 10,
+    "time_limit_seconds": 600,
+    "pass_percentage": 70.0,
+    "is_published": true,
+    "unpublished_reason": null,
+    "question_ids": [
+      "MCQ_AIML_CBA977F815",
+      "MCQ_AIML_81637EFEAD",
+      "MCQ_AIML_394DBEFA1F",
+      "MCQ_AIML_3EA66B223B",
+      "MCQ_AIML_B092F86820",
+      "MCQ_AIML_5269B5E673",
+      "MCQ_AIML_006A82FF81",
+      "MCQ_AIML_C561387442",
+      "MCQ_AIML_4C37827534",
+      "MCQ_AIML_E1AF159B13",
+      "MCQ_AIML_FACDFA5119",
+      "MCQ_AIML_5B4DC0BF57",
+      "MCQ_AIML_131BE807C5",
+      "MCQ_AIML_BEA360CA89",
+      "MCQ_AIML_F5CF6CF7ED",
+      "MCQ_AIML_C2E4AF556D",
+      "MCQ_AIML_40A670B4E4",
+      "MCQ_AIML_CCEE033156",
+      "MCQ_AIML_AA5D2CA338",
+      "MCQ_AIML_840801FF41"
+    ],
+    "difficulty_breakdown": {
+      "easy": 8,
+      "medium": 8,
+      "hard": 4
+    }
+  },
+  {
+    "test_id": "STEST_AIML_18",
+    "step_number": 18,
+    "video_id": "AIML-R18A",
+    "playlist_video_ids": [
+      "AIML-R18A",
+      "AIML-R18B",
+      "AIML-R18C"
+    ],
+    "video_source": "track_resource",
+    "domain": "aiml",
+    "test_mode": "step",
+    "title": "Step 18: RAG & AI agents",
+    "description": "Embeddings, vector stores, chunking, retrieval, evaluation, tool use, LangChain/LangGraph | Checkpoint: Build a RAG app over your own documents and evaluate it",
+    "subtopics": [
+      "Embeddings & vector stores",
+      "Chunking & retrieval",
+      "RAG evaluation",
+      "Tool use & LangChain/LangGraph"
+    ],
+    "subtopic_coverage": {
+      "Embeddings & vector stores": 1,
+      "Chunking & retrieval": 3,
+      "RAG evaluation": 2,
+      "Tool use & LangChain/LangGraph": 3
+    },
+    "draw_count": 0,
+    "time_limit_seconds": 0,
+    "pass_percentage": 70.0,
+    "is_published": false,
+    "unpublished_reason": "Step 18 (RAG & AI agents) below publish gate without LLM API key (missing >= 2 verified MCQs on: Embeddings & vector stores).",
+    "question_ids": [],
+    "difficulty_breakdown": {
+      "easy": 0,
+      "medium": 0,
+      "hard": 0
+    }
+  },
+  {
+    "test_id": "STEST_AIML_19",
+    "step_number": 19,
+    "video_id": "AIML-R19A",
+    "playlist_video_ids": [
+      "AIML-R19A",
+      "AIML-R19B",
+      "AIML-R19C"
+    ],
+    "video_source": "track_resource",
+    "domain": "aiml",
+    "test_mode": "step",
+    "title": "Step 19: MLOps & deployment",
+    "description": "FastAPI, Docker, experiment tracking, CI/CD, monitoring, cloud deployment | Checkpoint: Deploy a model behind an API in a Docker container",
+    "subtopics": [
+      "FastAPI & Docker",
+      "Experiment tracking",
+      "CI/CD",
+      "Monitoring & cloud deployment"
+    ],
+    "subtopic_coverage": {
+      "FastAPI & Docker": 7,
+      "Experiment tracking": 5,
+      "CI/CD": 2,
+      "Monitoring & cloud deployment": 6
+    },
+    "draw_count": 10,
+    "time_limit_seconds": 600,
+    "pass_percentage": 70.0,
+    "is_published": true,
+    "unpublished_reason": null,
+    "question_ids": [
+      "MCQ_AIML_B014DEC1FD",
+      "MCQ_AIML_1CB65E7F38",
+      "MCQ_AIML_9819C40142",
+      "MCQ_AIML_EEF825204D",
+      "MCQ_AIML_16270DD008",
+      "MCQ_AIML_C30728D124",
+      "MCQ_AIML_77AEC66266",
+      "MCQ_AIML_DE68A01798",
+      "MCQ_AIML_B551464802",
+      "MCQ_AIML_B0F6B6C8D4",
+      "MCQ_AIML_3540748588",
+      "MCQ_AIML_9CABABDB87",
+      "MCQ_AIML_8BCC3441B8",
+      "MCQ_AIML_094882BE0C",
+      "MCQ_AIML_E3A15550AA",
+      "MCQ_AIML_7F6BDE6063",
+      "MCQ_AIML_3ED6A23515",
+      "MCQ_AIML_B531A8CB01",
+      "MCQ_AIML_E1B4797635",
+      "MCQ_AIML_1CBC3F5D97"
+    ],
+    "difficulty_breakdown": {
+      "easy": 8,
+      "medium": 8,
+      "hard": 4
+    }
+  },
+  {
+    "test_id": "STEST_AIML_20",
+    "step_number": 20,
+    "video_id": "AIML-R20A",
+    "playlist_video_ids": [
+      "AIML-R20A",
+      "AIML-R20B",
+      "AIML-R20C"
+    ],
+    "video_source": "track_resource",
+    "domain": "aiml",
+    "test_mode": "none",
+    "title": "Step 20: Projects & Kaggle",
+    "description": "End-to-end projects, Kaggle competitions, reproducible repos, reading papers | Checkpoint: Publish 3 projects with README, metrics and a demo",
+    "subtopics": [
+      "End-to-end projects",
+      "Kaggle competitions",
+      "Reproducible repos & reading papers"
+    ],
+    "subtopic_coverage": {
+      "End-to-end projects": 0,
+      "Kaggle competitions": 0,
+      "Reproducible repos & reading papers": 0
+    },
+    "draw_count": 0,
+    "time_limit_seconds": 0,
+    "pass_percentage": 70.0,
+    "is_published": false,
+    "unpublished_reason": "Projects & Kaggle (Step 20) has no MCQ quiz; complete the milestone checkpoint directly.",
+    "question_ids": [],
+    "difficulty_breakdown": {
+      "easy": 0,
+      "medium": 0,
+      "hard": 0
+    }
+  },
+  {
+    "test_id": "STEST_AIML_21",
+    "step_number": 21,
+    "video_id": "AIML-R21A",
+    "playlist_video_ids": [
+      "AIML-R21A",
+      "AIML-R21B",
+      "AIML-R21C"
+    ],
+    "video_source": "track_resource",
+    "domain": "aiml",
+    "test_mode": "none",
+    "title": "Step 21: Interview preparation",
+    "description": "ML concepts questions, coding, ML system design, project deep-dives | Checkpoint: Complete 5 mock interviews and explain each project in 2 minutes",
+    "subtopics": [
+      "ML concepts interviews",
+      "Coding interviews",
+      "ML system design",
+      "Project deep-dives"
+    ],
+    "subtopic_coverage": {
+      "ML concepts interviews": 0,
+      "Coding interviews": 0,
+      "ML system design": 0,
+      "Project deep-dives": 0
+    },
+    "draw_count": 0,
+    "time_limit_seconds": 0,
+    "pass_percentage": 70.0,
+    "is_published": false,
+    "unpublished_reason": "Interview preparation (Step 21) has no MCQ quiz; complete the milestone checkpoint directly.",
+    "question_ids": [],
+    "difficulty_breakdown": {
+      "easy": 0,
+      "medium": 0,
+      "hard": 0
+    }
   }
 ]

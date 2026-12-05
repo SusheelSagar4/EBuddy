@@ -313,5 +313,194 @@
     "description": "Software engineering lifecycle, testing, debugging, agile collaboration, code quality, and technical interview communication.",
     "kb_skill_id": "SKILL_PROGRAMMING_DS",
     "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_AIML_CAREER_ROADMAP",
+    "name": "AI/ML Career Roles, Skills Map & AI Taxonomy",
+    "domain": "aiml",
+    "category": "Foundations: Python, Data & Maths",
+    "description": "Differences between ML engineers, data scientists, and AI engineers; core AI/ML skills map; how ML, deep learning, and generative AI relate.",
+    "kb_skill_id": "SKILL_AI_ML",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_AIML_PYTHON",
+    "name": "Python Fundamentals for Machine Learning",
+    "domain": "aiml",
+    "category": "Foundations: Python, Data & Maths",
+    "description": "Python syntax, functions, OOP basics, list/dict comprehensions, virtual environments, and Jupyter notebooks.",
+    "kb_skill_id": "SKILL_PROGRAMMING_DS",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_AIML_NUMPY",
+    "name": "NumPy Arrays, Broadcasting & Vectorised Computation",
+    "domain": "aiml",
+    "category": "Foundations: Python, Data & Maths",
+    "description": "NumPy ndarrays, indexing/slicing, broadcasting rules, vectorised math operations, and pseudorandom number generation.",
+    "kb_skill_id": "SKILL_PROGRAMMING_DS",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_AIML_PANDAS",
+    "name": "Pandas DataFrames, Wrangling & Time Series",
+    "domain": "aiml",
+    "category": "Foundations: Python, Data & Maths",
+    "description": "Pandas DataFrames, Series, boolean filtering, groupby aggregation, merge/join, missing-value handling, and time series.",
+    "kb_skill_id": "SKILL_PROGRAMMING_DS",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_AIML_VIZ_EDA",
+    "name": "Data Visualisation & Exploratory Data Analysis (EDA)",
+    "domain": "aiml",
+    "category": "Foundations: Python, Data & Maths",
+    "description": "Matplotlib, Seaborn, univariate/bivariate distributions, correlations, outlier detection (IQR/z-score), and structured EDA.",
+    "kb_skill_id": "SKILL_PROBABILITY_STATS",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_AIML_LINEAR_ALGEBRA",
+    "name": "Linear Algebra for Machine Learning",
+    "domain": "aiml",
+    "category": "Foundations: Python, Data & Maths",
+    "description": "Vectors, matrices, dot products, norms, linear transformations, rank, eigenvalues/eigenvectors, and SVD intuition.",
+    "kb_skill_id": "SKILL_ENGINEERING_MATH",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_AIML_CALCULUS_OPT",
+    "name": "Calculus & Continuous Optimisation",
+    "domain": "aiml",
+    "category": "Foundations: Python, Data & Maths",
+    "description": "Derivatives, partial derivatives, gradients, Jacobian, chain rule, convexity, and gradient descent optimisation.",
+    "kb_skill_id": "SKILL_ENGINEERING_MATH",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_AIML_PROB_STATS",
+    "name": "Probability & Statistical Inference",
+    "domain": "aiml",
+    "category": "Foundations: Python, Data & Maths",
+    "description": "Probability distributions, expectation/variance, Bayes' theorem, sampling, central limit theorem, hypothesis testing, and confidence intervals.",
+    "kb_skill_id": "SKILL_PROBABILITY_STATS",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_AIML_ML_FUNDAMENTALS",
+    "name": "Machine Learning Fundamentals",
+    "domain": "aiml",
+    "category": "Classical Machine Learning",
+    "description": "Supervised vs unsupervised learning, train/validation/test splits, overfitting/underfitting, bias-variance tradeoff, and loss functions.",
+    "kb_skill_id": "SKILL_AI_ML",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_AIML_CORE_ALGORITHMS",
+    "name": "Core Classical ML Algorithms",
+    "domain": "aiml",
+    "category": "Classical Machine Learning",
+    "description": "Linear regression, logistic regression, k-nearest neighbours (kNN), decision trees, random forests, SVMs, and gradient boosting.",
+    "kb_skill_id": "SKILL_AI_ML",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_AIML_EVAL_FE_TUNING",
+    "name": "Model Evaluation, Feature Engineering & Hyperparameter Tuning",
+    "domain": "aiml",
+    "category": "Classical Machine Learning",
+    "description": "Classification/regression metrics (precision, recall, F1, ROC-AUC), k-fold CV, scaling/encoding/selection, hyperparameter tuning, and sklearn pipelines.",
+    "kb_skill_id": "SKILL_AI_ML",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_AIML_UNSUPERVISED",
+    "name": "Unsupervised Learning & Dimensionality Reduction",
+    "domain": "aiml",
+    "category": "Classical Machine Learning",
+    "description": "K-means clustering, hierarchical/agglomerative clustering, DBSCAN, PCA, and dimensionality reduction techniques.",
+    "kb_skill_id": "SKILL_AI_ML",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_AIML_NEURAL_NETS",
+    "name": "Neural Network Fundamentals",
+    "domain": "aiml",
+    "category": "Deep Learning & Computer Vision",
+    "description": "Perceptrons, MLPs, activation functions, backpropagation, weight initialisation, dropout/batchnorm regularisation, and optimisers (Adam/SGD).",
+    "kb_skill_id": "SKILL_DEEP_LEARNING",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_AIML_PYTORCH",
+    "name": "PyTorch Framework & TensorFlow Basics",
+    "domain": "aiml",
+    "category": "Deep Learning & Computer Vision",
+    "description": "PyTorch tensors, autograd computation graphs, Dataset/DataLoader batching, training/eval loops, GPU device placement, and state_dict checkpointing.",
+    "kb_skill_id": "SKILL_DEEP_LEARNING",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_AIML_CNN_VISION",
+    "name": "Computer Vision & Convolutional Neural Networks (CNNs)",
+    "domain": "aiml",
+    "category": "Deep Learning & Computer Vision",
+    "description": "Convolution kernels, stride/padding, pooling, modern CNN architectures (ResNet, VGG), transfer learning, object detection, and image segmentation.",
+    "kb_skill_id": "SKILL_DEEP_LEARNING",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_AIML_NLP_TRANSFORMERS",
+    "name": "NLP, Sequence Models & Transformers",
+    "domain": "aiml",
+    "category": "NLP, LLMs & Generative AI",
+    "description": "Subword tokenisation (BPE/WordPiece), word embeddings, RNN/LSTM sequence models, scaled dot-product self-attention, and encoder/decoder transformers.",
+    "kb_skill_id": "SKILL_DEEP_LEARNING",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_AIML_LLMS_GENAI",
+    "name": "Large Language Models & Generative AI",
+    "domain": "aiml",
+    "category": "NLP, LLMs & Generative AI",
+    "description": "Autoregressive pretraining, decoding/sampling (temperature, top-k, top-p), prompting, parameter-efficient fine-tuning (LoRA/QLoRA), evaluation, and AI safety/alignment.",
+    "kb_skill_id": "SKILL_DEEP_LEARNING",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_AIML_RAG_AGENTS",
+    "name": "RAG Pipelines, Vector Stores & AI Agents",
+    "domain": "aiml",
+    "category": "NLP, LLMs & Generative AI",
+    "description": "Dense embeddings, vector databases (FAISS/Chroma/Pinecone), chunking strategies, hybrid/semantic retrieval, RAG evaluation, tool use, and LangChain/LangGraph agents.",
+    "kb_skill_id": "SKILL_AI_ML",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_AIML_MLOPS_DEPLOY",
+    "name": "MLOps, Model Serving & Cloud Deployment",
+    "domain": "aiml",
+    "category": "MLOps & Applied Projects",
+    "description": "Serving ML models via FastAPI, Docker containerisation, experiment tracking (MLflow/W&B), CI/CD for ML, data/model drift monitoring, and cloud deployment.",
+    "kb_skill_id": "SKILL_AI_ML",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_AIML_PROJECTS_KAGGLE",
+    "name": "End-to-End ML Projects & Kaggle Competitions",
+    "domain": "aiml",
+    "category": "MLOps & Applied Projects",
+    "description": "End-to-end projects, Kaggle competition workflows, reproducible repositories, and reading ML research papers (hands-on portfolio step; no MCQ test).",
+    "kb_skill_id": "SKILL_AI_ML",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_AIML_INTERVIEW_PREP",
+    "name": "AI/ML Interview & System Design Preparation",
+    "domain": "aiml",
+    "category": "Interview Readiness",
+    "description": "ML conceptual interviews, coding interviews, ML system design, and project deep-dives (mock interview step; no MCQ test).",
+    "kb_skill_id": "SKILL_AI_ML",
+    "status": "draft_for_review"
   }
 ]

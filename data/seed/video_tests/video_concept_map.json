@@ -1120,5 +1120,437 @@
     "verified": true,
     "mapping_method": "excel_step_roadmap",
     "notes": "Excel Step 34: Backend development & Docker (Tier C)"
+  },
+  {
+    "video_id": "AIML-R01A",
+    "video_source": "track_resource",
+    "concept_id": "CONCEPT_AIML_CAREER_ROADMAP",
+    "confidence": 1.0,
+    "verified": true,
+    "mapping_method": "excel_step_mapping",
+    "notes": "Mapped from AI_ML_Roadmap_with_Playlists.xlsx Step 1 (AI/ML career overview & roadmap)"
+  },
+  {
+    "video_id": "AIML-R01B",
+    "video_source": "track_resource",
+    "concept_id": "CONCEPT_AIML_CAREER_ROADMAP",
+    "confidence": 1.0,
+    "verified": true,
+    "mapping_method": "excel_step_mapping",
+    "notes": "Mapped from AI_ML_Roadmap_with_Playlists.xlsx Step 1 (AI/ML career overview & roadmap)"
+  },
+  {
+    "video_id": "AIML-R01C",
+    "video_source": "track_resource",
+    "concept_id": "CONCEPT_AIML_CAREER_ROADMAP",
+    "confidence": 1.0,
+    "verified": true,
+    "mapping_method": "excel_step_mapping",
+    "notes": "Mapped from AI_ML_Roadmap_with_Playlists.xlsx Step 1 (AI/ML career overview & roadmap)"
+  },
+  {
+    "video_id": "AIML-R02A",
+    "video_source": "track_resource",
+    "concept_id": "CONCEPT_AIML_PYTHON",
+    "confidence": 1.0,
+    "verified": true,
+    "mapping_method": "excel_step_mapping",
+    "notes": "Mapped from AI_ML_Roadmap_with_Playlists.xlsx Step 2 (Python for ML)"
+  },
+  {
+    "video_id": "AIML-R02B",
+    "video_source": "track_resource",
+    "concept_id": "CONCEPT_AIML_PYTHON",
+    "confidence": 1.0,
+    "verified": true,
+    "mapping_method": "excel_step_mapping",
+    "notes": "Mapped from AI_ML_Roadmap_with_Playlists.xlsx Step 2 (Python for ML)"
+  },
+  {
+    "video_id": "AIML-R02C",
+    "video_source": "track_resource",
+    "concept_id": "CONCEPT_AIML_PYTHON",
+    "confidence": 1.0,
+    "verified": true,
+    "mapping_method": "excel_step_mapping",
+    "notes": "Mapped from AI_ML_Roadmap_with_Playlists.xlsx Step 2 (Python for ML)"
+  },
+  {
+    "video_id": "AIML-R03A",
+    "video_source": "track_resource",
+    "concept_id": "CONCEPT_AIML_NUMPY",
+    "confidence": 1.0,
+    "verified": true,
+    "mapping_method": "excel_step_mapping",
+    "notes": "Mapped from AI_ML_Roadmap_with_Playlists.xlsx Step 3 (NumPy)"
+  },
+  {
+    "video_id": "AIML-R03B",
+    "video_source": "track_resource",
+    "concept_id": "CONCEPT_AIML_NUMPY",
+    "confidence": 1.0,
+    "verified": true,
+    "mapping_method": "excel_step_mapping",
+    "notes": "Mapped from AI_ML_Roadmap_with_Playlists.xlsx Step 3 (NumPy)"
+  },
+  {
+    "video_id": "AIML-R03C",
+    "video_source": "track_resource",
+    "concept_id": "CONCEPT_AIML_NUMPY",
+    "confidence": 1.0,
+    "verified": true,
+    "mapping_method": "excel_step_mapping",
+    "notes": "Mapped from AI_ML_Roadmap_with_Playlists.xlsx Step 3 (NumPy)"
+  },
+  {
+    "video_id": "AIML-R04A",
+    "video_source": "track_resource",
+    "concept_id": "CONCEPT_AIML_PANDAS",
+    "confidence": 1.0,
+    "verified": true,
+    "mapping_method": "excel_step_mapping",
+    "notes": "Mapped from AI_ML_Roadmap_with_Playlists.xlsx Step 4 (Pandas)"
+  },
+  {
+    "video_id": "AIML-R04B",
+    "video_source": "track_resource",
+    "concept_id": "CONCEPT_AIML_PANDAS",
+    "confidence": 1.0,
+    "verified": true,
+    "mapping_method": "excel_step_mapping",
+    "notes": "Mapped from AI_ML_Roadmap_with_Playlists.xlsx Step 4 (Pandas)"
+  },
+  {
+    "video_id": "AIML-R04C",
+    "video_source": "track_resource",
+    "concept_id": "CONCEPT_AIML_PANDAS",
+    "confidence": 1.0,
+    "verified": true,
+    "mapping_method": "excel_step_mapping",
+    "notes": "Mapped from AI_ML_Roadmap_with_Playlists.xlsx Step 4 (Pandas)"
+  },
+  {
+    "video_id": "AIML-R05A",
+    "video_source": "track_resource",
+    "concept_id": "CONCEPT_AIML_VIZ_EDA",
+    "confidence": 1.0,
+    "verified": true,
+    "mapping_method": "excel_step_mapping",
+    "notes": "Mapped from AI_ML_Roadmap_with_Playlists.xlsx Step 5 (Data visualisation & EDA)"
+  },
+  {
+    "video_id": "AIML-R05B",
+    "video_source": "track_resource",
+    "concept_id": "CONCEPT_AIML_VIZ_EDA",
+    "confidence": 1.0,
+    "verified": true,
+    "mapping_method": "excel_step_mapping",
+    "notes": "Mapped from AI_ML_Roadmap_with_Playlists.xlsx Step 5 (Data visualisation & EDA)"
+  },
+  {
+    "video_id": "AIML-R05C",
+    "video_source": "track_resource",
+    "concept_id": "CONCEPT_AIML_VIZ_EDA",
+    "confidence": 1.0,
+    "verified": true,
+    "mapping_method": "excel_step_mapping",
+    "notes": "Mapped from AI_ML_Roadmap_with_Playlists.xlsx Step 5 (Data visualisation & EDA)"
+  },
+  {
+    "video_id": "AIML-R07A",
+    "video_source": "track_resource",
+    "concept_id": "CONCEPT_AIML_CALCULUS_OPT",
+    "confidence": 1.0,
+    "verified": true,
+    "mapping_method": "excel_step_mapping",
+    "notes": "Mapped from AI_ML_Roadmap_with_Playlists.xlsx Step 7 (Calculus & optimisation)"
+  },
+  {
+    "video_id": "AIML-R07B",
+    "video_source": "track_resource",
+    "concept_id": "CONCEPT_AIML_CALCULUS_OPT",
+    "confidence": 1.0,
+    "verified": true,
+    "mapping_method": "excel_step_mapping",
+    "notes": "Mapped from AI_ML_Roadmap_with_Playlists.xlsx Step 7 (Calculus & optimisation)"
+  },
+  {
+    "video_id": "AIML-R07C",
+    "video_source": "track_resource",
+    "concept_id": "CONCEPT_AIML_CALCULUS_OPT",
+    "confidence": 1.0,
+    "verified": true,
+    "mapping_method": "excel_step_mapping",
+    "notes": "Mapped from AI_ML_Roadmap_with_Playlists.xlsx Step 7 (Calculus & optimisation)"
+  },
+  {
+    "video_id": "AIML-R08A",
+    "video_source": "track_resource",
+    "concept_id": "CONCEPT_AIML_PROB_STATS",
+    "confidence": 1.0,
+    "verified": true,
+    "mapping_method": "excel_step_mapping",
+    "notes": "Mapped from AI_ML_Roadmap_with_Playlists.xlsx Step 8 (Probability & statistics)"
+  },
+  {
+    "video_id": "AIML-R08B",
+    "video_source": "track_resource",
+    "concept_id": "CONCEPT_AIML_PROB_STATS",
+    "confidence": 1.0,
+    "verified": true,
+    "mapping_method": "excel_step_mapping",
+    "notes": "Mapped from AI_ML_Roadmap_with_Playlists.xlsx Step 8 (Probability & statistics)"
+  },
+  {
+    "video_id": "AIML-R08C",
+    "video_source": "track_resource",
+    "concept_id": "CONCEPT_AIML_PROB_STATS",
+    "confidence": 1.0,
+    "verified": true,
+    "mapping_method": "excel_step_mapping",
+    "notes": "Mapped from AI_ML_Roadmap_with_Playlists.xlsx Step 8 (Probability & statistics)"
+  },
+  {
+    "video_id": "AIML-R09A",
+    "video_source": "track_resource",
+    "concept_id": "CONCEPT_AIML_ML_FUNDAMENTALS",
+    "confidence": 1.0,
+    "verified": true,
+    "mapping_method": "excel_step_mapping",
+    "notes": "Mapped from AI_ML_Roadmap_with_Playlists.xlsx Step 9 (ML fundamentals)"
+  },
+  {
+    "video_id": "AIML-R09B",
+    "video_source": "track_resource",
+    "concept_id": "CONCEPT_AIML_ML_FUNDAMENTALS",
+    "confidence": 1.0,
+    "verified": true,
+    "mapping_method": "excel_step_mapping",
+    "notes": "Mapped from AI_ML_Roadmap_with_Playlists.xlsx Step 9 (ML fundamentals)"
+  },
+  {
+    "video_id": "AIML-R09C",
+    "video_source": "track_resource",
+    "concept_id": "CONCEPT_AIML_ML_FUNDAMENTALS",
+    "confidence": 1.0,
+    "verified": true,
+    "mapping_method": "excel_step_mapping",
+    "notes": "Mapped from AI_ML_Roadmap_with_Playlists.xlsx Step 9 (ML fundamentals)"
+  },
+  {
+    "video_id": "AIML-R10A",
+    "video_source": "track_resource",
+    "concept_id": "CONCEPT_AIML_CORE_ALGORITHMS",
+    "confidence": 1.0,
+    "verified": true,
+    "mapping_method": "excel_step_mapping",
+    "notes": "Mapped from AI_ML_Roadmap_with_Playlists.xlsx Step 10 (Core ML algorithms)"
+  },
+  {
+    "video_id": "AIML-R10B",
+    "video_source": "track_resource",
+    "concept_id": "CONCEPT_AIML_CORE_ALGORITHMS",
+    "confidence": 1.0,
+    "verified": true,
+    "mapping_method": "excel_step_mapping",
+    "notes": "Mapped from AI_ML_Roadmap_with_Playlists.xlsx Step 10 (Core ML algorithms)"
+  },
+  {
+    "video_id": "AIML-R10C",
+    "video_source": "track_resource",
+    "concept_id": "CONCEPT_AIML_CORE_ALGORITHMS",
+    "confidence": 1.0,
+    "verified": true,
+    "mapping_method": "excel_step_mapping",
+    "notes": "Mapped from AI_ML_Roadmap_with_Playlists.xlsx Step 10 (Core ML algorithms)"
+  },
+  {
+    "video_id": "AIML-R11A",
+    "video_source": "track_resource",
+    "concept_id": "CONCEPT_AIML_EVAL_FE_TUNING",
+    "confidence": 1.0,
+    "verified": true,
+    "mapping_method": "excel_step_mapping",
+    "notes": "Mapped from AI_ML_Roadmap_with_Playlists.xlsx Step 11 (Model evaluation, feature engineering & tuning)"
+  },
+  {
+    "video_id": "AIML-R11B",
+    "video_source": "track_resource",
+    "concept_id": "CONCEPT_AIML_EVAL_FE_TUNING",
+    "confidence": 1.0,
+    "verified": true,
+    "mapping_method": "excel_step_mapping",
+    "notes": "Mapped from AI_ML_Roadmap_with_Playlists.xlsx Step 11 (Model evaluation, feature engineering & tuning)"
+  },
+  {
+    "video_id": "AIML-R11C",
+    "video_source": "track_resource",
+    "concept_id": "CONCEPT_AIML_EVAL_FE_TUNING",
+    "confidence": 1.0,
+    "verified": true,
+    "mapping_method": "excel_step_mapping",
+    "notes": "Mapped from AI_ML_Roadmap_with_Playlists.xlsx Step 11 (Model evaluation, feature engineering & tuning)"
+  },
+  {
+    "video_id": "AIML-R12A",
+    "video_source": "track_resource",
+    "concept_id": "CONCEPT_AIML_UNSUPERVISED",
+    "confidence": 1.0,
+    "verified": true,
+    "mapping_method": "excel_step_mapping",
+    "notes": "Mapped from AI_ML_Roadmap_with_Playlists.xlsx Step 12 (Unsupervised learning)"
+  },
+  {
+    "video_id": "AIML-R12B",
+    "video_source": "track_resource",
+    "concept_id": "CONCEPT_AIML_UNSUPERVISED",
+    "confidence": 1.0,
+    "verified": true,
+    "mapping_method": "excel_step_mapping",
+    "notes": "Mapped from AI_ML_Roadmap_with_Playlists.xlsx Step 12 (Unsupervised learning)"
+  },
+  {
+    "video_id": "AIML-R12C",
+    "video_source": "track_resource",
+    "concept_id": "CONCEPT_AIML_UNSUPERVISED",
+    "confidence": 1.0,
+    "verified": true,
+    "mapping_method": "excel_step_mapping",
+    "notes": "Mapped from AI_ML_Roadmap_with_Playlists.xlsx Step 12 (Unsupervised learning)"
+  },
+  {
+    "video_id": "AIML-R13A",
+    "video_source": "track_resource",
+    "concept_id": "CONCEPT_AIML_NEURAL_NETS",
+    "confidence": 1.0,
+    "verified": true,
+    "mapping_method": "excel_step_mapping",
+    "notes": "Mapped from AI_ML_Roadmap_with_Playlists.xlsx Step 13 (Neural network fundamentals)"
+  },
+  {
+    "video_id": "AIML-R13B",
+    "video_source": "track_resource",
+    "concept_id": "CONCEPT_AIML_NEURAL_NETS",
+    "confidence": 1.0,
+    "verified": true,
+    "mapping_method": "excel_step_mapping",
+    "notes": "Mapped from AI_ML_Roadmap_with_Playlists.xlsx Step 13 (Neural network fundamentals)"
+  },
+  {
+    "video_id": "AIML-R13C",
+    "video_source": "track_resource",
+    "concept_id": "CONCEPT_AIML_NEURAL_NETS",
+    "confidence": 1.0,
+    "verified": true,
+    "mapping_method": "excel_step_mapping",
+    "notes": "Mapped from AI_ML_Roadmap_with_Playlists.xlsx Step 13 (Neural network fundamentals)"
+  },
+  {
+    "video_id": "AIML-R15A",
+    "video_source": "track_resource",
+    "concept_id": "CONCEPT_AIML_CNN_VISION",
+    "confidence": 1.0,
+    "verified": true,
+    "mapping_method": "excel_step_mapping",
+    "notes": "Mapped from AI_ML_Roadmap_with_Playlists.xlsx Step 15 (Computer vision (CNNs))"
+  },
+  {
+    "video_id": "AIML-R15B",
+    "video_source": "track_resource",
+    "concept_id": "CONCEPT_AIML_CNN_VISION",
+    "confidence": 1.0,
+    "verified": true,
+    "mapping_method": "excel_step_mapping",
+    "notes": "Mapped from AI_ML_Roadmap_with_Playlists.xlsx Step 15 (Computer vision (CNNs))"
+  },
+  {
+    "video_id": "AIML-R15C",
+    "video_source": "track_resource",
+    "concept_id": "CONCEPT_AIML_CNN_VISION",
+    "confidence": 1.0,
+    "verified": true,
+    "mapping_method": "excel_step_mapping",
+    "notes": "Mapped from AI_ML_Roadmap_with_Playlists.xlsx Step 15 (Computer vision (CNNs))"
+  },
+  {
+    "video_id": "AIML-R16A",
+    "video_source": "track_resource",
+    "concept_id": "CONCEPT_AIML_NLP_TRANSFORMERS",
+    "confidence": 1.0,
+    "verified": true,
+    "mapping_method": "excel_step_mapping",
+    "notes": "Mapped from AI_ML_Roadmap_with_Playlists.xlsx Step 16 (NLP & transformers)"
+  },
+  {
+    "video_id": "AIML-R16B",
+    "video_source": "track_resource",
+    "concept_id": "CONCEPT_AIML_NLP_TRANSFORMERS",
+    "confidence": 1.0,
+    "verified": true,
+    "mapping_method": "excel_step_mapping",
+    "notes": "Mapped from AI_ML_Roadmap_with_Playlists.xlsx Step 16 (NLP & transformers)"
+  },
+  {
+    "video_id": "AIML-R16C",
+    "video_source": "track_resource",
+    "concept_id": "CONCEPT_AIML_NLP_TRANSFORMERS",
+    "confidence": 1.0,
+    "verified": true,
+    "mapping_method": "excel_step_mapping",
+    "notes": "Mapped from AI_ML_Roadmap_with_Playlists.xlsx Step 16 (NLP & transformers)"
+  },
+  {
+    "video_id": "AIML-R17A",
+    "video_source": "track_resource",
+    "concept_id": "CONCEPT_AIML_LLMS_GENAI",
+    "confidence": 1.0,
+    "verified": true,
+    "mapping_method": "excel_step_mapping",
+    "notes": "Mapped from AI_ML_Roadmap_with_Playlists.xlsx Step 17 (Large language models & generative AI)"
+  },
+  {
+    "video_id": "AIML-R17B",
+    "video_source": "track_resource",
+    "concept_id": "CONCEPT_AIML_LLMS_GENAI",
+    "confidence": 1.0,
+    "verified": true,
+    "mapping_method": "excel_step_mapping",
+    "notes": "Mapped from AI_ML_Roadmap_with_Playlists.xlsx Step 17 (Large language models & generative AI)"
+  },
+  {
+    "video_id": "AIML-R17C",
+    "video_source": "track_resource",
+    "concept_id": "CONCEPT_AIML_LLMS_GENAI",
+    "confidence": 1.0,
+    "verified": true,
+    "mapping_method": "excel_step_mapping",
+    "notes": "Mapped from AI_ML_Roadmap_with_Playlists.xlsx Step 17 (Large language models & generative AI)"
+  },
+  {
+    "video_id": "AIML-R19A",
+    "video_source": "track_resource",
+    "concept_id": "CONCEPT_AIML_MLOPS_DEPLOY",
+    "confidence": 1.0,
+    "verified": true,
+    "mapping_method": "excel_step_mapping",
+    "notes": "Mapped from AI_ML_Roadmap_with_Playlists.xlsx Step 19 (MLOps & deployment)"
+  },
+  {
+    "video_id": "AIML-R19B",
+    "video_source": "track_resource",
+    "concept_id": "CONCEPT_AIML_MLOPS_DEPLOY",
+    "confidence": 1.0,
+    "verified": true,
+    "mapping_method": "excel_step_mapping",
+    "notes": "Mapped from AI_ML_Roadmap_with_Playlists.xlsx Step 19 (MLOps & deployment)"
+  },
+  {
+    "video_id": "AIML-R19C",
+    "video_source": "track_resource",
+    "concept_id": "CONCEPT_AIML_MLOPS_DEPLOY",
+    "confidence": 1.0,
+    "verified": true,
+    "mapping_method": "excel_step_mapping",
+    "notes": "Mapped from AI_ML_Roadmap_with_Playlists.xlsx Step 19 (MLOps & deployment)"
   }
 ]

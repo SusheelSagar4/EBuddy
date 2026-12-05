@@ -90,3 +90,33 @@
 | 33 | System design (HLD) | `SDE-R33A`: System Design Interview playlist<br>`SDE-R33B`: System Design playlist<br>`SDE-R33C`: System design case studies (whiteboard) | `CONCEPT_SDE_SYSTEM_DESIGN_HLD` | pool=13, draw=10 | Published | `MCQ_SDE_0407` [Scaling & load balancing]: Consider a distributed key-value store using consistent hashing with a virtual nodes (vnodes) con...<br>`MCQ_SDE_0401` [Caching & CDN]: What is the primary function of a Content Delivery Network (CDN) in modern system architecture?<br>`MCQ_SDE_0405` [DB sharding & queues]: Which of the following scenarios best justifies the integration of a message queue (such as Rabbi... |
 | 34 | Backend development & Docker | `SDE-R34A`: Docker Tutorial for Beginners<br>`SDE-R34B`: Backend engineering deep dives<br>`SDE-R34C`: Build a REST API / full-stack project | `CONCEPT_SDE_BACKEND_DOCKER` | pool=16, draw=10 | Published | `MCQ_SDE_G_4000C782` [REST APIs & HTTP semantics]: When designing a RESTful API supporting idempotent modification and partial updates, which combin...<br>`MCQ_SDE_0243` [Auth (JWT/OAuth) & DB integration]: Which service can be used for application authenthication?<br>`MCQ_SDE_0174` [Docker containers & deployment]: Which Azure service can be used to deploy Docker containers that require rapid scaling and must r... |
 | 35 | Mock interviews & behavioural prep | `SDE-R35A`: Software engineer mock interviews<br>`SDE-R35B`: Mock interview recordings<br>`SDE-R35C`: How I would learn LeetCode if I could start over | *(none — no MCQ)* | pool=0, draw=0 | Unpublished (Mock interviews & behavioural prep (Step 35) has no MCQ quiz.) | *(none)* |
+
+---
+
+## AI/ML Excel-Driven Step <-> Concept Mapping & Sub-Topic Coverage (`STEST_AIML_01`..`STEST_AIML_21`)
+*Generated at 2026-12-05T10:43:57+00:00 by `scripts/build_aiml_step_tests.py` from `data/source/AI_ML_Roadmap_with_Playlists.xlsx`.*
+- **Roadmap steps:** 21 | **Playlists (A/B/C):** 63 | **Published step tests:** 16 / 21
+
+| Step | Skill | Mode | Pool (E/M/H) | Published | Sub-Topic Counts (`What to cover`) |
+|---|---|---|---|---|---|
+| 1 | AI/ML career overview & roadmap | `step` | 12 (5/7/0) | YES | ML engineer vs data scientist vs AI engineer: **2** (OK) ; AI/ML skills map: **6** (OK) ; ML, DL & GenAI relationships: **4** (OK) |
+| 2 | Python for ML | `step` | 20 (8/8/4) | YES | Syntax & functions: **7** (OK) ; OOP basics: **8** (OK) ; List & dict comprehensions: **3** (OK) ; Virtual environments & Jupyter: **2** (OK) |
+| 3 | NumPy | `step` | 20 (10/3/7) | YES | Arrays & indexing: **12** (OK) ; Broadcasting: **4** (OK) ; Vectorised maths: **2** (OK) ; Random numbers: **2** (OK) |
+| 4 | Pandas | `step` | 20 (9/6/5) | YES | DataFrames & filtering: **6** (OK) ; GroupBy: **3** (OK) ; Merge: **6** (OK) ; Missing values: **2** (OK) ; Time series: **3** (OK) |
+| 5 | Data visualisation & EDA | `step` | 20 (11/5/4) | YES | Matplotlib & Seaborn: **4** (OK) ; Distributions: **11** (OK) ; Correlations: **3** (OK) ; Outliers & exploring a dataset: **2** (OK) |
+| 6 | Linear algebra | `step` | 0 (0/0/0) | NO | *(unpublished: Step 6 (Linear algebra) below publish gate without LLM API key (missing >= 2 verified MCQs on: SVD intuition).)* |
+| 7 | Calculus & optimisation | `step` | 20 (7/8/5) | YES | Derivatives & partial derivatives: **5** (OK) ; Gradients: **7** (OK) ; Chain rule: **2** (OK) ; Gradient descent: **6** (OK) |
+| 8 | Probability & statistics | `step` | 20 (8/8/4) | YES | Distributions & expectation: **9** (OK) ; Bayes' theorem: **6** (OK) ; Sampling: **2** (OK) ; Hypothesis testing & confidence intervals: **3** (OK) |
+| 9 | ML fundamentals | `step` | 20 (8/8/4) | YES | Supervised vs unsupervised: **2** (OK) ; Train/validation/test split: **7** (OK) ; Overfitting & bias-variance: **5** (OK) ; Loss functions: **6** (OK) |
+| 10 | Core ML algorithms | `step` | 20 (9/8/3) | YES | Linear & logistic regression: **7** (OK) ; kNN: **2** (OK) ; Decision trees & random forests: **8** (OK) ; SVM & gradient boosting: **3** (OK) |
+| 11 | Model evaluation, feature engineering & tuning | `step` | 20 (5/8/7) | YES | Evaluation metrics (precision/recall/ROC-AUC): **10** (OK) ; Cross-validation: **4** (OK) ; Feature engineering: **2** (OK) ; Hyperparameter tuning & pipelines: **4** (OK) |
+| 12 | Unsupervised learning | `step` | 14 (4/6/4) | YES | K-means clustering: **4** (OK) ; Hierarchical clustering: **2** (OK) ; DBSCAN: **4** (OK) ; PCA & dimensionality reduction: **4** (OK) |
+| 13 | Neural network fundamentals | `step` | 20 (6/10/4) | YES | Perceptron & activation functions: **3** (OK) ; Backpropagation: **4** (OK) ; Initialisation & regularisation: **10** (OK) ; Optimisers: **3** (OK) |
+| 14 | PyTorch (and TensorFlow basics) | `step` | 0 (0/0/0) | NO | *(unpublished: Step 14 (PyTorch (and TensorFlow basics)) below publish gate without LLM API key (missing >= 2 verified MCQs on: Saving models & TensorFlow basics).)* |
+| 15 | Computer vision (CNNs) | `step` | 20 (8/8/4) | YES | Convolutions & pooling: **12** (OK) ; CNN architectures (ResNet): **2** (OK) ; Transfer learning: **2** (OK) ; Detection & segmentation: **4** (OK) |
+| 16 | NLP & transformers | `step` | 20 (8/9/3) | YES | Tokenisation & embeddings: **7** (OK) ; RNN / LSTM: **5** (OK) ; Attention mechanism: **5** (OK) ; Transformers: **3** (OK) |
+| 17 | Large language models & generative AI | `step` | 20 (8/8/4) | YES | How LLMs work: **4** (OK) ; Prompting: **4** (OK) ; Fine-tuning (LoRA): **9** (OK) ; Evaluation & safety: **3** (OK) |
+| 18 | RAG & AI agents | `step` | 0 (0/0/0) | NO | *(unpublished: Step 18 (RAG & AI agents) below publish gate without LLM API key (missing >= 2 verified MCQs on: Embeddings & vector stores).)* |
+| 19 | MLOps & deployment | `step` | 20 (8/8/4) | YES | FastAPI & Docker: **7** (OK) ; Experiment tracking: **5** (OK) ; CI/CD: **2** (OK) ; Monitoring & cloud deployment: **6** (OK) |
+| 20 | Projects & Kaggle | `none` | 0 (0/0/0) | NO | *(capstone/interview step — unpublished)* |
+| 21 | Interview preparation | `none` | 0 (0/0/0) | NO | *(capstone/interview step — unpublished)* |

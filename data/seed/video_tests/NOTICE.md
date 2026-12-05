@@ -37,3 +37,16 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 ## 4. Original Concept & Sub-Topic Gap Items
 - **Items in bank:** 195 MCQs (`EBuddy Concept Assessment Bank`, `CC BY 4.0 (Generated)`)
 - **Verification:** Code/trace items executed in isolated Python; conceptual items independently cross-checked via blind-solver consensus; generation model, timestamp, and verification method recorded per question.
+
+---
+
+## AI/ML Track Step Quiz Notices & Attributions
+Added during AI/ML Track Rebuild (2026-12-05T10:43:57+00:00). Every external AI/ML MCQ in `data/seed/video_tests/questions.json` comes from existing curated EBuddy banks (`CC BY 4.0`) or `MIT`-licensed HuggingFace datasets:
+
+- **EBuddy AI/ML Verified Bank (v1)** (`CC BY 4.0`): 188 MCQs
+- **EBuddy DA Curated Bank** (`CC BY 4.0`): 5 MCQs
+- **MMLU (college_computer_science)** (`MIT`): 3 MCQs
+- **MMLU (high_school_mathematics)** (`MIT`): 2 MCQs
+- **MMLU (high_school_statistics)** (`MIT`): 7 MCQs
+- **MMLU (machine_learning)** (`MIT`): 10 MCQs
+- **coding-mcq-reasoning (HuggingFace)** (`MIT`): 91 MCQs
