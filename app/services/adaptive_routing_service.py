@@ -40,8 +40,19 @@ KIND_PRIORITY: Dict[str, int] = {
     "return": 2,
     "relearn": 1,
 }
-# Step 27 is mixed across concepts/projects; Step 35 has no MCQ test.
+# Track-specific steps excluded from adaptive offers and return streaks:
+# - SDE: Step 27 (mixed algorithmic patterns), Step 35 (no MCQ test)
+# - AI/ML: Step 20 (Projects & Kaggle), Step 21 (Interview preparation)
 EXCLUDED_STEPS = frozenset({27, 35})
+TRACK_EXCLUDED_STEPS: Dict[str, frozenset[int]] = {
+    "sde": frozenset({27, 35}),
+    "aiml": frozenset({20, 21}),
+}
+SUPPORTED_DOMAINS = ("sde", "aiml")
+DOMAIN_DISPLAY: Dict[str, str] = {
+    "sde": "SDE",
+    "aiml": "AI/ML",
+}
 
 
 def _repo():
@@ -110,11 +121,12 @@ class AdaptiveRoutingService:
     def __init__(self) -> None:
         self._lock = threading.RLock()
         self._loaded_students: set[str] = set()
-        self._tiers: Dict[str, Dict[str, Any]] = {}
+        self._tiers: Dict[Tuple[str, str], Dict[str, Any]] = {}
         self._offers: Dict[str, Dict[str, Any]] = {}
+        self._offers_by_student_domain: Dict[Tuple[str, str], List[str]] = {}
         self._offers_by_student: Dict[str, List[str]] = {}
-        self._revisions_by_student: Dict[str, Dict[int, Dict[str, Any]]] = {}
-        self._pre_reset_attempt_ids: Dict[str, set[str]] = {}
+        self._revisions_by_student_domain: Dict[Tuple[str, str], Dict[int, Dict[str, Any]]] = {}
+        self._pre_reset_attempt_ids: Dict[Tuple[str, str], set[str]] = {}
 
     def reset(self) -> None:
         """Clear in-memory cache (used by tests)."""
@@ -122,62 +134,95 @@ class AdaptiveRoutingService:
             self._loaded_students.clear()
             self._tiers.clear()
             self._offers.clear()
+            self._offers_by_student_domain.clear()
             self._offers_by_student.clear()
-            self._revisions_by_student.clear()
+            self._revisions_by_student_domain.clear()
             self._pre_reset_attempt_ids.clear()
 
-    def _ensure_loaded(self, student_id: str) -> None:
-        if student_id in self._loaded_students:
-            return
-        tier_row = video_test_persistence.load_student_tier(student_id)
-        if tier_row:
-            self._tiers[student_id] = {
-                "tier": tier_row.get("tier") if tier_row.get("tier") in VALID_TIERS else "A",
-                "streak_reset_at": tier_row.get("streak_reset_at"),
-            }
-        else:
-            self._tiers[student_id] = {"tier": "A", "streak_reset_at": None}
+    @staticmethod
+    def _norm_domain(domain: Optional[str]) -> str:
+        d = str(domain or "sde").strip().lower()
+        return d if d in SUPPORTED_DOMAINS else "sde"
 
-        offers = video_test_persistence.load_student_offers(student_id)
-        oids: List[str] = []
-        for off in offers:
-            oid = off["offer_id"]
-            self._offers[oid] = off
-            oids.append(oid)
-        self._offers_by_student[student_id] = oids
+    def _is_step_excluded(self, domain: str, step: Optional[int], test: Optional[Dict[str, Any]] = None) -> bool:
+        if step is None:
+            return True
+        if int(step) in TRACK_EXCLUDED_STEPS.get(domain, EXCLUDED_STEPS):
+            return True
+        if test and test.get("test_mode") == "none":
+            return True
+        return False
 
-        revs = video_test_persistence.load_student_revisions(student_id)
-        self._revisions_by_student[student_id] = {
-            int(r["step_number"]): r for r in revs
-        }
-        self._pre_reset_attempt_ids.setdefault(student_id, set())
-        self._loaded_students.add(student_id)
+    def _ensure_loaded(self, student_id: str, domain: Optional[str] = None) -> None:
+        dom = self._norm_domain(domain)
+        if student_id not in self._loaded_students:
+            tier_rows = video_test_persistence.load_student_tiers(student_id)
+            for row in tier_rows:
+                rdom = self._norm_domain(row.get("domain"))
+                self._tiers[(student_id, rdom)] = {
+                    "tier": row.get("tier") if row.get("tier") in VALID_TIERS else "A",
+                    "streak_reset_at": row.get("streak_reset_at"),
+                }
 
-    def get_tier(self, student_id: str) -> str:
+            offers = video_test_persistence.load_student_offers(student_id)
+            all_oids: List[str] = []
+            for off in offers:
+                oid = off["offer_id"]
+                odom = self._norm_domain(off.get("domain"))
+                off["domain"] = odom
+                self._offers[oid] = off
+                all_oids.append(oid)
+                self._offers_by_student_domain.setdefault((student_id, odom), []).append(oid)
+            self._offers_by_student[student_id] = all_oids
+
+            revs = video_test_persistence.load_student_revisions(student_id)
+            for r in revs:
+                rdom = self._norm_domain(r.get("domain"))
+                r["domain"] = rdom
+                self._revisions_by_student_domain.setdefault((student_id, rdom), {})[int(r["step_number"])] = r
+            self._loaded_students.add(student_id)
+
+        self._tiers.setdefault((student_id, dom), {"tier": "A", "streak_reset_at": None})
+        self._offers_by_student.setdefault(student_id, [])
+        self._offers_by_student_domain.setdefault((student_id, dom), [])
+        self._revisions_by_student_domain.setdefault((student_id, dom), {})
+        self._pre_reset_attempt_ids.setdefault((student_id, dom), set())
+
+    def get_tier(self, student_id: str, domain: str = "sde") -> str:
+        dom = self._norm_domain(domain)
         with self._lock:
-            self._ensure_loaded(student_id)
-            return self._tiers[student_id]["tier"]
+            self._ensure_loaded(student_id, dom)
+            return self._tiers[(student_id, dom)]["tier"]
 
-    def get_pending_offers(self, student_id: str) -> List[Dict[str, Any]]:
+    def get_pending_offers(self, student_id: str, domain: Optional[str] = None) -> List[Dict[str, Any]]:
         with self._lock:
-            self._ensure_loaded(student_id)
-            oids = self._offers_by_student.get(student_id, [])
+            self._ensure_loaded(student_id, domain)
+            if domain is not None:
+                dom = self._norm_domain(domain)
+                oids = self._offers_by_student_domain.get((student_id, dom), [])
+            else:
+                oids = self._offers_by_student.get(student_id, [])
             return [
                 dict(self._offers[oid])
                 for oid in oids
                 if oid in self._offers and self._offers[oid].get("status") == "pending"
             ]
 
-    def list_offers(self, student_id: str) -> List[Dict[str, Any]]:
+    def list_offers(self, student_id: str, domain: Optional[str] = None) -> List[Dict[str, Any]]:
         with self._lock:
-            self._ensure_loaded(student_id)
-            oids = self._offers_by_student.get(student_id, [])
+            self._ensure_loaded(student_id, domain)
+            if domain is not None:
+                dom = self._norm_domain(domain)
+                oids = self._offers_by_student_domain.get((student_id, dom), [])
+            else:
+                oids = self._offers_by_student.get(student_id, [])
             return [dict(self._offers[oid]) for oid in oids if oid in self._offers]
 
-    def get_active_revision(self, student_id: str) -> Optional[Dict[str, Any]]:
+    def get_active_revision(self, student_id: str, domain: str = "sde") -> Optional[Dict[str, Any]]:
+        dom = self._norm_domain(domain)
         with self._lock:
-            self._ensure_loaded(student_id)
-            revs = self._revisions_by_student.get(student_id, {})
+            self._ensure_loaded(student_id, dom)
+            revs = self._revisions_by_student_domain.get((student_id, dom), {})
             active = [r for r in revs.values() if r.get("status") == "active"]
             if not active:
                 return None
@@ -190,20 +235,25 @@ class AdaptiveRoutingService:
         test = repo.get_test_by_id(att.get("test_id", "")) or {}
         vmeta = repo.get_video(att.get("video_id", "")) or {}
         step = test.get("step_number") or vmeta.get("step_number")
-        domain = test.get("domain") or "sde"
-        return (int(step) if step is not None else None), str(domain)
+        domain = test.get("domain") or vmeta.get("domain") or (
+            "aiml" if str(att.get("video_id") or "").startswith("AIML-R") else "sde"
+        )
+        return (int(step) if step is not None else None), str(domain).lower()
 
     def _qualifying_submitted_attempts(
         self,
         student_id: str,
         submitted_attempts: List[Dict[str, Any]],
+        domain: str = "sde",
     ) -> List[Dict[str, Any]]:
-        """Return student's submitted SDE attempts (newest first) excluding Steps 27/35 and pre-reset attempts."""
+        """Return student's submitted attempts for `domain` (newest first) excluding capstone/reset attempts."""
+        dom = self._norm_domain(domain)
+        repo = _repo()
         with self._lock:
-            self._ensure_loaded(student_id)
-            reset_iso = self._tiers[student_id].get("streak_reset_at")
+            self._ensure_loaded(student_id, dom)
+            reset_iso = self._tiers[(student_id, dom)].get("streak_reset_at")
             reset_dt = _parse_iso(reset_iso)
-            pre_reset_ids = self._pre_reset_attempt_ids.get(student_id, set())
+            pre_reset_ids = self._pre_reset_attempt_ids.get((student_id, dom), set())
 
         qualifying: List[Tuple[datetime, int, Dict[str, Any]]] = []
         for idx, att in enumerate(submitted_attempts):
@@ -214,8 +264,9 @@ class AdaptiveRoutingService:
             aid = att.get("attempt_id")
             if aid and aid in pre_reset_ids:
                 continue
-            step, domain = self._attempt_step_and_domain(att)
-            if domain != "sde" or step is None or step in EXCLUDED_STEPS:
+            step, att_dom = self._attempt_step_and_domain(att)
+            test = repo.get_test_by_id(att.get("test_id", "")) or {}
+            if att_dom != dom or self._is_step_excluded(dom, step, test):
                 continue
             sub_dt = _parse_iso(att.get("submitted_at")) or _parse_iso(att.get("started_at")) or datetime.min.replace(tzinfo=timezone.utc)
             if reset_dt is not None and sub_dt <= reset_dt:
@@ -229,9 +280,11 @@ class AdaptiveRoutingService:
         self,
         student_id: str,
         submitted_attempts: List[Dict[str, Any]],
+        domain: str = "sde",
     ) -> int:
-        """Count trailing consecutive qualifying submitted tests at >= RETURN_AT_OR_ABOVE since last reset."""
-        qualifying = self._qualifying_submitted_attempts(student_id, submitted_attempts)
+        """Count trailing consecutive qualifying submitted tests in `domain` at >= RETURN_AT_OR_ABOVE since last reset."""
+        dom = self._norm_domain(domain)
+        qualifying = self._qualifying_submitted_attempts(student_id, submitted_attempts, domain=dom)
         streak = 0
         for att in qualifying:
             if float(att["score_percentage"]) >= RETURN_AT_OR_ABOVE:
@@ -244,22 +297,25 @@ class AdaptiveRoutingService:
         self,
         student_id: str,
         submitted_attempts: Optional[List[Dict[str, Any]]] = None,
+        domain: str = "sde",
     ) -> Dict[str, Any]:
+        dom = self._norm_domain(domain)
         with self._lock:
-            self._ensure_loaded(student_id)
-            tier = self._tiers[student_id]["tier"]
-            reset_at = self._tiers[student_id].get("streak_reset_at")
-            pending = self.get_pending_offers(student_id)
-            active_rev = self.get_active_revision(student_id)
+            self._ensure_loaded(student_id, dom)
+            tier = self._tiers[(student_id, dom)]["tier"]
+            reset_at = self._tiers[(student_id, dom)].get("streak_reset_at")
+            pending = self.get_pending_offers(student_id, domain=dom)
+            active_rev = self.get_active_revision(student_id, domain=dom)
             all_revs = [
-                dict(r) for _, r in sorted(self._revisions_by_student.get(student_id, {}).items())
+                dict(r) for _, r in sorted(self._revisions_by_student_domain.get((student_id, dom), {}).items())
             ]
         attempts = submitted_attempts
         if attempts is None:
             attempts = video_test_persistence.load_student_attempts(student_id)
-        streak = self.compute_streak(student_id, attempts)
+        streak = self.compute_streak(student_id, attempts, domain=dom)
         return {
             "student_id": student_id,
+            "domain": dom,
             "tier": tier,
             "tier_label": TIER_LABELS.get(tier, TIER_LABELS["A"]),
             "tier_meaning": TIER_MEANINGS.get(tier, TIER_MEANINGS["A"]),
@@ -277,13 +333,15 @@ class AdaptiveRoutingService:
         self,
         student_id: str,
         tests_summary: Optional[List[Dict[str, Any]]] = None,
+        domain: str = "sde",
     ) -> Dict[str, Any]:
         """Lightweight snapshot for Planner._plan_track and buddy endpoints."""
+        dom = self._norm_domain(domain)
         with self._lock:
-            self._ensure_loaded(student_id)
-            tier = self._tiers[student_id]["tier"]
-            active_rev = self.get_active_revision(student_id)
-            pending = self.get_pending_offers(student_id)
+            self._ensure_loaded(student_id, dom)
+            tier = self._tiers[(student_id, dom)]["tier"]
+            active_rev = self.get_active_revision(student_id, domain=dom)
+            pending = self.get_pending_offers(student_id, domain=dom)
 
         completed_steps: Dict[int, Optional[str]] = {}
         if tests_summary is not None:
@@ -293,6 +351,7 @@ class AdaptiveRoutingService:
                     completed_steps[int(sn)] = t.get("latest_submitted_tier") or "A"
 
         return {
+            "domain": dom,
             "tier": tier,
             "tier_label": TIER_LABELS.get(tier, TIER_LABELS["A"]),
             "active_revision": active_rev,
@@ -316,13 +375,14 @@ class AdaptiveRoutingService:
         4. Avoid duplicate pending same (student, kind); higher priority expires older lower-priority pending offers.
         """
         step, domain = self._attempt_step_and_domain(att)
-        if domain != "sde" or step is None:
+        if domain not in SUPPORTED_DOMAINS or step is None:
             return None
 
+        test = _repo().get_test_by_id(att.get("test_id", "")) or {}
         with self._lock:
-            self._ensure_loaded(student_id)
+            self._ensure_loaded(student_id, domain)
             # Re-attempting/submitting the step under revision completes the revision automatically
-            revs = self._revisions_by_student.setdefault(student_id, {})
+            revs = self._revisions_by_student_domain.setdefault((student_id, domain), {})
             if step in revs and revs[step].get("status") == "active":
                 revs[step]["status"] = "done"
                 revs[step]["updated_at"] = _now_iso()
@@ -332,16 +392,16 @@ class AdaptiveRoutingService:
                     status="done",
                     weak_subtopics=revs[step].get("weak_subtopics", []),
                     source_offer_id=revs[step].get("source_offer_id"),
+                    domain=domain,
                 )
 
-            if step in EXCLUDED_STEPS:
+            if self._is_step_excluded(domain, step, test):
                 return None
 
-            current_tier = self._tiers[student_id]["tier"]
+            current_tier = self._tiers[(student_id, domain)]["tier"]
             score_pct = float(att.get("score_percentage") or 0.0)
             conceptual_pct = att.get("conceptual_pct")
             applied_pct = att.get("applied_pct")
-            test = _repo().get_test_by_id(att.get("test_id", "")) or {}
             vmeta = _repo().get_video(att.get("video_id", "")) or {}
             topic = vmeta.get("topic_skill") or test.get("title") or f"Step {step}"
 
@@ -352,7 +412,7 @@ class AdaptiveRoutingService:
             ]
 
             candidate: Optional[Dict[str, Any]] = None
-            qualifying = self._qualifying_submitted_attempts(student_id, submitted_attempts)
+            qualifying = self._qualifying_submitted_attempts(student_id, submitted_attempts, domain=domain)
 
             # Priority 1: SWITCH — requires EXACTLY STREAK_LEN qualifying attempts post-reset, all < SWITCH_BELOW
             if len(qualifying) >= STREAK_LEN:
@@ -486,9 +546,9 @@ class AdaptiveRoutingService:
 
             cand_kind = candidate["kind"]
             cand_prio = KIND_PRIORITY[cand_kind]
-            pending = self.get_pending_offers(student_id)
+            pending = self.get_pending_offers(student_id, domain=domain)
 
-            # Never create duplicate pending same (student, kind), and do not emit lower priority beneath an active higher one
+            # Never create duplicate pending same (student, domain, kind), and do not emit lower priority beneath an active higher one
             for p in pending:
                 p_kind = p.get("kind", "")
                 if p_kind == cand_kind:
@@ -509,6 +569,7 @@ class AdaptiveRoutingService:
             offer = {
                 "offer_id": offer_id,
                 "student_id": student_id,
+                "domain": domain,
                 "kind": cand_kind,
                 "step_number": candidate["step_number"],
                 "payload": candidate["payload"],
@@ -519,6 +580,7 @@ class AdaptiveRoutingService:
             }
             self._offers[offer_id] = offer
             self._offers_by_student.setdefault(student_id, []).insert(0, offer_id)
+            self._offers_by_student_domain.setdefault((student_id, domain), []).insert(0, offer_id)
             video_test_persistence.insert_student_offer(offer)
             return dict(offer)
 
@@ -526,7 +588,6 @@ class AdaptiveRoutingService:
         self._ensure_loaded(student_id)
         off = self._offers.get(offer_id)
         if not off:
-            # Check DB in case another student owns it vs truly missing
             raise OfferNotFoundError(f"Offer {offer_id} not found")
         if off.get("student_id") != student_id:
             raise OfferForbiddenError("You do not have access to this offer")
@@ -537,17 +598,23 @@ class AdaptiveRoutingService:
         student_id: str,
         resolved_at: str,
         submitted_attempts: Optional[List[Dict[str, Any]]] = None,
+        domain: str = "sde",
     ) -> None:
-        self._tiers[student_id]["streak_reset_at"] = resolved_at
+        dom = self._norm_domain(domain)
+        self._ensure_loaded(student_id, dom)
+        self._tiers[(student_id, dom)]["streak_reset_at"] = resolved_at
         if submitted_attempts:
-            seen = self._pre_reset_attempt_ids.setdefault(student_id, set())
+            seen = self._pre_reset_attempt_ids.setdefault((student_id, dom), set())
             for a in submitted_attempts:
                 if a.get("status") == "submitted" and a.get("attempt_id"):
-                    seen.add(a["attempt_id"])
+                    _, adom = self._attempt_step_and_domain(a)
+                    if adom == dom:
+                        seen.add(a["attempt_id"])
         video_test_persistence.upsert_student_tier(
             student_id=student_id,
-            tier=self._tiers[student_id]["tier"],
+            tier=self._tiers[(student_id, dom)]["tier"],
             streak_reset_at=resolved_at,
+            domain=dom,
         )
 
     @staticmethod
@@ -578,6 +645,8 @@ class AdaptiveRoutingService:
                 raise OfferConflictError(f"Offer {offer_id} is already {off.get('status')}")
 
             now = _now_iso()
+            dom = self._norm_domain(off.get("domain"))
+            self._ensure_loaded(student_id, dom)
             off["status"] = "accepted"
             off["resolved_at"] = now
             video_test_persistence.update_student_offer_status(offer_id, "accepted", now)
@@ -586,16 +655,17 @@ class AdaptiveRoutingService:
             payload = off.get("payload") or {}
             msg = ""
             plan_reason = ""
+            dom_label = DOMAIN_DISPLAY.get(dom, dom.upper())
 
             if kind in ("switch", "return"):
                 target_tier = payload.get("target_tier") or "A"
                 if target_tier not in VALID_TIERS:
                     target_tier = "A"
-                self._tiers[student_id]["tier"] = target_tier
+                self._tiers[(student_id, dom)]["tier"] = target_tier
                 msg = (
-                    f"Switched upcoming SDE steps to {TIER_LABELS[target_tier]}."
+                    f"Switched upcoming {dom_label} steps to {TIER_LABELS[target_tier]}."
                     if kind == "switch"
-                    else f"Returned upcoming SDE steps to {TIER_LABELS['A']}."
+                    else f"Returned upcoming {dom_label} steps to {TIER_LABELS['A']}."
                 )
                 plan_reason = msg
             elif kind == "relearn":
@@ -603,29 +673,32 @@ class AdaptiveRoutingService:
                 weak = list(payload.get("weak_subtopics") or [])
                 rev = {
                     "student_id": student_id,
+                    "domain": dom,
                     "step_number": step_num,
                     "status": "active",
                     "weak_subtopics": weak,
                     "source_offer_id": offer_id,
                     "updated_at": now,
                 }
-                self._revisions_by_student.setdefault(student_id, {})[step_num] = rev
+                self._revisions_by_student_domain.setdefault((student_id, dom), {})[step_num] = rev
                 video_test_persistence.upsert_student_revision(
                     student_id=student_id,
                     step_number=step_num,
                     status="active",
                     weak_subtopics=weak,
                     source_offer_id=offer_id,
+                    domain=dom,
                 )
                 msg = f"Step {step_num} marked for Revision; later steps placed On hold until you finish revising."
                 plan_reason = msg
 
-            self._mark_streak_reset(student_id, now, submitted_attempts=submitted_attempts)
+            self._mark_streak_reset(student_id, now, submitted_attempts=submitted_attempts, domain=dom)
 
         self._rebuild_plan_non_fatal(student_id, f"adaptive:{kind}_accepted", plan_reason)
-        state = self.get_adaptive_state(student_id, submitted_attempts=submitted_attempts)
+        state = self.get_adaptive_state(student_id, submitted_attempts=submitted_attempts, domain=dom)
         return {
             "offer": dict(off),
+            "domain": dom,
             "tier": state["tier"],
             "tier_label": state["tier_label"],
             "active_revision": state["active_revision"],
@@ -645,14 +718,16 @@ class AdaptiveRoutingService:
                 raise OfferConflictError(f"Offer {offer_id} is already {off.get('status')}")
 
             now = _now_iso()
+            dom = self._norm_domain(off.get("domain"))
             off["status"] = "declined"
             off["resolved_at"] = now
             video_test_persistence.update_student_offer_status(offer_id, "declined", now)
-            self._mark_streak_reset(student_id, now, submitted_attempts=submitted_attempts)
+            self._mark_streak_reset(student_id, now, submitted_attempts=submitted_attempts, domain=dom)
 
-        state = self.get_adaptive_state(student_id, submitted_attempts=submitted_attempts)
+        state = self.get_adaptive_state(student_id, submitted_attempts=submitted_attempts, domain=dom)
         return {
             "offer": dict(off),
+            "domain": dom,
             "tier": state["tier"],
             "tier_label": state["tier_label"],
             "active_revision": state["active_revision"],
@@ -666,11 +741,13 @@ class AdaptiveRoutingService:
         step_number: Optional[int] = None,
         action: str = "done_revising",
         submitted_attempts: Optional[List[Dict[str, Any]]] = None,
+        domain: str = "sde",
     ) -> Dict[str, Any]:
-        """Lift an active step revision ('Done revising, continue' / 'Move ahead')."""
+        """Lift an active step revision ('Done revising, continue' / 'Move ahead') and unhold later steps."""
+        dom = self._norm_domain(domain)
         with self._lock:
-            self._ensure_loaded(student_id)
-            revs = self._revisions_by_student.get(student_id, {})
+            self._ensure_loaded(student_id, dom)
+            revs = self._revisions_by_student_domain.get((student_id, dom), {})
             if step_number is not None:
                 rev = revs.get(int(step_number))
                 if not rev or rev.get("status") != "active":
@@ -692,6 +769,7 @@ class AdaptiveRoutingService:
                 status="done",
                 weak_subtopics=rev.get("weak_subtopics", []),
                 source_offer_id=rev.get("source_offer_id"),
+                domain=dom,
             )
 
         msg = (
@@ -700,9 +778,10 @@ class AdaptiveRoutingService:
             else f"Moved ahead past Step {snum} revision; later steps are unlocked."
         )
         self._rebuild_plan_non_fatal(student_id, "adaptive:revision_done", msg)
-        state = self.get_adaptive_state(student_id, submitted_attempts=submitted_attempts)
+        state = self.get_adaptive_state(student_id, submitted_attempts=submitted_attempts, domain=dom)
         return {
             "revision": dict(rev),
+            "domain": dom,
             "tier": state["tier"],
             "tier_label": state["tier_label"],
             "active_revision": state["active_revision"],

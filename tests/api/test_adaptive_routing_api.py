@@ -224,6 +224,33 @@ def test_migration_004_down_and_up_idempotent():
                 """
             )
             assert cur.fetchone()[0] == "question_type"
+
+            # Verify reversible migration 005 (track-scoped adaptive routing)
+            with open("migrations/005_track_adaptive_routing_up.sql", "r", encoding="utf-8") as f:
+                up_005 = f.read()
+            with open("migrations/005_track_adaptive_routing_down.sql", "r", encoding="utf-8") as f:
+                down_005 = f.read()
+            cur.execute(up_005)
+            cur.execute(
+                """
+                SELECT COUNT(*) FROM information_schema.columns
+                WHERE table_schema = 'student'
+                  AND table_name IN ('student_tier', 'student_offer', 'student_revision')
+                  AND column_name = 'domain'
+                """
+            )
+            assert cur.fetchone()[0] == 3
+            cur.execute(down_005)
+            cur.execute(
+                """
+                SELECT COUNT(*) FROM information_schema.columns
+                WHERE table_schema = 'student'
+                  AND table_name IN ('student_tier', 'student_offer', 'student_revision')
+                  AND column_name = 'domain'
+                """
+            )
+            assert cur.fetchone()[0] == 0
+            cur.execute(up_005)
         conn.commit()
         from scripts.seed_video_tests import load_video_tests
         load_video_tests(conn)

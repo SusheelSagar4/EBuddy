@@ -395,13 +395,13 @@ def replan(student_id: str):
 
 
 def _sde_adaptive_context(student_id: str, goal_id: str) -> tuple[Optional[Dict[str, Any]], Dict[int, str]]:
-    """Return (adaptive_state, completed_tiers_by_step) for SDE goal students, else (None, {})."""
+    """Return (adaptive_state, completed_tiers_by_step) for tiered track students (SDE/AIML), else (None, {})."""
     tid = track_repo.track_id_for_goal(goal_id)
-    if tid != "sde":
+    if tid not in ("sde", "aiml"):
         return None, {}
     atts = video_test_service.get_student_attempts_snapshot(student_id)
-    state = adaptive_routing_service.get_adaptive_state(student_id, submitted_attempts=atts)
-    tests = video_test_service.list_tests_for_student(student_id, domain="sde")
+    state = adaptive_routing_service.get_adaptive_state(student_id, submitted_attempts=atts, domain=tid)
+    tests = video_test_service.list_tests_for_student(student_id, domain=tid)
     completed = {
         int(t["step_number"]): (t.get("latest_submitted_tier") or "A")
         for t in tests
@@ -507,7 +507,7 @@ def learn(student_id: str):
         track_block = {
             "track_id": tid, "track_name": track_repo.get(tid)["name"], "phase_status": statuses,
             "schedule": tr.get("schedule", []),
-            "tier": active_tier if tid == "sde" else None,
+            "tier": active_tier if tid in ("sde", "aiml") else None,
             "adaptive_state": adaptive_state,
             "current_phase": ({"phase_id": ph["phase_id"], "name": ph["name"], "order": ph["order"], "objective": ph["objective"],
                                "outcome": ph["outcome"], "est_hours": ph["est_hours"], "hours_basis": ph["hours_basis"],

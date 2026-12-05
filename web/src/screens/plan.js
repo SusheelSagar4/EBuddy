@@ -211,7 +211,7 @@ export function renderPlan(container, state) {
         ])}</div></details>`)}`;
 
       wireTabs(body);
-      wireAdaptiveActions(body, api, state.studentId, (res) => load(res && res.message ? res.message : ''));
+      wireAdaptiveActions(body, api, state.studentId, (res) => load(res && res.message ? res.message : ''), adaptive && adaptive.domain);
       if (tr) wireHoursTry(body, state, h, () => load());
       celebrateClearedCatchUps(state.studentId, p, skillName);
       body.querySelectorAll('[data-jump-hours]').forEach((x) => x.addEventListener('click', (e) => {

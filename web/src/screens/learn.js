@@ -231,7 +231,7 @@ export function renderLearn(container, state) {
         ${d.persona ? wsPart('career', d.persona.persona_id === 'student_startup' ? 'Startup roadmap' : 'UPSC roadmap', personaSection(d.persona)) : ''}`;
 
       wireTabs(body);
-      wireAdaptiveActions(body, api, state.studentId, (res) => load(res && res.message ? res.message : ''));
+      wireAdaptiveActions(body, api, state.studentId, (res) => load(res && res.message ? res.message : ''), vtDomain);
       // learn which Learn ticks are the same items as My plan's, then redraw the ticks to match
       api.getPlanV2(state.studentId).then((p) => { registerPlanTwins(p); syncDoneButtons(body); }).catch(() => {});
 

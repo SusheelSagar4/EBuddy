@@ -1157,18 +1157,21 @@ class Planner(IPlanner):
 
     def _plan_track(self, track, goal, student, items, sem_credits, weekly_cap, state_map, semesters, multi, advisories, gaps, adaptive_state: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         tid = track["track_id"]
-        adaptive_tier = ((adaptive_state or {}).get("tier") or "A") if tid == "sde" else "A"
-        adaptive_rev = (adaptive_state or {}).get("active_revision") if tid == "sde" else None
-        completed_steps = (adaptive_state or {}).get("completed_steps") or {} if tid == "sde" else {}
+        is_adaptive = tid in ("sde", "aiml")
+        adaptive_tier = ((adaptive_state or {}).get("tier") or "A") if is_adaptive else "A"
+        adaptive_rev = (adaptive_state or {}).get("active_revision") if is_adaptive else None
+        completed_steps = (adaptive_state or {}).get("completed_steps") or {} if is_adaptive else {}
         rev_step = int(adaptive_rev["step_number"]) if adaptive_rev and adaptive_rev.get("step_number") is not None else None
         rev_phase_order = None
         if rev_step is not None:
+            prefix = "SDE-R" if tid == "sde" else "AIML-R"
             for p_item in track["phases"]:
-                if any(str(r.get("resource_id") or "").startswith(f"SDE-R{rev_step:02d}") for r in p_item.get("resources", [])):
+                if any(str(r.get("resource_id") or "").startswith(f"{prefix}{rev_step:02d}") for r in p_item.get("resources", [])):
                     rev_phase_order = p_item["order"]
                     break
+            dom_name = "SDE" if tid == "sde" else track["name"]
             advisories.append(
-                f"Revision active on Step {rev_step}: later SDE steps are On hold until you retake Step {rev_step} or choose Done revising / Move ahead."
+                f"Revision active on Step {rev_step}: later {dom_name} steps are On hold until you retake Step {rev_step} or choose Done revising / Move ahead."
             )
         statuses = self.track_phase_status(track, state_map)
         status_by_id = {s["phase_id"]: s for s in statuses}
@@ -1307,14 +1310,14 @@ class Planner(IPlanner):
 
         return {
             "track_id": tid, "track_name": track["name"],
-            "tier": adaptive_tier if tid == "sde" else None,
-            "active_revision": adaptive_rev if tid == "sde" else None,
+            "tier": adaptive_tier if is_adaptive else None,
+            "active_revision": adaptive_rev if is_adaptive else None,
             "phase_status": [
                 {
                     **s,
                     "adaptive_status": (
-                        "revision" if (tid == "sde" and rev_phase_order is not None and s["order"] == rev_phase_order)
-                        else ("on_hold" if (tid == "sde" and rev_phase_order is not None and s["order"] > rev_phase_order) else None)
+                        "revision" if (is_adaptive and rev_phase_order is not None and s["order"] == rev_phase_order)
+                        else ("on_hold" if (is_adaptive and rev_phase_order is not None and s["order"] > rev_phase_order) else None)
                     ),
                 }
                 for s in statuses
@@ -1326,8 +1329,8 @@ class Planner(IPlanner):
                     "phase_id": s["phase"]["phase_id"], "name": s["phase"]["name"], "est_hours": s["phase"]["est_hours"],
                     "start_semester": s["start"], "end_semester": s["end"], "status": s["status"],
                     "adaptive_status": (
-                        "revision" if (tid == "sde" and rev_phase_order is not None and s["phase"]["order"] == rev_phase_order)
-                        else ("on_hold" if (tid == "sde" and rev_phase_order is not None and s["phase"]["order"] > rev_phase_order) else None)
+                        "revision" if (is_adaptive and rev_phase_order is not None and s["phase"]["order"] == rev_phase_order)
+                        else ("on_hold" if (is_adaptive and rev_phase_order is not None and s["phase"]["order"] > rev_phase_order) else None)
                     ),
                 }
                 for s in schedule

@@ -112,11 +112,13 @@ class ApiClient {
   getVideoAttemptReview(id, attemptId) {
     return this._get(`/api/v2/students/${encodeURIComponent(id)}/video-test-attempts/${encodeURIComponent(attemptId)}/review`);
   }
-  getAdaptiveState(id) {
-    return this._get(`/api/v2/students/${encodeURIComponent(id)}/adaptive-state`);
+  getAdaptiveState(id, domain = null) {
+    const qs = domain ? `?domain=${encodeURIComponent(domain)}` : '';
+    return this._get(`/api/v2/students/${encodeURIComponent(id)}/adaptive-state${qs}`);
   }
-  listOffers(id) {
-    return this._get(`/api/v2/students/${encodeURIComponent(id)}/offers`);
+  listOffers(id, domain = null) {
+    const qs = domain ? `?domain=${encodeURIComponent(domain)}` : '';
+    return this._get(`/api/v2/students/${encodeURIComponent(id)}/offers${qs}`);
   }
   acceptOffer(id, offerId) {
     return this._send('POST', `/api/v2/students/${encodeURIComponent(id)}/offers/${encodeURIComponent(offerId)}/accept`, {});
@@ -124,8 +126,10 @@ class ApiClient {
   declineOffer(id, offerId) {
     return this._send('POST', `/api/v2/students/${encodeURIComponent(id)}/offers/${encodeURIComponent(offerId)}/decline`, {});
   }
-  completeRevision(id, stepNumber = null, action = 'done_revising') {
-    return this._send('POST', `/api/v2/students/${encodeURIComponent(id)}/revision/complete`, { step_number: stepNumber, action });
+  completeRevision(id, stepNumber = null, action = 'done_revising', domain = null) {
+    const body = { step_number: stepNumber, action };
+    if (domain) body.domain = domain;
+    return this._send('POST', `/api/v2/students/${encodeURIComponent(id)}/revision/complete`, body);
   }
   recommendations(id, query) { return this._get(`/api/v2/students/${encodeURIComponent(id)}/recommendations${query ? `?query=${encodeURIComponent(query)}` : ''}`); }
   books(id) { return this._get(`/api/v2/students/${encodeURIComponent(id)}/books`); }

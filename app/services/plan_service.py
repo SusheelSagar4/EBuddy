@@ -220,8 +220,11 @@ class PlanService:
         goal = onboarding_service.goals.get(student_id)
         cons = self.planner.parse_constraints(onboarding_service.constraints.get(student_id, []))
         states = diagnostic_service.skill_states.get(student_id, [])
+        from app.kb.track_repo import track_repo
         from app.services.adaptive_routing_service import adaptive_routing_service
-        rev = adaptive_routing_service.get_active_revision(student_id)
+        tid = track_repo.track_id_for_goal(goal.goal_id) if goal else None
+        dom = tid if tid in ("sde", "aiml") else "sde"
+        rev = adaptive_routing_service.get_active_revision(student_id, domain=dom)
         return {
             "goal_id": goal.goal_id if goal else None, "goal_name": goal.name if goal else None,
             "cgpa": st.cgpa, "backlogs": st.backlogs, "current_semester": st.current_semester,
@@ -230,7 +233,7 @@ class PlanService:
             "skills": {s.skill_id: s.estimated_level for s in states},
             "evidence_count": len(diagnostic_service.evidence_ledger.get(student_id, [])),
             "minor_eligible": self.planner.rule_engine.check_minor_eligibility(st),
-            "sde_tier": adaptive_routing_service.get_tier(student_id),
+            "sde_tier": adaptive_routing_service.get_tier(student_id, domain=dom),
             "sde_revision_step": rev.get("step_number") if rev else None,
         }
 
@@ -370,10 +373,13 @@ class PlanService:
         reqs = self.requirements_for(goal.goal_id)
         gaps = self.gap_analyzer.analyze_gaps(goal, reqs, states, evidence=evidence)
 
+        from app.kb.track_repo import track_repo
         from app.services.adaptive_routing_service import adaptive_routing_service
         from app.services.video_test_service import video_test_service
-        sde_tests = video_test_service.list_tests_for_student(student_id, domain="sde") if "sde" in (goal.goal_id or "").lower() else []
-        adaptive_ctx = adaptive_routing_service.get_planner_context(student_id, tests_summary=sde_tests)
+        tid = track_repo.track_id_for_goal(goal.goal_id) if goal else None
+        dom = tid if tid in ("sde", "aiml") else "sde"
+        track_tests = video_test_service.list_tests_for_student(student_id, domain=dom) if tid in ("sde", "aiml") else []
+        adaptive_ctx = adaptive_routing_service.get_planner_context(student_id, tests_summary=track_tests, domain=dom)
 
         candidate = self.agent_1.build_roadmap(
             student=student, goal=goal, gaps=gaps, constraints=constraints, preferences=preferences,

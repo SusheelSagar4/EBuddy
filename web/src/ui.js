@@ -335,7 +335,7 @@ export function renderAdaptiveOfferCard(offer) {
 export function renderActiveRevisionBanner(rev) {
   if (!rev || rev.status !== 'active') return '';
   const weak = Array.isArray(rev.weak_subtopics) ? rev.weak_subtopics : [];
-  return `<div class="alert alert-warning adaptive-revision-banner" data-revision-box="${esc(rev.step_number)}" style="margin-top:10px;">
+  return `<div class="alert alert-warning adaptive-revision-banner" data-revision-box="${esc(rev.step_number)}" data-rev-domain="${esc(rev.domain || '')}" style="margin-top:10px;">
     <div class="pill-row">${badge('Revision', 'warning')}<strong>Step ${esc(rev.step_number)} is under revision — later steps are On hold</strong></div>
     ${weak.length ? `<div class="pill-row small" style="margin-top:6px;"><span class="muted">Focus on:</span>${weak.map((w) => `<span class="chip">${esc(w)}</span>`).join('')}</div>` : ''}
     <div class="filters" style="margin-top:8px;">
@@ -345,7 +345,7 @@ export function renderActiveRevisionBanner(rev) {
   </div>`;
 }
 
-export function wireAdaptiveActions(rootEl, api, studentId, onUpdated) {
+export function wireAdaptiveActions(rootEl, api, studentId, onUpdated, domain = null) {
   if (!rootEl) return;
   rootEl.querySelectorAll('[data-offer-accept], [data-offer-decline]').forEach((btn) => {
     btn.addEventListener('click', async () => {
@@ -371,9 +371,10 @@ export function wireAdaptiveActions(rootEl, api, studentId, onUpdated) {
       const action = btn.dataset.revComplete;
       const stepNum = btn.dataset.revStep ? Number(btn.dataset.revStep) : null;
       const box = btn.closest('.adaptive-revision-banner');
+      const revDomain = (box && box.dataset.revDomain) || domain || null;
       if (box) box.querySelectorAll('button').forEach((b) => { b.disabled = true; });
       try {
-        const res = await api.completeRevision(studentId, stepNum, action);
+        const res = await api.completeRevision(studentId, stepNum, action, revDomain);
         if (typeof onUpdated === 'function') onUpdated(res);
       } catch (err) {
         if (box) {

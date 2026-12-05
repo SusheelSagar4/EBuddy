@@ -335,8 +335,8 @@ class VideoTestService:
     ) -> List[Dict[str, Any]]:
         """List all video tests with student's best/latest/in-progress stats shared per step."""
         self._ensure_student_loaded(student_id)
-        active_tier = adaptive_routing_service.get_tier(student_id)
-        active_rev = adaptive_routing_service.get_active_revision(student_id)
+        active_tier = adaptive_routing_service.get_tier(student_id, domain=domain)
+        active_rev = adaptive_routing_service.get_active_revision(student_id, domain=domain)
         rev_step = int(active_rev["step_number"]) if active_rev else None
         attempts_by_test: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
         for aid in self._student_attempts.get(student_id, []):
@@ -361,8 +361,9 @@ class VideoTestService:
             # Effective video for display: completed steps keep their submitted tier; upcoming steps use active_tier
             eff_tier = latest_tier if submitted else active_tier
             eff_vid = vid
-            if domain == "sde" and step_num is not None:
-                cand_vid = f"SDE-R{int(step_num):02d}{eff_tier}"
+            if domain in ("sde", "aiml") and step_num is not None:
+                prefix = "SDE-R" if domain == "sde" else "AIML-R"
+                cand_vid = f"{prefix}{int(step_num):02d}{eff_tier}"
                 if video_test_repo.get_video(cand_vid):
                     eff_vid = cand_vid
             eff_vmeta = video_test_repo.get_video(eff_vid) or vmeta
@@ -1041,7 +1042,8 @@ class VideoTestService:
             for aid in self._student_attempts.get(student_id, [])
             if aid in self._attempts_by_id
         ]
-        adaptive_state = adaptive_routing_service.get_adaptive_state(student_id, all_student_atts)
+        tdom = test.get("domain") or ("aiml" if str(att.get("video_id") or "").startswith("AIML-R") else "sde")
+        adaptive_state = adaptive_routing_service.get_adaptive_state(student_id, all_student_atts, domain=tdom)
         matching_offer = next(
             (o for o in adaptive_state.get("pending_offers", []) if o.get("source_attempt_id") == att["attempt_id"]),
             None,
@@ -1050,6 +1052,7 @@ class VideoTestService:
             "attempt_id": att["attempt_id"],
             "test_id": att["test_id"],
             "video_id": att["video_id"],
+            "domain": tdom,
             "step_number": test.get("step_number") or vmeta.get("step_number"),
             "title": test.get("title", f"Video Quiz {att['video_id']}"),
             "status": att["status"],

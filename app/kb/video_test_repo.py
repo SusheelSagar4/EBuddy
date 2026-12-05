@@ -32,11 +32,14 @@ class VideoTestRepository:
         self,
         seed_dir: str = DEFAULT_SEED_DIR,
         sde_csv: str = DEFAULT_SDE_CSV,
-        aiml_csv: str = DEFAULT_AIML_CSV,
+        aiml_csv: Optional[str] = None,
     ) -> None:
         self.seed_dir = seed_dir
         self.sde_csv = sde_csv
-        self.aiml_csv = aiml_csv
+        if aiml_csv is not None:
+            self.aiml_csv = aiml_csv
+        else:
+            self.aiml_csv = DEFAULT_AIML_CSV if os.path.abspath(seed_dir) == os.path.abspath(DEFAULT_SEED_DIR) else ""
         self.concepts_by_id: Dict[str, Dict[str, Any]] = {}
         self.questions_by_id: Dict[str, Dict[str, Any]] = {}
         self.options_by_id: Dict[str, Dict[str, Any]] = {}

@@ -746,7 +746,7 @@ export function renderVideoTest(container, state, navigate) {
         }
         offerConfirmMsg = (res && res.message) || 'Updated.';
         draw();
-      });
+      }, review.domain || (review.adaptive_state && review.adaptive_state.domain) || null);
     }
 
     draw();
