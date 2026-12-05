@@ -93,14 +93,18 @@ export function renderVideoTest(container, state, navigate) {
   async function loadCatalog() {
     teardown();
     try {
-      const res = await api.listVideoTests(state.studentId, 'sde');
+      const learn = await api.getLearnV2(state.studentId).catch(() => null);
+      const trackId = (learn && learn.track && learn.track.track_id) || '';
+      const domain = params.get('domain') || (trackId === 'aiml' ? 'aiml' : 'sde');
+      const trackTitle = domain === 'aiml' ? 'AI & Machine Learning' : 'SDE';
+      const res = await api.listVideoTests(state.studentId, domain);
       const tests = res.tests || [];
       root.className = '';
       root.innerHTML = `
         ${pageHeader({
           eyebrow: 'Video-wise MCQ Tests',
-          title: 'SDE Topic Quizzes',
-          subtitle: 'Every SDE video playlist has a reviewable concept-aligned MCQ quiz.',
+          title: `${trackTitle} Topic Quizzes`,
+          subtitle: `Every ${trackTitle} step playlist has a reviewable concept-aligned MCQ quiz.`,
           actions: '<a class="btn btn-outline" href="#learn">← Back to Learn</a>',
         })}
         ${tests.length ? `<div class="grid-2">${tests.slice(0, 105).map((t) => `

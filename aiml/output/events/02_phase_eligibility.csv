@@ -3,6 +3,6 @@ NONE_YET,0,TRUE,FALSE,FALSE,3,0,0,Explore top tech fests for inspiration; hackat
 0_Foundations,1,TRUE,FALSE,FALSE,3,0,0,Great progress on foundations; continue to Phase 1 (Classical ML) to unlock hands-on hackathons and competitive challenges!
 1_Classical_ML,2,TRUE,TRUE,TRUE,2,2,2,Congratulations on completing Classical ML! Hackathons and machine learning competitions are now fully unlocked.
 2_Deep_Learning,3,TRUE,TRUE,TRUE,2,2,2,"Deep learning unlocked! You are now well-prepared for computer vision, audio, and neural network challenges."
-3_Projects,4,TRUE,TRUE,TRUE,2,2,2,"With project benchmarks complete, test your skills in production buildathons and competitive Kaggle/Zindi circuits."
-4_Specialization,5,TRUE,TRUE,TRUE,2,2,2,"Specialization mastered! You can tackle advanced Generative AI, agentic LLM, and reinforcement learning hackathons."
-5_Research,6,TRUE,TRUE,TRUE,2,2,2,Full research capability unlocked! Compete in top-tier conference benchmark tracks and frontier AI challenges.
+6: 3_NLP_and_GenAI,4,TRUE,TRUE,TRUE,2,2,2,"With Deep Learning and CV complete, build NLP, LLM, and RAG/agent projects alongside competitive benchmarks."
+7: 4_MLOps_and_Projects,5,TRUE,TRUE,TRUE,2,2,2,"MLOps and end-to-end deployment ready! Tackle production AI buildathons and competitive Kaggle tracks."
+8: 5_Interview_Readiness,6,TRUE,TRUE,TRUE,2,2,2,Full AI/ML track complete! Compete in frontier benchmarks and interview challenges.

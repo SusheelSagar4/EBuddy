@@ -15,6 +15,7 @@ from typing import Any, Dict, List, Optional
 BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 DEFAULT_SEED_DIR = os.path.join(BASE_DIR, "data", "seed", "video_tests")
 DEFAULT_SDE_CSV = os.path.join(BASE_DIR, "sde", "output", "curriculum", "02_phase_learning_content.csv")
+DEFAULT_AIML_CSV = os.path.join(BASE_DIR, "aiml", "output", "curriculum", "02_phase_resources.csv")
 
 
 def _read_json(path: str) -> Any:
@@ -27,15 +28,23 @@ def _read_json(path: str) -> Any:
 class VideoTestRepository:
     """In-memory indexed store for per-video MCQ tests and metadata."""
 
-    def __init__(self, seed_dir: str = DEFAULT_SEED_DIR, sde_csv: str = DEFAULT_SDE_CSV) -> None:
+    def __init__(
+        self,
+        seed_dir: str = DEFAULT_SEED_DIR,
+        sde_csv: str = DEFAULT_SDE_CSV,
+        aiml_csv: str = DEFAULT_AIML_CSV,
+    ) -> None:
         self.seed_dir = seed_dir
         self.sde_csv = sde_csv
+        self.aiml_csv = aiml_csv
         self.concepts_by_id: Dict[str, Dict[str, Any]] = {}
         self.questions_by_id: Dict[str, Dict[str, Any]] = {}
         self.options_by_id: Dict[str, Dict[str, Any]] = {}
         self.correct_option_by_question: Dict[str, str] = {}
         self.tests_by_video: Dict[str, Dict[str, Any]] = {}
         self.tests_by_id: Dict[str, Dict[str, Any]] = {}
+        self.tests_by_step: Dict[int, Dict[str, Any]] = {}
+        self.tests_by_domain_step: Dict[tuple[str, int], Dict[str, Any]] = {}
         self.mappings_by_video: Dict[str, List[Dict[str, Any]]] = {}
         self.videos_by_id: Dict[str, Dict[str, Any]] = {}
         self.videos_by_phase: Dict[str, List[Dict[str, Any]]] = {}
@@ -76,43 +85,56 @@ class VideoTestRepository:
         self.tests_by_video = {}
         self.tests_by_id = {}
         self.tests_by_step: Dict[int, Dict[str, Any]] = {}
+        self.tests_by_domain_step: Dict[tuple[str, int], Dict[str, Any]] = {}
         for t in tests:
             if not isinstance(t, dict) or not t.get("test_id") or not t.get("video_id"):
                 continue
             self.tests_by_id[t["test_id"]] = t
+            tdom = (t.get("domain") or "sde").lower()
             if t.get("step_number") is not None:
-                self.tests_by_step[int(t["step_number"])] = t
+                sn = int(t["step_number"])
+                self.tests_by_domain_step[(tdom, sn)] = t
+                if tdom == "sde" or sn not in self.tests_by_step:
+                    self.tests_by_step[sn] = t
             pvids = t.get("playlist_video_ids") or [t["video_id"]]
             for pvid in pvids:
                 self.tests_by_video[pvid] = t
 
         self.videos_by_id = {}
         self.videos_by_phase = {}
-        if os.path.exists(self.sde_csv):
-            with open(self.sde_csv, "r", encoding="utf-8-sig", newline="") as f:
-                for row in csv.DictReader(f):
-                    url = (row.get("url") or "").strip()
-                    if not url:
-                        continue
-                    step = int(float(row["step_number"]))
-                    tier = (row.get("tier") or "A").strip()
-                    vid = f"SDE-R{step:02d}{tier}"
-                    phase_id = (row.get("phase_id") or "").strip()
-                    meta = {
-                        "video_id": vid,
-                        "step_number": step,
-                        "phase_id": phase_id,
-                        "topic_skill": (row.get("topic_skill") or "").strip(),
-                        "what_to_learn": (row.get("what_to_learn") or "").strip(),
-                        "tier": tier,
-                        "tier_meaning": (row.get("tier_meaning") or "").strip(),
-                        "resource_title": (row.get("resource_title") or "").strip(),
-                        "creator": (row.get("creator") or "").strip(),
-                        "url": url,
-                        "link_type": (row.get("link_type") or "").strip(),
-                    }
-                    self.videos_by_id[vid] = meta
-                    self.videos_by_phase.setdefault(phase_id, []).append(meta)
+        self._load_track_playlists(self.sde_csv, domain="sde", prefix="SDE-R")
+        self._load_track_playlists(self.aiml_csv, domain="aiml", prefix="AIML-R")
+
+    def _load_track_playlists(self, csv_path: str, domain: str, prefix: str) -> None:
+        if not csv_path or not os.path.exists(csv_path):
+            return
+        with open(csv_path, "r", encoding="utf-8-sig", newline="") as f:
+            for row in csv.DictReader(f):
+                url = (row.get("url") or row.get("url_or_access_reference") or "").strip()
+                if not url or not row.get("step_number"):
+                    continue
+                step = int(float(row["step_number"]))
+                tier = (row.get("tier") or "A").strip()
+                vid = (row.get("resource_id") or "").strip() or f"{prefix}{step:02d}{tier}"
+                phase_id = (row.get("phase_id") or "").strip()
+                meta = {
+                    "video_id": vid,
+                    "domain": domain,
+                    "step_number": step,
+                    "phase_id": phase_id,
+                    "topic_skill": (row.get("topic_skill") or row.get("domain_sub_track") or "").strip(),
+                    "what_to_learn": (row.get("what_to_learn") or "").strip(),
+                    "tier": tier,
+                    "purpose": (row.get("purpose") or "").strip(),
+                    "tier_meaning": (row.get("tier_meaning") or "").strip(),
+                    "resource_title": (row.get("resource_title") or "").strip(),
+                    "creator": (row.get("creator") or row.get("platform_author") or "").strip(),
+                    "url": url,
+                    "link_type": (row.get("link_type") or "").strip(),
+                    "notes": (row.get("notes") or "").strip(),
+                }
+                self.videos_by_id[vid] = meta
+                self.videos_by_phase.setdefault(phase_id, []).append(meta)
 
     def get_video(self, video_id: str) -> Optional[Dict[str, Any]]:
         return self.videos_by_id.get(video_id)
@@ -120,8 +142,10 @@ class VideoTestRepository:
     def get_test_by_video(self, video_id: str) -> Optional[Dict[str, Any]]:
         return self.tests_by_video.get(video_id)
 
-    def get_test_by_step(self, step_number: int) -> Optional[Dict[str, Any]]:
-        return self.tests_by_step.get(int(step_number))
+    def get_test_by_step(self, step_number: int, domain: str = "sde") -> Optional[Dict[str, Any]]:
+        return self.tests_by_domain_step.get((domain.lower(), int(step_number))) or (
+            self.tests_by_step.get(int(step_number)) if domain.lower() == "sde" else None
+        )
 
     def get_test_by_id(self, test_id: str) -> Optional[Dict[str, Any]]:
         return self.tests_by_id.get(test_id)

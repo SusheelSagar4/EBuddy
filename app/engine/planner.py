@@ -1240,14 +1240,20 @@ class Planner(IPlanner):
             if beyond or not (is_now or not multi):
                 continue
             # Current phase: one starting resource (KB link) and one active-practice item
-            if tid == "sde":
+            if tid in ("sde", "aiml"):
                 # Pick first step in phase that isn't completed yet (falling back to first step), honoring student tier
                 res = None
                 step_groups: Dict[int, List[Dict[str, Any]]] = {}
                 step_order_list: List[int] = []
+                prefix = "SDE-R" if tid == "sde" else "AIML-R"
                 for r in ph["resources"]:
                     rid = str(r.get("resource_id") or "")
-                    sn = int(rid[5:7]) if len(rid) >= 7 and rid.startswith("SDE-R") and rid[5:7].isdigit() else 0
+                    if r.get("step_number") is not None:
+                        sn = int(r["step_number"])
+                    elif rid.startswith(prefix) and len(rid) >= len(prefix) + 2 and rid[len(prefix):len(prefix) + 2].isdigit():
+                        sn = int(rid[len(prefix):len(prefix) + 2])
+                    else:
+                        sn = 0
                     if sn not in step_groups:
                         step_groups[sn] = []
                         step_order_list.append(sn)

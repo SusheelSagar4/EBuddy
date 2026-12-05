@@ -321,21 +321,53 @@ class TrackRepo:
         phases = []
         for r in sorted(overview, key=lambda x: int(_f(x["phase_order"]))):
             pid = r["phase_id"]
+            p_res_rows = [x for x in resources if x["phase_id"] == pid]
+            n_topics = int(_f(r.get("number_of_topics"), 0))
+            step_nums = sorted({int(_f(x.get("step_number"))) for x in p_res_rows if x.get("step_number")})
+            if not n_topics:
+                n_topics = len(step_nums) or 1
             res = [{
-                "resource_id": x["resource_id"], "title": x["resource_title"], "provider": x.get("platform_author", ""),
-                "url": x.get("url_or_access_reference", ""), "resource_type": x.get("resource_type", ""),
-                "topic": x.get("domain_sub_track", ""), "tier": x.get("learning_style", ""),
-                "tier_meaning": x.get("cost_model", ""), "usage_guidance": x.get("key_concepts_and_skills", ""),
-                "link_verified": False, "est_hours": _f(x.get("estimated_hours")) or None,
-            } for x in resources if x["phase_id"] == pid]
+                "resource_id": x["resource_id"],
+                "title": x["resource_title"],
+                "provider": x.get("platform_author", ""),
+                "url": x.get("url_or_access_reference", ""),
+                "resource_type": "video_playlist",
+                "topic": x.get("domain_sub_track", ""),
+                "step_number": int(_f(x.get("step_number"))) if x.get("step_number") else None,
+                "tier": x.get("tier", "A"),
+                "purpose": x.get("purpose", ""),
+                "tier_meaning": x.get("tier_meaning", ""),
+                "usage_guidance": x.get("usage_guidance", ""),
+                "link_type": x.get("link_type", ""),
+                "notes": x.get("notes", ""),
+                "what_to_learn": x.get("what_to_learn", ""),
+                "link_verified": x.get("link_verified", "FALSE").upper() == "TRUE",
+                "est_hours": None,
+            } for x in p_res_rows if x.get("url_or_access_reference")]
+            seen_cp_steps = set()
+            cps = []
+            for x in p_res_rows:
+                sn = x.get("step_number") or x.get("domain_sub_track")
+                cp_text = x.get("checkpoint_text", "")
+                if cp_text and sn not in seen_cp_steps:
+                    seen_cp_steps.add(sn)
+                    cps.append({
+                        "text": cp_text,
+                        "type": "BUILD_OR_SHIP",
+                        "topic": x.get("domain_sub_track", r["phase_name"]),
+                        "pass_criteria": cp_text,
+                    })
+            if not cps:
+                cps = [{"text": f"Demonstrate: {r.get('learner_outcome', '')}", "type": "OUTCOME_CHECK",
+                        "topic": r["phase_name"], "pass_criteria": "Checkpoint quiz / project review at >= 70%"}]
+            est_hrs = _f(r.get("total_estimated_hours")) or round(n_topics * HOURS_PER_SDE_STEP, 1)
             phases.append({
                 "phase_id": pid, "order": int(_f(r["phase_order"])), "name": r["phase_name"],
                 "objective": r.get("phase_objective", ""), "outcome": r.get("learner_outcome", ""),
                 "topics": _split(r.get("topics_covered", "")),
-                "est_hours": _f(r.get("total_estimated_hours")), "hours_basis": "source",
+                "est_hours": est_hrs, "hours_basis": "design_default",
                 "resources": res,
-                "checkpoints": [{"text": f"Demonstrate: {r.get('learner_outcome', '')}", "type": "OUTCOME_CHECK",
-                                 "topic": r["phase_name"], "pass_criteria": "Checkpoint quiz / project review at >= 70%"}],
+                "checkpoints": cps,
                 "projects": [], "kb_skills": self._skills_for("aiml", pid), "pass_threshold_pct": 70.0,
             })
         ev_dir = self._p("aiml", "output", "events")

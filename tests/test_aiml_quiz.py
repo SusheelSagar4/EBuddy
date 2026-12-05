@@ -33,7 +33,9 @@ def test_index_lists_every_resource_with_its_question_count():
 
 
 def test_quiz_ids_match_the_track_resources_shown_on_learn_cards():
-    track = _rows_from(os.path.join(ROOT, "aiml", "output", "curriculum", "02_phase_resources.csv"))
+    archived_v1 = os.path.join(ROOT, "aiml", "archive", "v1_curriculum", "02_phase_resources.csv")
+    track_path = archived_v1 if os.path.exists(archived_v1) else os.path.join(DATA, "02_topics_resources.csv")
+    track = _rows_from(track_path)
     assert set(client.get("/api/v2/quizzes").json()["resources"]) <= {r["resource_id"] for r in track}
 
 

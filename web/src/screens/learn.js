@@ -199,12 +199,13 @@ export function renderLearn(container, state) {
     const body = document.getElementById('learn-body');
     try {
       // books are extra: the screen still works if this call fails
-      const [d, bk, qz, vtRes] = await Promise.all([
+      const [d, bk, qz] = await Promise.all([
         api.getLearnV2(state.studentId),
         api.books(state.studentId).catch(() => null),
         api.quizIndex().catch(() => null),
-        api.listVideoTests(state.studentId, 'sde').catch(() => null),
       ]);
+      const vtDomain = d.track && (d.track.track_id === 'sde' || d.track.track_id === 'aiml') ? d.track.track_id : null;
+      const vtRes = vtDomain ? await api.listVideoTests(state.studentId, vtDomain).catch(() => null) : null;
       const quizzes = qz && qz.resources;
       const videoTests = (vtRes && vtRes.tests) || [];
       const booksByCourse = {};
@@ -243,9 +244,10 @@ export function renderLearn(container, state) {
         }
         const now = Date.now();
         if (now - lastRefreshAt < 300) return;
+        if (!vtDomain) return;
         lastRefreshAt = now;
         try {
-          const fresh = await api.listVideoTests(state.studentId, 'sde');
+          const fresh = await api.listVideoTests(state.studentId, vtDomain);
           if (!document.body.contains(body)) return;
           const byId = {};
           (fresh && fresh.tests || []).forEach((vt) => {

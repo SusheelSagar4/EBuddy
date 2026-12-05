@@ -27,7 +27,8 @@ aiml,0_Foundations,SKILL_PROBABILITY_STATS,60,draft_for_review,TRACK_AIML_KB
 aiml,1_Classical_ML,SKILL_AI_ML,60,draft_for_review,TRACK_AIML_KB
 aiml,1_Classical_ML,SKILL_PROBABILITY_STATS,75,draft_for_review,TRACK_AIML_KB
 aiml,2_Deep_Learning,SKILL_DEEP_LEARNING,55,draft_for_review,TRACK_AIML_KB
-aiml,3_Projects,SKILL_AI_ML,72,draft_for_review,TRACK_AIML_KB
-aiml,3_Projects,SKILL_DEEP_LEARNING,62,draft_for_review,TRACK_AIML_KB
-aiml,4_Specialization,SKILL_DEEP_LEARNING,70,draft_for_review,TRACK_AIML_KB
-aiml,5_Research,SKILL_AI_ML,80,draft_for_review,TRACK_AIML_KB
+aiml,3_NLP_and_GenAI,SKILL_DEEP_LEARNING,68,draft_for_review,TRACK_AIML_KB
+aiml,3_NLP_and_GenAI,SKILL_AI_ML,70,draft_for_review,TRACK_AIML_KB
+aiml,4_MLOps_and_Projects,SKILL_AI_ML,75,draft_for_review,TRACK_AIML_KB
+aiml,4_MLOps_and_Projects,SKILL_DEEP_LEARNING,72,draft_for_review,TRACK_AIML_KB
+aiml,5_Interview_Readiness,SKILL_AI_ML,80,draft_for_review,TRACK_AIML_KB
