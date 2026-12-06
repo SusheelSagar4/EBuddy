@@ -20,7 +20,7 @@ import { celebrate } from './buddy.js';
 import { syncWorkspace } from './workspace.js';
 import { setTrackerStudent } from './tracker.js';
 import { syncLoopNav } from './loopnav.js';
-import { mountFactStrip } from './elevate.js';
+import { mountFactStrip, refreshFactStrip } from './elevate.js';
 
 const state = { studentId: store.get('ebuddy_student_id') || null, profile: null, activeRoute: '#home' };
 
@@ -89,6 +89,21 @@ export function refreshPill() {
   syncLoopNav(document.body.dataset.stage, p);
 }
 state.refreshPill = refreshPill;
+
+// Re-reads the profile after anything that can re-plan (a level check, an approved change, a quiz), so the plan
+// version and evidence counts in the fact strip and the profile pill never lag behind. Read-only: GET /overview.
+export async function reloadProfile() {
+  const id = state.studentId;
+  if (!id) return;
+  try {
+    const p = await api.getOverview(id);
+    if (!p || state.studentId !== id) return;
+    state.profile = p;
+    refreshPill();
+    refreshFactStrip(document.getElementById('app-screen'), p);
+  } catch (e) { /* keep the last profile */ }
+}
+state.reloadProfile = reloadProfile;
 
 let roster = null;
 async function openSwitcher() {
@@ -194,6 +209,7 @@ async function handleRoute() {
     catch (e) { state.studentId = null; store.remove('ebuddy_student_id'); }
   }
   refreshPill();
+  if (state.profile) reloadProfile();   // in the background: a re-plan on the last screen may have changed it
   syncWorkspace(hash, state);
   window.scrollTo(0, 0);
   route.render(document.getElementById('app-screen'), state, navigate);
@@ -229,7 +245,12 @@ document.addEventListener('click', (e) => {
   const full = b.dataset.doneLabel || '';
   const label = full.length > 60 ? full.slice(0, 57).replace(/\s+\S*$/, '') + '…' : full;
   const milestone = total % 10 === 0 ? `${total} things done. That is a real streak.` : `${total} done so far.`;
-  celebrate({ title: DONE_CHEERS[total % DONE_CHEERS.length], text: label ? `${label}: done. ${milestone}` : milestone });
+  celebrate({ title: DONE_CHEERS[total % DONE_CHEERS.length], text: label ? `${label}: done. ${milestone}` : milestone,
+    undo: () => {                // works after leaving the page too: it unticks the item everywhere
+      keys.forEach((k) => setDone(k, false));
+      document.querySelectorAll('[data-done]').forEach((x) => { if (keys.includes(x.dataset.done)) paintDone(x, false); });
+      keys.forEach((k) => document.dispatchEvent(new CustomEvent('ebuddy:done', { detail: { key: k, on: false, sid: state.studentId, from: b.dataset.done } })));
+    } });
   announce();
 }, true);
 

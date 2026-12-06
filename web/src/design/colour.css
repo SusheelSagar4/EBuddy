@@ -69,11 +69,22 @@
 
 /* ------------------------------------------------------------------ sidebar: one colour per item
  * The loop stages keep their colours (1 yellow, 2 cobalt, 3 pink, 4 green, pathways lilac); the two extra pages
- * get their own instead of repeating one: Choose electives brick red, Ask the buddy sky blue. */
-.nav-item a[href="#electives"] { --nav-c: #D9483B; --nav-on: #FFFCF6; --nav-soft: color-mix(in oklab, #D9483B 16%, var(--bg-surface)); }
+ * get their own instead of repeating one: Choose electives teal (not red: red means a broken rule), Ask the buddy sky blue. */
+.nav-item a[href="#electives"] { --nav-c: #13A89E; --nav-on: #140E10; --nav-soft: color-mix(in oklab, #13A89E 16%, var(--bg-surface)); }
 .nav-item a[href="#chat"] { --nav-c: #4DA8F0; --nav-on: #140E10; --nav-soft: color-mix(in oklab, #4DA8F0 18%, var(--bg-surface)); }
 
 /* the two pages take their sidebar colour too, so the page and its menu item match (the loop dial keeps the stages) */
-body[data-stage][data-page="electives"] { --stage: #D9483B; --stage-soft: color-mix(in oklab, #D9483B 16%, var(--bg-page)); --on-stage: #FFFCF6; }
+body[data-stage][data-page="electives"] { --stage: #13A89E; --stage-soft: color-mix(in oklab, #13A89E 16%, var(--bg-page)); --on-stage: #140E10; }
 body[data-stage][data-page="chat"] { --stage: #4DA8F0; --stage-soft: color-mix(in oklab, #4DA8F0 18%, var(--bg-page)); --on-stage: #140E10; }
 body[data-page="chat"] .msg-assistant .msg-bubble { background: var(--stage-soft); }
+
+/* ------------------------------------------------------------------ goal change confirm (Career pathways) */
+.pw-confirm {
+  margin-top: 10px; padding: 12px 14px; border: 2px solid var(--text-main); border-radius: 18px;
+  background: var(--bg-surface); box-shadow: 4px 4px 0 var(--stage, var(--text-main));
+}
+.pw-confirm ul { margin: 6px 0 8px; padding-left: 18px; }
+.pw-confirm .filters { margin: 0; }
+
+/* ------------------------------------------------------------------ toast Undo (Mark as done) */
+.bd-toast .bd-undo { align-self: center; margin-right: 18px; flex: none; }

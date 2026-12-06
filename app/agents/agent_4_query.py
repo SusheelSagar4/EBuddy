@@ -206,6 +206,9 @@ class QueryAdaptationAgent:
                 why = str((it.get("reason") or {}).get("why_this") or "").strip()
                 if not why:
                     continue
+                why = re.sub(r"^Interest vs\.? Evidence Mismatch(?: Detected)?:\s*", "", why)
+                first = re.split(r"(?<=[.!?])\s+", why, maxsplit=1)[0]   # one sentence each: the full reason is on My plan
+                why = first if len(first) <= 220 else first[:217].rstrip() + "…"
                 lbl = " ".join(x for x in (it.get("course_id"), it.get("title")) if x) or str(it.get("item_type"))
                 reasons.append(f"{lbl}: {why.rstrip('.').strip()}")
                 if len(reasons) >= 3:
@@ -279,7 +282,7 @@ class QueryAdaptationAgent:
             proposal = self._goal_proposal(student_id, f"{pending.get('asked', '')} -> {message}".strip(" ->"), target)
             name = next((o["name"] for o in options if o["goal_id"] == target), target)
             return self._reply(card, Intent.GOAL_CHANGE,
-                               f"Got it: **{name}**. I have created a **Goal Recalibration Proposal**. Once approved, Agent 1 "
+                               f"Got it: **{name}**. I have created a **Goal Recalibration Proposal**. Once approved, the planner "
                                "will re-plan your electives and prerequisite sequences; completed courses and evidence are kept."
                                "\n\n👉 *Please confirm if you want to apply this target goal update.*",
                                proposal=proposal.model_dump(), topic=f"switching to {name}")
@@ -853,7 +856,7 @@ class QueryAdaptationAgent:
             f"Since **{disp} ({title})** is an elective in Semester {target_sem}, I have prepared an **Elective Replacement Proposal** "
             f"to replace it with {alt_desc} (nothing in your plan changes until you approve).\n\n"
             f"**Trade-off:** {trade_off}\n\n"
-            "👉 *Please review the proposal above and confirm if you'd like Agent 1 to update your roadmap.*"
+            "👉 *Please review the proposal above and confirm if you would like your plan updated.*"
         )
         return self._reply(card, Intent.PLAN_QUERY, resp_text, proposal=proposal.model_dump(), topic=f"replacing {disp}")
 
@@ -1243,13 +1246,13 @@ class QueryAdaptationAgent:
                 proposal = existing
                 resp_text = (
                     f"You already have a pending **Goal Recalibration Proposal** (`{existing.proposal_id}`) ready for your review. "
-                    "Please click **Approve** in the pending proposal card above (or Approvals tab) so Agent 1 can apply it to your roadmap."
+                    "Please click **Approve** in the pending proposal card above (or Approvals tab) so it can be applied to your plan."
                 )
             else:
                 proposal = self._goal_proposal(student_id, message, target)
                 resp_text = (
                     "Understood! I have created a **Goal Recalibration Proposal**. "
-                    "Once approved, Agent 1 will re-plan your elective choices and prerequisite sequences.\n\n"
+                    "Once approved, the planner re-plans your elective choices and prerequisite sequences.\n\n"
                     "👉 *Please confirm if you want to apply this target goal update.*"
                     f"{conflict_note}"
                 )

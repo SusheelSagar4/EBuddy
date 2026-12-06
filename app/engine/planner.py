@@ -370,20 +370,20 @@ class Planner(IPlanner):
                 return {
                     "mismatch_detected": True,
                     "severity": "clash" if circ_level < 50.0 else "foundation_gap",
-                    "target_interest": "Power Electronics & Energy Systems",
+                    "target_interest": goal.name,
                     "missing_prerequisite": "SKILL_CIRCUIT_ANALYSIS",
                     "current_level": circ_level,
                     "required_level": 75.0,
                     "interest_evidence": "weak (self-declared)",
                     "skill_evidence": "strong (assessed)",
+                    # the level is the estimate from all evidence together, so it can differ from any one course score
                     "explanation": (
-                        f"Interest vs. Evidence Mismatch Detected: You expressed strong ambition in Power Electronics & Energy Systems, "
-                        f"but your assessed evidence (course grades and tests) puts your Circuit Analysis level at {circ_level:.1f} (required: 75.0). "
-                        f"Circuit analysis theorems (KVL/KCL, Thevenin equivalent, AC steady-state and transient response) are strictly required "
-                        f"before designing converter topologies. To safeguard your GPA and ensure genuine competence, your study roadmap has "
-                        f"automatically prioritized Circuit Analysis foundations in Phase 1 before advancing to converter design."
+                        f"Interest vs. Evidence Mismatch: your goal, {goal.name}, needs Circuit Analysis at level 75 before "
+                        f"converter and grid design. Taking all your grades and tests together, your Circuit Analysis level is "
+                        f"{circ_level:.0f} out of 100, so the plan builds Circuit Analysis (KVL/KCL, Thevenin, AC steady state and "
+                        f"transients) first and the converter topics after it."
                     ),
-                    "tradeoff": "Prioritized prerequisite Circuit Analysis remediation over premature advanced converter modeling."
+                    "tradeoff": "Circuit Analysis catch-up comes first; the advanced converter topics wait until it reaches 75."
                 }
 
         if any(kw in aims_lower for kw in ["high-entropy alloy", "aerospace titanium", "biomaterials", "superalloys", "nanomaterials", "corrosion"]):

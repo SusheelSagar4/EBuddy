@@ -419,12 +419,11 @@ def handle_chat_message(req: ChatQueryRequest):
 
     raw_response = chat_res.get("response", "")
     
-    # If LLM is not configured, prepend notification
+    # No developer banner in the student's chat: when the model is off, the grounded answer itself says so
+    # ("I can't write a full answer to that right now ..."), and the response carries llm_configured for the UI.
     if not llm_ready:
-        banner = "⚠️ [LLM Not Configured] Running in deterministic mode grounded in verified KB curriculum records.\n\n"
-        final_response = banner + raw_response
-    else:
-        final_response = raw_response
+        logger.info("Chat for %s answered without a language model (grounded mode)", req.student_id)
+    final_response = raw_response
 
     # Extract cited KB codes
     student = onboarding_service.students.get(req.student_id)

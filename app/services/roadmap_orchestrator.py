@@ -383,7 +383,7 @@ class RoadmapOrchestrator:
         return {
             "proposal_id": proposal_id,
             "status": "committed",
-            "message": f"Proposal approved! Agent 1 committed Roadmap Version {new_plan.version}.",
+            "message": f"Approved. Your plan is now version {new_plan.version}.",
             "roadmap_modified": True,
             "new_version": new_plan.version,
             "diff_summary": diff_summary,

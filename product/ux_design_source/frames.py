@@ -31,9 +31,6 @@ DESKTOP = [  # (frame file, route, whole page?)
     ("D25_core_to_core", "#core", True),
     ("D26_higher_studies_mtech", "#mtech", True),
     ("D27_core_to_mba", "#mba", True),
-    ("D28_pathway_noncore", "#pw-noncore", False),   # these three open Career pathways at their own section
-    ("D29_pathway_upsc", "#pw-upsc", False),
-    ("D30_pathway_startup", "#pw-startup", False),
     ("D31_switch_student", "#onboard", True),
     ("D32_admin", "#admin", True),
 ]
@@ -42,7 +39,9 @@ DARK = [("K01_dark_landing", "#welcome"), ("K02_dark_home", "#home"), ("K03_dark
 
 
 def page(browser, width, height, scheme="light"):
-    ctx = browser.new_context(viewport={"width": width, "height": height}, color_scheme=scheme, device_scale_factor=1)
+    # reduced motion: typed headlines and speech bubbles are drawn whole, so no frame catches them mid-word
+    ctx = browser.new_context(viewport={"width": width, "height": height}, color_scheme=scheme, device_scale_factor=1,
+                              reduced_motion="reduce")
     pg = ctx.new_page()
     pg.goto(f"{BASE}/app/#welcome", wait_until="domcontentloaded")
     pg.wait_for_timeout(800)
@@ -80,7 +79,30 @@ def go(pg, route):
     pg.wait_for_timeout(400)
 
 
+EXTEND_SIDEBAR = """() => {
+  // The sidebar is sticky and one screen tall, so in a whole-page capture it stops after 900 px.
+  // Paint its background down the full page behind it, so a long frame reads like the scrolled app.
+  document.getElementById('cap-side-fill')?.remove();
+  const side = [...document.querySelectorAll('.sidebar, .ws-side')].find((e) => e.offsetWidth && e.getBoundingClientRect().left <= 0);
+  if (!side) return;
+  const cs = getComputedStyle(side);
+  const f = document.createElement('div');
+  f.id = 'cap-side-fill';
+  Object.assign(f.style, { position: 'absolute', left: '0', top: '0', width: side.offsetWidth + 'px',
+    height: document.documentElement.scrollHeight + 'px', background: cs.backgroundColor,
+    borderRight: cs.borderRightWidth + ' ' + cs.borderRightStyle + ' ' + cs.borderRightColor,
+    boxSizing: 'border-box', zIndex: '1', pointerEvents: 'none' });
+  document.body.appendChild(f);
+}"""
+
+
+def extend_sidebar(pg):
+    pg.evaluate(EXTEND_SIDEBAR)
+
+
 def save(pg, name, full):
+    if full:
+        extend_sidebar(pg)
     path = os.path.join(OUT, f"{name}.png")
     pg.screenshot(path=path, full_page=full, animations="disabled", timeout=60000)
     print("saved", name)

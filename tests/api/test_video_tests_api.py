@@ -88,7 +88,8 @@ def test_video_test_api_end_to_end_and_ownership(api_setup):
     assert client.get("/api/v2/students/STU_DOES_NOT_EXIST/videos/tests").status_code == 404
 
     # List tests
-    r_list = client.get(f"/api/v2/students/{s1}/videos/tests")
+    # the fixture only seeds an SDE test, so ask for that domain (a core goal now defaults to its branch's quizzes)
+    r_list = client.get(f"/api/v2/students/{s1}/videos/tests?domain=sde")
     assert r_list.status_code == 200
     assert len(r_list.json()["tests"]) == 1
     assert r_list.json()["tests"][0]["video_id"] == "SDE-R22A"
@@ -332,3 +333,13 @@ def test_learn_returns_one_resource_per_step_tier_a_preferred():
     ]
     picked = _select_phase_resources_per_step(sample, "sde")
     assert [r["resource_id"] for r in picked] == ["SDE-R01B", "SDE-R02A"]
+
+
+def test_core_ee_student_defaults_to_ee_quizzes(api_setup):
+    """A core EE goal has no career track: its quiz list is the EE one, not software."""
+    client, _, _ = api_setup
+    sid = "CONF_STU_EE_POWER_01"
+    client.post(f"/api/v2/students/{sid}/select", json={})
+    r = client.get(f"/api/v2/students/{sid}/videos/tests")
+    assert r.status_code == 200
+    assert r.json()["domain"] == "hs_ee"

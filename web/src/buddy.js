@@ -223,16 +223,18 @@ export function play(el, mood, ms = 1600) {
 }
 
 let toastTimer = 0;
-export function celebrate({ title, text = '', confetti: withConfetti = true }) {
+export function celebrate({ title, text = '', confetti: withConfetti = true, undo = null }) {
   document.querySelectorAll('.bd-toast').forEach((x) => x.remove());
   const toast = document.createElement('div');
   toast.className = 'bd-toast';
   toast.setAttribute('role', 'status');
   toast.innerHTML = `${buddy('cheer', 56)}<div><strong>${escHtml(title)}</strong>${text ? `<p>${escHtml(text)}</p>` : ''}</div>
+    ${undo ? '<button type="button" class="btn btn-outline btn-sm bd-undo">Undo</button>' : ''}
     <button type="button" class="bd-close" aria-label="Close">×</button>`;
   document.body.appendChild(toast);
   const close = () => { toast.classList.add('out'); setTimeout(() => toast.remove(), 300); };
   toast.querySelector('.bd-close').addEventListener('click', close);
+  if (undo) toast.querySelector('.bd-undo').addEventListener('click', () => { undo(); close(); });
   clearTimeout(toastTimer); toastTimer = setTimeout(close, 5200);
   if (withConfetti && !reduced()) confetti();
 }

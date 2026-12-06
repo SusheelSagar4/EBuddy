@@ -73,17 +73,28 @@ export function renderPathways(container, state, navigate, focus = null) {
       // the chosen goal row is filled solid, so the choice reads at a glance
       container.querySelectorAll('.pw-goal-list').forEach((fs) => fs.addEventListener('change', () =>
         fs.querySelectorAll('.pw-goal').forEach((l) => l.classList.toggle('on', l.querySelector('input').checked))));
-      container.querySelectorAll('[data-switch]').forEach((b) => b.addEventListener('click', async () => {
+      // a goal switch rebuilds the plan, so it is confirmed first, in place, saying what stays
+      container.querySelectorAll('[data-switch]').forEach((b) => b.addEventListener('click', () => {
         const id = b.dataset.switch;
         const goalId = (container.querySelector(`input[name="pg-${id}"]:checked`) || {}).value;
+        const goalName = ((container.querySelector(`input[name="pg-${id}"]:checked`) || {}).parentElement || {}).textContent || 'this goal';
         const msg = container.querySelector(`[data-msg="${id}"]`);
+        if (state.profile && goalId === state.profile.goal_id) { msg.innerHTML = '<span class="muted">This is already your goal.</span>'; return; }
         b.disabled = true;
-        msg.innerHTML = '<span class="muted">Switching goal and re-planning…</span>';
-        try {
-          state.profile = await api.selectStudent(state.studentId, goalId);
-          state.refreshPill();
-          if (id === 'mba') navigate('#mba'); else load();  // MBA work lives in its own workspace, not in My plan
-        } catch (err) { msg.innerHTML = errorBox(err); b.disabled = false; }
+        msg.innerHTML = `<div class="pw-confirm" role="group" aria-label="Confirm goal change">
+          <strong>Change your goal to ${esc(goalName.replace(/current$/, '').trim())}?</strong>
+          <ul class="small"><li>All your courses and grades stay.</li><li>Skills you have proven stay proven.</li><li>Your plan is rebuilt as a new version.</li></ul>
+          <div class="filters"><button type="button" class="btn btn-primary btn-sm" data-yes>Confirm</button><button type="button" class="btn btn-outline btn-sm" data-no>Cancel</button></div></div>`;
+        msg.querySelector('[data-no]').addEventListener('click', () => { msg.innerHTML = ''; b.disabled = false; b.focus(); });
+        msg.querySelector('[data-yes]').addEventListener('click', async () => {
+          msg.innerHTML = '<span class="muted">Switching goal and re-planning…</span>';
+          try {
+            state.profile = await api.selectStudent(state.studentId, goalId);
+            state.refreshPill();
+            if (id === 'mba') navigate('#mba'); else load();  // MBA work lives in its own workspace, not in My plan
+          } catch (err) { msg.innerHTML = errorBox(err); b.disabled = false; }
+        });
+        msg.querySelector('[data-yes]').focus();
       }));
     } catch (err) { container.innerHTML = errorBox(err); }
   }

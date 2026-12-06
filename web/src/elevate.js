@@ -54,6 +54,12 @@ export function mountFactStrip(screenEl, getProfile) {
   });
 }
 
+/** Redraws a fact strip already on screen with a newer profile (after a re-plan). */
+export function refreshFactStrip(screenEl, p) {
+  const strip = screenEl && p ? screenEl.querySelector('.fact-strip') : null;
+  if (strip) strip.outerHTML = factStripHtml(p);
+}
+
 // ------------------------------------------------------------------ evidence ledger
 const SOURCE = {
   course_grade: ['Transcript', 'strong'],
@@ -64,12 +70,14 @@ const SOURCE = {
 };
 
 /** What we know and how sure we are: the strongest recent items first, and a self-declared one if there is one. */
-export function ledgerHtml(evidence, weights, max = 6) {
+export function ledgerHtml(evidence, weights, max = 6, goalSkills = null) {
   const ev = evidence || [];
   if (!ev.length) return '';
   const sw = (weights && weights.source_weights) || {};
   const rank = { strong: 0, medium: 1, weak: 2 };
-  const sorted = [...ev].sort((a, b) => (rank[a.reliability_tier] ?? 3) - (rank[b.reliability_tier] ?? 3)
+  // the skills the goal needs come first, so a first-year course outside the goal (e.g. Bio Science) does not fill the list
+  const off = (e) => (goalSkills && goalSkills.size && !goalSkills.has(e.skill_id) ? 1 : 0);
+  const sorted = [...ev].sort((a, b) => off(a) - off(b) || (rank[a.reliability_tier] ?? 3) - (rank[b.reliability_tier] ?? 3)
     || String(b.recorded_at).localeCompare(String(a.recorded_at)));
   const self = sorted.filter((e) => e.source_type === 'self_declaration').slice(0, 1);
   const rows = [...sorted.filter((e) => e.source_type !== 'self_declaration').slice(0, max - self.length), ...self];

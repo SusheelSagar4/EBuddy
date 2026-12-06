@@ -53,3 +53,8 @@
   .signup .signup-steps li small { display: none; }
   .signup .signup-steps li strong { font-size: 0.64rem; line-height: 1.15; }
 }
+
+/* ------------------------------------------------------------------ hidden means hidden
+   Some blocks set a display (grid, flex) that would beat the hidden attribute; once the level check starts,
+   its intro must step aside instead of sitting above every question. */
+.dg-intro[hidden], #dg-restart[hidden], .filters[hidden] { display: none !important; }

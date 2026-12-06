@@ -1,5 +1,5 @@
 import { api } from '../api/client.js';
-import { celebrateClearedCatchUps } from '../buddy.js';
+import { celebrate, celebrateClearedCatchUps } from '../buddy.js';
 import { codeLabel, skillName, plainText, intentLabel, plural, proposalLabel, proposalWhy, esc, badge, skill, needStudent, errorBox, md, link, codeWarning, courseNotes, pageHeader, section, stat, stackBar, tabs, wireTabs, empty, doneBtn, doneScope, itemTitle, repeatLabels, wsPart, renderAdaptiveTierBadge, renderAdaptiveOfferCard, renderActiveRevisionBanner, wireAdaptiveActions } from '../ui.js';
 import { registerPlanTwins } from '../tracker.js';
 import { revealWs, pathwayLink } from '../workspace.js';
@@ -266,7 +266,7 @@ export function renderPlan(container, state) {
         ${ruleStrip(v)}
 
         ${p.mismatch_warning ? `<div class="alert alert-warning"><strong>Basics first.</strong> Your interests and your results so far point in different directions, so the plan builds the missing basics before the advanced topics.
-          <details style="margin-top:8px;"><summary class="small">Why?</summary><p class="small" style="margin-top:4px;">${esc(p.mismatch_warning.explanation)}</p><p class="small"><strong>Trade-off:</strong> ${esc(p.mismatch_warning.tradeoff)}</p></details></div>` : ''}
+          <details style="margin-top:8px;"><summary class="small">Why?</summary><p class="small" style="margin-top:4px;">${esc(String(p.mismatch_warning.explanation || "").replace(/^Interest vs\.? Evidence Mismatch( Detected)?:\s*/i, "").replace(/^./, (c) => c.toUpperCase()))}</p><p class="small"><strong>Trade-off:</strong> ${esc(p.mismatch_warning.tradeoff)}</p></details></div>` : ''}
         ${(p.advisories || []).length ? `<details class="alert alert-info"><summary><strong>${plural(p.advisories.length, 'note')} about your plan</strong>${p.advisories.some((a) => /do not fit|does not fit/.test(a)) ? ' <span class="small">· some steps do not fit before you graduate</span>' : ''} <span class="chev" aria-hidden="true">▾</span></summary>${p.advisories.map((a) => `<p class="small" style="margin-top:8px;">${esc(plainText(a.replace(/^Honest pacing note:\s*(.)/, (m, c) => c.toUpperCase())))}</p>`).join('')}${tr && p.advisories.some((a) => /do not fit|does not fit/.test(a)) ? '<p style="margin-top:8px;"><a href="#plan" class="btn btn-outline btn-sm" data-jump-hours>Try more hours a week →</a></p>' : ''}</details>` : ''}
         ${p.version > 1 && p.what_changed_and_why ? `<details class="alert alert-success"><summary><strong>What changed last time, and why</strong> <span class="small">· version ${p.version}</span> <span class="chev" aria-hidden="true">▾</span></summary><div style="margin-top:8px;">${md(p.what_changed_and_why)}</div></details>` : ''}`)}
         <div id="prop-box"></div>
@@ -334,7 +334,15 @@ export function renderPlan(container, state) {
             <div class="small"><strong>Effect:</strong> ${esc(x.impact_summary)}</div><div class="filters"><button class="btn btn-primary btn-sm" data-p="${esc(x.proposal_id)}" data-a="1">Approve</button><button class="btn btn-outline btn-sm" data-p="${esc(x.proposal_id)}" data-a="0">Reject</button></div></div>`).join('')}</div>`;
         pb.querySelectorAll('button[data-p]').forEach((b) => b.addEventListener('click', async () => {
           b.disabled = true;
-          try { await api.decideProposal(state.studentId, b.dataset.p, b.dataset.a === '1', 'Decided on the roadmap screen'); load(); }
+          try {
+            const approved = b.dataset.a === '1';
+            await api.decideProposal(state.studentId, b.dataset.p, approved, 'Decided on the roadmap screen');
+            if (state.reloadProfile) state.reloadProfile();
+            celebrate(approved
+              ? { title: 'Change approved', text: 'Your plan was rebuilt with it and every rule checked again. "What changed last time, and why" shows the detail.', confetti: false }
+              : { title: 'Suggestion declined', text: 'Nothing in your plan changed.', confetti: false });
+            load();
+          }
           catch (err) { pb.insertAdjacentHTML('beforeend', errorBox(err)); }
         }));
         // arriving from Home's "Review it": jump straight to the suggestions

@@ -48,7 +48,7 @@ export function renderDiagnostic(container, state) {
   // what the check starts from: the ledger of evidence so far and the gap to the goal
   api.getProgress(state.studentId).then((pg) => {
     const box = document.getElementById('dg-known');
-    if (box) box.innerHTML = `<div class="dg-known-grid">${ledgerHtml(pg.evidence, pg.evidence_weights)}${gapPanelHtml(pg.proficiency, pg.goal_name)}</div>`;
+    if (box) box.innerHTML = `<div class="dg-known-grid">${ledgerHtml(pg.evidence, pg.evidence_weights, 6, new Set(((pg.proficiency || {}).skills || []).map((x) => x.skill_id)))}${gapPanelHtml(pg.proficiency, pg.goal_name)}</div>`;
   }).catch(() => {});
   let before = {};
   const startCheck = async () => {
@@ -76,6 +76,8 @@ export function renderDiagnostic(container, state) {
           ${Object.keys(before).length ? beforeAfterHtml(before, after) : ''}
           <div class="filters"><a class="btn btn-primary" href="#plan">See my plan</a><a class="btn btn-outline" href="#progress">My progress</a></div>`;
         requestAnimationFrame(() => requestAnimationFrame(() => body.querySelectorAll('.ba-after').forEach((b) => { b.style.width = `${b.dataset.w}%`; })));
+        // the plan was re-planned: bring the fact strip (plan version, evidence counts) up to date
+        if (state.reloadProfile) state.reloadProfile();
         celebrate({ title: 'Level check done!', confetti: ups > 0, text: ups ? `${ups === 1 ? '1 skill' : `${ups} skills`} went up. Your plan now uses your real level.` : 'Your plan now uses your real level, not just your course list.' });
         return;
       }
@@ -93,6 +95,7 @@ export function renderDiagnostic(container, state) {
           const r = await api.answerDiagnostic(state.studentId, ex.exercise_id, ex.skill_id, sel.value);
           const fb = `<div class="alert ${r.is_correct ? 'alert-success' : 'alert-error'} small">${r.is_correct ? 'Correct. The next question is harder.' : 'Not quite. The next question is easier.'} ${r.feedback && !/^(correct|incorrect)\.?$/i.test(r.feedback.trim()) ? esc(r.feedback) : ''}
             ${r.replanned ? `<br/><strong>Your plan was updated (version ${r.replanned.version}).</strong><br/>${md(r.replanned.what_changed_and_why || '')}` : ''}</div>`;
+          if (r.replanned && state.reloadProfile) state.reloadProfile();
           next(fb);
         } catch (err) { body.insertAdjacentHTML('beforeend', errorBox(err)); }
       });
