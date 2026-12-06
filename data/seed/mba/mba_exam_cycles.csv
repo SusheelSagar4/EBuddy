@@ -1,0 +1,4 @@
+exam_id,cycle,organiser,reg_open,reg_close,exam_dates,admit_card_date,result_date,fee,notes,source_url,source_type,retrieved_on,verified,verified_by
+MBA-EX-CAT,2026,IIMs,2026-08-03,2026-09-22,2026-11-29,2026-11-06,January 2027,Rs 2700 (Rs 1350 SC/ST/PwBD),Results likely in the first week of January 2027. The bulletin first gave 15 September as the closing date,https://iimcat.ac.in,official,2026-12-03,FALSE,
+MBA-EX-XAT,2027,XLRI,2026-07-15,2026-12-06,2027-01-03 (2:00 pm to 5:00 pm),2026-12-20 (tentative),January 2027,"Rs 2300, plus Rs 200 per XLRI programme",Results in the last week of January 2027,https://xatonline.in/assets/pdf/xat-bulletin-2027.pdf,official,2026-12-03,FALSE,
+MBA-EX-SNAP,2026,Symbiosis International (Deemed University),,2026-11-25,2026-12-13; 2026-12-19; 2026-12-26,2026-12-07,2027-01-12,"Rs 2550 per attempt, plus Rs 1000 per programme, plus taxes",,https://www.snaptest.org,official,2026-12-03,FALSE,
