@@ -77,6 +77,11 @@ def test_without_a_model_the_reply_says_so_and_shows_plan_facts():
     assert "switched off or did not respond" in r["response"] and "This semester:" in r["response"]
     assert r["llm_used"] is False
 
+    r_plan = say("Explain my overall roadmap")
+    assert "switched off or did not respond" in r_plan["response"]
+    assert "Stored planner reasons:" in r_plan["response"]
+    assert r_plan["llm_used"] is False
+
 
 def test_truncation_keeps_the_question():
     prompt = "CONTEXT " + "x" * 5000 + "\n<<<STUDENT_QUESTION>>>\nwhat is a PID loop?\n<<<END_STUDENT_QUESTION>>>"

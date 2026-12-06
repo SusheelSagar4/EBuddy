@@ -106,59 +106,6 @@ export const needStudent = (container) => {
 export const link = (url, label) => url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)} ↗</a>` : `<span class="text-muted">${esc(label)} (no link in knowledge base)</span>`;
 export const errorBox = (err) => `<div class="alert alert-error"><p>${esc(err.message || err)}</p></div>`;
 export const md = (text) => esc(text).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br/>');
-
-function inlineMarkdown(rawLine) {
-  let s = esc(rawLine);
-  s = s.replace(/`([^`\n]+?)`/g, '<code>$1</code>');
-  s = s.replace(/\*\*([^\n]+?)\*\*/g, '<strong>$1</strong>');
-  s = s.replace(/(^|[\s(>])\*([^*\n]+?)\*(?=[\s.,;:!?)]|$)/g, '$1<em>$2</em>');
-  return s;
-}
-
-/**
- * XSS-safe Markdown renderer for chat bubbles: escapes HTML first, then renders
- * headings, bullet/numbered lists, paragraphs, line breaks, **bold**, *italic*, and `code`.
- */
-export function renderMarkdown(text) {
-  const lines = String(text ?? '').replace(/\r\n?/g, '\n').split('\n');
-  const out = [];
-  let i = 0;
-  while (i < lines.length) {
-    const line = lines[i];
-    if (!line.trim()) { i += 1; continue; }
-    if (/^\s*[-*•]\s+/.test(line)) {
-      const items = [];
-      while (i < lines.length && /^\s*[-*•]\s+/.test(lines[i])) {
-        items.push(`<li>${inlineMarkdown(lines[i].replace(/^\s*[-*•]\s+/, ''))}</li>`);
-        i += 1;
-      }
-      out.push(`<ul>${items.join('')}</ul>`);
-      continue;
-    }
-    if (/^\s*\d+\.\s+/.test(line)) {
-      const items = [];
-      while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
-        items.push(`<li>${inlineMarkdown(lines[i].replace(/^\s*\d+\.\s+/, ''))}</li>`);
-        i += 1;
-      }
-      out.push(`<ol>${items.join('')}</ol>`);
-      continue;
-    }
-    const para = [];
-    while (
-      i < lines.length &&
-      lines[i].trim() &&
-      !/^\s*[-*•]\s+/.test(lines[i]) &&
-      !/^\s*\d+\.\s+/.test(lines[i])
-    ) {
-      const cur = lines[i].replace(/^#{1,3}\s+/, '');
-      para.push(inlineMarkdown(cur));
-      i += 1;
-    }
-    out.push(`<p>${para.join('<br/>')}</p>`);
-  }
-  return out.join('') || '<p></p>';
-}
 // Notes from the official sources (course_note.csv). The duplicate-code warning is shown on the visible line;
 // codeWarning() returns just that warning, courseNotes() renders every note for a course's details.
 export const codeWarning = (notes) => (notes || []).filter((n) => n.type === 'code_conflict')
