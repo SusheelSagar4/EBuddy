@@ -37,7 +37,7 @@ All features of `ebuddy-full-upgrade` with the data and quiz accuracy work of `u
 | Admin and search | Add a new course processed on its own (skill tagging or UNMAPPED); precomputed KB embeddings with a model guard (`scripts/build_embeddings.py`) |
 | Submission material | End-term report, UX design document, survey summary, data package and the encrypted submission archive script (see section 9) |
 
-Verified on this version: 491 tests pass locally (765 subtests, including the course recommender's) and all 75 profiles pass the 16 planner checks. Earlier checks: `scripts/ci.sh` passed, and the suite passed inside the Docker image (356 tests at the time of that check).
+Verified on this version: 768 tests pass inside Docker (1 skipped, 765 subtests, including the course recommender, GPT-5.4-mini parameters, 10 chat cases, and ZIP layout), 27/27 live smoke calls pass with 0 fallbacks (`docs/evaluation/live_llm_report.md`), and clean `prototype/` start + `linux/arm64` build pass (`docs/evaluation/deployment_check.md`).
 
 ---
 
@@ -56,7 +56,7 @@ docker compose up
 | Adminer | http://localhost:8080, reachable from this machine only (system PostgreSQL, server `db`, user `ebuddy_user`, password `ebuddy_password`, database `ebuddy`) |
 | Older server-rendered pages | http://localhost:8000/legacy-home |
 
-The first start builds the app image (`linux/amd64`, CPU only, about 761 MB), waits for PostgreSQL and seeds it. A database counts as seeded only when `ops.seed_state` says `completed`, so a volume created by an older branch is reseeded once on first start (this replaces its data; back it up first with `docker exec ebuddy_db pg_dump -U ebuddy_user -d ebuddy -Fc > ebuddy.dump` if it holds anything you need). Later restarts do not reseed. No `.env` file is required. To use a live model, copy `.env.example` to `.env` and set `LLM_MODEL` and `LLM_API_KEY` (and `LLM_API_BASE` for a custom endpoint).
+The first start builds the app image (`964 MB` on `linux/amd64`, `990 MB` on `linux/arm64`, CPU only; total stack ~1.76–1.78 GB), waits for PostgreSQL and seeds it. A database counts as seeded only when `ops.seed_state` says `completed`, so a volume created by an older branch is reseeded once on first start (this replaces its data; back it up first with `docker exec ebuddy_db pg_dump -U ebuddy_user -d ebuddy -Fc > ebuddy.dump` if it holds anything you need). Later restarts do not reseed. No `.env` file is required. To use a live model, copy `.env.example` to `.env` and set `LLM_MODEL` and `LLM_API_KEY` (and `LLM_API_BASE` for a custom endpoint).
 
 Reset to the original seed state, either way:
 
@@ -287,7 +287,7 @@ Run the suite inside the Docker image (it uses `ebuddy_test` on the compose data
 docker exec ebuddy_app python -m pytest tests -q
 ```
 
-Admin-console and embedding tests (`tests/api/test_admin_*.py`, `tests/unit/test_embeddings.py`) pass inside the Docker image. Last results (6 Dec 2026): 732 passed, 1 skipped (765 subtests) inside Docker (`ebuddy_app`) and 12 passed on host, with live end-to-end verification completed on `openai/gpt-5.4-mini` (`LLM_REASONING_EFFORT=none`) and `openai/text-embedding-3-small` (768 dims); `scripts/ci.sh` passed at an earlier commit; 75/75 profiles passed all 16 checks (`docs/evaluation/verify_75_profiles_report.md`); `scripts/check_data.py` reports 56 logged issues, 3 of them acknowledged high-severity (the ML4L001-ML4L003 code clash, the EE3L002 orphan module, the removed MBA reviewer attributions).
+Admin-console, embedding, chat, and packaging tests pass inside the Docker image. Last results (6 Dec 2026): 768 passed, 1 skipped (765 subtests) inside Docker (`ebuddy_app`), with 27/27 live verification calls passing on `openai/gpt-5.4-mini` (`LLM_REASONING_EFFORT=none`) and `openai/text-embedding-3-small` (768 dims, `docs/evaluation/live_llm_report.md`) and clean `prototype/` + `linux/arm64` checks in `docs/evaluation/deployment_check.md`; `scripts/verify_all_75_profiles.py` passes 75/75 core validity/safety/determinism/goal-coverage checks (`C01–C10`, `C13–C16`) and 68/75 overall (6 parity-deferred backlogs in `C11`, 1 MME cutoff explanation in `C12`); `scripts/check_data.py` reports 57 logged issues in `kb.data_issue`, 3 of them acknowledged high-severity.
 
 ---
 
@@ -298,7 +298,7 @@ Admin-console and embedding tests (`tests/api/test_admin_*.py`, `tests/unit/test
 | `report/0000_endterm_report.pdf` | End-term report | |
 | `product/0000_ux_design.pdf` | UX design document (source in `product/ux_design_source/`) | |
 | `data/survey_summary.pdf` | Summary of the student survey responses | `scripts/build_survey_summary.py` |
-| `data/student_profiles.csv`, `data/sources.csv`, `data/schema.md`, `data/data_quality_report.md` | Data package: the 75 profiles, 468 sources with access dates, all database tables, a computed data-quality report | `scripts/build_data_package.py` (kept in step by `tests/test_data_package.py`) |
+| `data/student_profiles.csv`, `data/sources.csv`, `data/schema.md`, `data/data_quality_report.md` | Data package: the 75 profiles, 525 sources with access dates, all database tables, a computed data-quality report | `scripts/build_data_package.py` (kept in step by `tests/test_data_package.py`) |
 | `demo/0000_demo.mp4` | Demo video (not in git: too large) | recorded separately |
 
 Build the password-protected archive `0000_endterm_submission.zip` (AES-256) one folder above the repository:
@@ -310,7 +310,7 @@ python scripts/package_submission.py --dry-run
 python scripts/package_submission.py --require-demo
 ```
 
-It packs every file tracked by git plus the demo video under `0000_endterm_submission/`, and refuses to write anything if `.env`, `backups/`, `.claude/` or `.git/` would be packed, if a file names the institute, if a file holds something that looks like a real API key, or if a required PDF is missing. The password comes from `EBUDDY_ZIP_PASSWORD` or is asked for twice; it is never printed or stored. Encryption uses pyzipper (`requirements-dev.txt`) or 7-Zip, and the script never writes an unencrypted archive. Share the password separately from the file.
+It builds the exact required ZIP root layout (`prototype/` with `docker-compose.yml`, `.env.example`, `README.md`, and `seed_data/` loaded by `prototype/docker/Dockerfile`; `demo/0000_demo.mp4`; `data/knowledge_base/`; `data/schema.md`, `sources.csv`, `data_quality_report.md`, `student_profiles.csv`, `survey_summary.pdf`; `product/0000_ux_design.pdf`; `report/0000_endterm_report.pdf`), and refuses to write anything if `.env`, `*.env`, `_plan/`, `backups/`, `.claude/` or `.git/` would be packed, if a file names the institute, holds an API key or personal user path, or if a required file is missing. The password comes from `EBUDDY_ZIP_PASSWORD` or is asked for twice; it is never printed or stored. Encryption uses pyzipper (`requirements-dev.txt`) or 7-Zip, and the script never writes an unencrypted archive. Share the password separately from the file.
 
 ---
 
