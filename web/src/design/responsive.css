@@ -103,3 +103,18 @@
   .filters { flex-wrap: wrap; }
   table { display: block; max-width: 100%; overflow-x: auto; }
 }
+
+/* ------------------------------------------------------------------ landing: the companion's toolbar stays in the hero
+   Say hi / Colour / Personalise is pinned to the screen under the companion; once the page scrolls past the hero
+   it would float over the info cards, so it steps away there and comes back at the top. */
+.landing:not(.at-hero) .ld-buddy-bar,
+.landing:not(.at-hero) .ld-stage.no-3d ~ .ld-buddy-bar { visibility: hidden; opacity: 0; pointer-events: none; transition: none; }
+
+/* landing top bar on a phone: one solid row, so it never wraps over the cards below */
+@media (max-width: 640px) {
+  .landing .ld-top { background: var(--bg-page); padding: 10px 12px; gap: 8px; border-bottom: 1px solid var(--border-color); }
+  .landing .ld-top .ld-buddy-tag { display: none; }
+  .landing .ld-actions { flex-wrap: nowrap; gap: 6px; }
+  .landing .ld-actions .ld-pill:not(.icon) { padding: 7px 10px; font-size: 0.64rem; white-space: nowrap; }
+  .landing .ld-actions .ld-pill.icon { width: 34px; height: 34px; }
+}
