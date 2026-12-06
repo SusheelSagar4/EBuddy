@@ -266,7 +266,7 @@ export function renderAdmin(container, state) {
         <div class="form-group"><label for="e-sem">Current semester</label><input id="e-sem" type="number" min="1" max="8" value="${s.current_semester ?? ''}" /></div>
         <div class="form-group"><label for="e-hours">Weekly hours cap</label><input id="e-hours" type="number" min="1" max="60" value="${d.weekly_hours_cap ?? ''}" /></div>
         <div class="form-group"><label for="e-cap">Credit cap (blank = none)</label><input id="e-cap" type="number" min="8" max="32" value="${d.credit_cap ?? ''}" /></div>
-        <div class="form-group"><label for="e-goal">Goal</label><select id="e-goal">${(goals.goals || []).filter((g) => !g.legacy || g.goal_id === d.goal_id).map((g) => `<option value="${esc(g.goal_id)}" ${g.goal_id === d.goal_id ? 'selected' : ''}>${esc(g.family)} - ${esc(g.name)}</option>`).join('')}</select></div>
+        <div class="form-group"><label for="e-goal">Goal</label><select id="e-goal">${(goals.goals || []).filter((g) => !g.legacy || g.goal_id === d.goal_id).map((g) => `<option value="${esc(g.goal_id)}" ${g.goal_id === d.goal_id ? 'selected' : ''}>${esc(g.family)} · ${esc(g.name)}</option>`).join('')}</select></div>
         <div class="form-group"><label for="e-aims">Aims &amp; aspirations</label><input id="e-aims" value="${esc(d.aims || s.aims || '')}" /></div>
         <div class="form-group"><label for="e-interests">Interests (comma-separated)</label><input id="e-interests" value="${esc((d.interests || []).map((i) => i.topic).join(', '))}" placeholder="e.g. VLSI, Power Electronics" /></div>
       </div>

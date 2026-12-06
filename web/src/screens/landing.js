@@ -100,7 +100,7 @@ export function renderLanding(container, state, navigate) {
 
     <header class="ld-top">
       <a class="ld-brand" href="#welcome" aria-label="Ebuddy home">
-        <img class="brand-mark brand-logo" src="./assets/logo-mark.svg" alt="" aria-hidden="true">
+        <svg class="brand-mark brand-logo" viewBox="3 3 94 97" aria-hidden="true" focusable="false"><path d="M32 10H72A22 22 0 0 1 94 32V60A22 22 0 0 1 72 82H40L18 98 22 78A22 22 0 0 1 10 60V32A22 22 0 0 1 32 10Z" fill="currentColor"/><path d="M28 6H68A22 22 0 0 1 90 28V56A22 22 0 0 1 68 78H36L14 94 18 74A22 22 0 0 1 6 56V28A22 22 0 0 1 28 6Z" fill="#F5B100" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><g fill="#171012"><rect x="22" y="20" width="9" height="40" rx="2.5"/><rect x="22" y="20" width="32" height="9" rx="2.5"/><rect x="22" y="35.5" width="26" height="9" rx="2.5"/><rect x="22" y="51" width="32" height="9" rx="2.5"/></g><circle cx="68" cy="40" r="6.5" fill="#2B3FB8"/></svg>
         <span><span class="wm-e">E</span>buddy</span>
         <span class="ld-buddy-tag" id="ld-top-buddy-name">${esc(prefs.name)}</span>
       </a>
@@ -194,7 +194,7 @@ export function renderLanding(container, state, navigate) {
       <div class="ld-hero-copy">
         <p class="ld-eyebrow ld-ruled">Personalised learning buddy</p>
         <h1 class="ld-display">Your plan.<br><span class="accent"><span id="ld-type" aria-hidden="true">Your pace.</span><span class="ld-caret" aria-hidden="true"></span><span class="sr-only">Your pace.</span></span></h1>
-        <p class="ld-lede">Meet <strong id="ld-hero-buddy-inline">${esc(prefs.name)}</strong> — one buddy that checks your level, plans every semester to your goal, and adapts when life does.</p>
+        <p class="ld-lede">Meet <strong id="ld-hero-buddy-inline">${esc(prefs.name)}</strong>, one buddy that checks your level, plans every semester to your goal, and adapts when life does.</p>
         <div class="ld-cta">${ctaRow}</div>
         <p class="ld-loop-cap">The loop <span id="ld-loop-name">${esc(prefs.name)}</span> runs with you, every week</p>
         <ol class="ld-loop" aria-label="The loop ${esc(prefs.name)} runs with you">
@@ -347,7 +347,7 @@ export function renderLanding(container, state, navigate) {
     if (count) count.textContent = String(k + 1).padStart(2, '0');
     const fill = root.querySelector('#ld-deck-fill');
     if (fill) fill.style.transform = `scaleX(${(k + 1) / PATHS.length})`;
-    deckSec.dataset.look = PATHS[k].look;
+    deckSec.dataset.look = isCalm() ? prefs.look : PATHS[k].look;
   }
 
   function applyLook(look, instant = false) {
@@ -509,7 +509,8 @@ export function renderLanding(container, state, navigate) {
   function setSection(idx) {
     current = idx;
     const v = views[idx];
-    applyLook(v.look() || prefs.look);
+    // calm mode: the companion and the page keep the student's own colour on every section, so nothing shifts
+    applyLook(isCalm() ? prefs.look : (v.look() || prefs.look));
     if (v.card != null) setDeck(v.card);
     if (mascot) {
       mascot.setPose(reduced ? 'idle' : v.pose);
@@ -657,6 +658,10 @@ export function renderLanding(container, state, navigate) {
     calmBtn.setAttribute('aria-pressed', String(on));
     calmBtn.textContent = on ? 'Calm: on' : 'Calm: off';
     if (mascot) { mascot.setReducedMotion(reduced); mascot.setPose(reduced ? 'idle' : (views[current] || views[0]).pose); }
+    // switching calm on mid-page settles the colour at once: back to the student's own, and it stays there
+    const v = views[current] || views[0];
+    applyLook(on ? prefs.look : ((v && v.look()) || prefs.look));
+    if (deckSec) deckSec.dataset.look = on ? prefs.look : deckSec.dataset.look;
   }
   calmBtn.addEventListener('click', () => {
     const on = !isCalm();
@@ -782,7 +787,6 @@ export function renderLanding(container, state, navigate) {
   const SAY = {
     assess: 'Hi! A few quick questions, and I will know where you stand.',
     personalise: 'Then I plan every semester to your goal, and check every rule.',
-    adapt: 'Rough week? I change the plan, and tell you exactly why.',
     mastery: 'Pass a timed test, and that skill counts as proven.'
   };
   const typer = (el) => {
@@ -812,6 +816,9 @@ export function renderLanding(container, state, navigate) {
     const k = PROOF_ORDER[loopStep % PROOF_ORDER.length];
     loopItems.forEach((li) => li.classList.toggle('on', li.dataset.loop === k));
     clearTimeout(sayWait);
+    // a step without a line (Adapt) keeps the companion quiet rather than repeating the last one
+    say.classList.toggle('is-quiet', !SAY[k]);
+    if (!SAY[k]) { say.classList.remove('thinking'); sayText.set(''); return; }
     if (still()) { say.classList.remove('thinking'); sayText.set(SAY[k]); return; }
     sayText.set('');
     say.classList.add('thinking');
@@ -881,7 +888,7 @@ export function renderLanding(container, state, navigate) {
   function showBubble(customText = null) {
     const LINES = [
       `Hi, I'm ${prefs.name}!`,
-      'Scroll down — watch my aura morph!',
+      'Scroll down and watch my aura morph!',
       'Every plan is checked against the rules',
       'Pick a mood: it changes my face!',
       'Tap "Personalise" to style me'

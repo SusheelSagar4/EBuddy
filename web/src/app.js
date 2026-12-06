@@ -20,6 +20,7 @@ import { celebrate } from './buddy.js';
 import { syncWorkspace } from './workspace.js';
 import { setTrackerStudent } from './tracker.js';
 import { syncLoopNav } from './loopnav.js';
+import { mountFactStrip } from './elevate.js';
 
 const state = { studentId: store.get('ebuddy_student_id') || null, profile: null, activeRoute: '#home' };
 
@@ -47,7 +48,7 @@ const routes = {
 
 // the loop stage each screen belongs to: it sets the screen's colour (see design/loop.css)
 const ROUTE_STAGE = { '#start': 'assess', '#onboard': 'assess', '#diagnostic': 'assess',
-  '#plan': 'personalise', '#electives': 'personalise', '#learn': 'learn', '#chat': 'learn',
+  '#plan': 'personalise', '#electives': 'practise', '#learn': 'learn', '#chat': 'learn',
   '#video-test': 'practise', '#progress': 'mastery' };
 const stageOf = (route, hash) => ROUTE_STAGE[hash] || (route.nav === '#pathways' || hash === '#pathways' ? 'adapt' : 'home');
 
@@ -238,11 +239,20 @@ document.addEventListener('click', (e) => {
 // put into words. Only text is touched, never attributes, so keys, form values and links stay exact.
 // Admin is left alone: staff there edit the real ids.
 const CODEY = /\bRS\d{2,}\b|\bITEM_|proposal from |evidence \(\w+ reliability\)|\b(?:timed_quiz|project_rubric|mock_interview|self_declaration|course_grade|topic_test|full_mock|official_gate|other_eligible)\b|link_verified=|\bfuture_options\b|\b(?:SKILL|RULE|BTECH)_[A-Z0-9_]+\b|\b[A-Z]{2}\d[A-Z]\d{3}_(?:CORE|ELEC)\b|\[WARNING: [a-z_]+\]|[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+){2,}|^\s*[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\s*$|^\s*[a-z]+(?:_[a-z]+)+\s*$/;
+// Dashes read as machine-written, so prose on screen never shows one: "5–8" and "May–June" read "5 to 8" and
+// "May to June"; a dash between two parts of a sentence becomes a comma. A lone dash for an empty value stays.
+const DASHY = /[—–]|\s--?\s/;
+const undash = (v) => (/^\s*[—–-]\s*$/.test(v) ? v : v
+  .replace(/(\d)\s*(?:[–—]|--?(?=\s))\s*(\d)/g, '$1 to $2')
+  .replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)([a-z]*)\s*[–—]\s*(?=[A-Z][a-z])/g, '$1$2 to ')
+  .replace(/(\d)\s*[–—]\s*(?=(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\b)/g, '$1 to ')
+  .replace(/\s*[—–]\s*|\s+--?\s+/g, ', ')
+  .replace(/,\s*([,.:;!?])/g, '$1'));
 const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT', 'PRE', 'OPTION', 'SELECT']);
 function tidyText(root) {
   if (location.hash === '#admin') return;
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-    acceptNode: (n) => (n.nodeValue && CODEY.test(n.nodeValue) && !(n.parentElement && (SKIP_TAGS.has(n.parentElement.tagName) || n.parentElement.closest('a[href^="http"] .url, [data-raw]')))
+    acceptNode: (n) => (n.nodeValue && (CODEY.test(n.nodeValue) || DASHY.test(n.nodeValue)) && !(n.parentElement && (SKIP_TAGS.has(n.parentElement.tagName) || n.parentElement.closest('a[href^="http"] .url, [data-raw]')))
       ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT)
   });
   const nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
@@ -250,11 +260,13 @@ function tidyText(root) {
     const v = n.nodeValue;
     const whole = v.trim();
     const out = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+$|^[a-z]+(?:_[a-z]+)+$/.test(whole) && !/^(SKILL|RULE|BTECH)_/.test(whole)
-      ? v.replace(whole, codeLabel(whole)) : plainText(v);
-    if (out !== v) n.nodeValue = out;
+      ? v.replace(whole, codeLabel(whole)) : CODEY.test(v) ? plainText(v) : v;
+    const clean = DASHY.test(out) ? undash(out) : out;
+    if (clean !== v) n.nodeValue = clean;
   }
 }
 const screenEl = document.getElementById('app-screen');
+mountFactStrip(screenEl, () => state.profile);   // the student's limits under every page header
 if (screenEl) {
   let queued = false;
   new MutationObserver(() => {

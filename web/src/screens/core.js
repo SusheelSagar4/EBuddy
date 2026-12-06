@@ -34,7 +34,7 @@ const projectsDropdown = (list) => {
     <ul class="proj-list">${list.map((p) => `<li>
       <div class="proj-title">${esc(p.title)}</div>
       <div class="pill-row small" style="margin-top:4px;">
-        ${p.start_year ? `<span class="chip">${p.start_year}${p.end_year && p.end_year !== p.start_year ? `–${p.end_year}` : ''}</span>` : ''}
+        ${p.start_year ? `<span class="chip">${p.start_year}${p.end_year && p.end_year !== p.start_year ? ` to ${p.end_year}` : ''}</span>` : ''}
         ${ROLE[p.role] ? `<span class="chip">${esc(ROLE[p.role])}</span>` : ''}
         ${p.funding_agency ? `<span class="chip">${esc(p.funding_agency)}</span>` : ''}
         ${p.grant_lakhs != null ? `<span class="chip">₹${p.grant_lakhs} lakh${p.amount_suspect ? ' (may be misread)' : ''}</span>` : ''}

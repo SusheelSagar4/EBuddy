@@ -20,7 +20,7 @@ const PAGES = [
   ['#diagnostic', 'Check my level', 'Short adaptive questions', 'assess', '1'],
   ['#plan', 'My plan', 'Every semester, built for your goal', 'personalise', '2'],
   ['#plan?focus=adapt', 'If a quiz goes well or badly', 'See both futures before anything changes', 'adapt', '⇄'],
-  ['#electives', 'Choose electives', 'Compare and pick', 'personalise', '+'],
+  ['#electives', 'Choose electives', 'Compare and pick', 'practise', '+'],
   ['#learn', 'Learn & practise', 'What to study now, quick checks', 'learn', '3'],
   ['#progress', 'My progress', 'Courses passed, skills proven', 'mastery', '4'],
   ['#chat', 'Ask the buddy', 'Explain, change, remember', 'learn', '✉'],

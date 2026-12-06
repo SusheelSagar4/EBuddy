@@ -1,6 +1,6 @@
 import { api } from '../api/client.js';
 import { celebrateNewlyProven } from '../buddy.js';
-import { readinessCardHtml } from '../engage.js';
+import { gapPanelHtml } from '../elevate.js';
 import { computeTrackers, trackerList } from '../tracker.js';
 import { plural, esc, badge, skill, needStudent, errorBox, tierBadge, md, pageHeader, section, ring, stackBar, tabs, wireTabs, empty, renderAdaptiveTierBadge, renderAdaptiveOfferCard, renderActiveRevisionBanner, wireAdaptiveActions } from '../ui.js';
 
@@ -80,13 +80,13 @@ export function renderProgress(container, state) {
         })}
         ${flash}
         ${adaptiveBox}
+        ${gapPanelHtml(pf, d.goal_name)}
         <div class="card goal-progress" id="goal-progress">
           <div class="gp-top"><div class="gp-pct"><strong>${trk.goal.pct}%</strong><span>of your goal done</span></div>
             <div><div class="eyebrow">Goal progress · Semesters 1-8</div><h3 style="margin:4px 0 4px;">${esc(d.goal_name)}</h3>
               <div class="small muted">${trk.goal.done} of ${plural(trk.goal.total, 'goal step')} marked done, across every semester. It grows each time you tap <strong>Mark as done</strong> on a goal step in My plan or Learn &amp; practise.</div></div></div>
           <div class="progress gp-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${trk.goal.pct}" aria-label="Goal progress"><span style="width:${trk.goal.pct}%"></span></div>
           ${trk.goal.bySem.length ? `<div class="gp-sems">${trk.goal.bySem.map((x) => `<div class="gp-sem${x.current ? ' now' : ''}" title="Semester ${x.semester}: ${x.done} of ${x.total} done"><div class="gp-sem-bar"><span style="height:${Math.round((100 * x.done) / x.total)}%"></span></div><small>S${x.semester}</small></div>`).join('')}</div>` : ''}
-          ${pf ? `<details class="more-dd" style="margin-top:12px;"><summary>Skill readiness from your tests</summary><div class="more-body">${readinessCardHtml(pf, d.goal_name)}</div></details>` : ''}
         </div>
         <div class="two-ledgers">
           <div class="card"><div class="ledger">

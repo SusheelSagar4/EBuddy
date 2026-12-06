@@ -1,6 +1,7 @@
 import { api } from '../api/client.js';
 import { esc, badge, skill, needStudent, errorBox, md } from '../ui.js';
 import { buddy, celebrate } from '../buddy.js';
+import { ledgerHtml, gapPanelHtml, ladderHtml } from '../elevate.js';
 
 // Skill levels before the level check, kept so the end screen can show what moved.
 const levels = (pg) => Object.fromEntries(((pg && pg.proficiency && pg.proficiency.skills) || []).map((s) => [s.skill_id, s]));
@@ -27,18 +28,38 @@ export function renderDiagnostic(container, state) {
     <div class="screen-card">
       <div class="screen-header"><h2>Check my level</h2>
         <p class="subtitle">5 to 8 short questions, one at a time. Get one right and the next is a bit harder; get one wrong and it is a bit easier. Your past results set the starting point.</p></div>
-      <div class="filters"><button class="btn btn-primary btn-lg" id="dg-start">Start</button></div>
+      <div class="dg-intro" id="dg-intro">
+        <section class="dg-how">
+          <div class="dg-how-text">
+            <div class="el-cap">Adaptive level check · about 5 minutes</div>
+            <h3>It moves with you.</h3>
+            <p>A right answer moves you one step up, a miss one step down. It stops as soon as it is sure, usually after 5 to 8 questions.</p>
+            <div class="dg-chips"><span>5 to 8 questions</span><span>No time limit</span><span>Self-ratings don't count</span></div>
+            <button class="btn btn-primary btn-lg" id="dg-start">Start the check →</button>
+          </div>
+          ${ladderHtml(3)}
+        </section>
+        <div id="dg-known"></div>
+      </div>
+      <div class="filters" id="dg-restart" hidden><button class="btn btn-outline btn-sm" id="dg-again">Start again</button></div>
       <div id="dg-body"></div>
     </div>`;
   const body = document.getElementById('dg-body');
+  // what the check starts from: the ledger of evidence so far and the gap to the goal
+  api.getProgress(state.studentId).then((pg) => {
+    const box = document.getElementById('dg-known');
+    if (box) box.innerHTML = `<div class="dg-known-grid">${ledgerHtml(pg.evidence, pg.evidence_weights)}${gapPanelHtml(pg.proficiency, pg.goal_name)}</div>`;
+  }).catch(() => {});
   let before = {};
-  document.getElementById('dg-start').addEventListener('click', async () => {
-    const btn = document.getElementById('dg-start');
-    btn.textContent = 'Start again';  // a restart is possible, but no longer the main action
-    btn.className = 'btn btn-outline btn-sm';
+  const startCheck = async () => {
+    // once started, the intro steps aside; a restart stays possible but is no longer the main action
+    document.getElementById('dg-intro').hidden = true;
+    document.getElementById('dg-restart').hidden = false;
     before = levels(await api.getProgress(state.studentId).catch(() => null));
     try { await api.startDiagnostic(state.studentId); next(); } catch (err) { body.innerHTML = errorBox(err); }
-  });
+  };
+  document.getElementById('dg-start').addEventListener('click', startCheck);
+  document.getElementById('dg-again').addEventListener('click', startCheck);
 
   async function next(lastFeedback = '') {
     body.innerHTML = `${lastFeedback}<div class="loading-state with-buddy">${buddy('think', 44)}<span>Choosing the next question…</span></div>`;
@@ -70,7 +91,7 @@ export function renderDiagnostic(container, state) {
         if (!sel) return;
         try {
           const r = await api.answerDiagnostic(state.studentId, ex.exercise_id, ex.skill_id, sel.value);
-          const fb = `<div class="alert ${r.is_correct ? 'alert-success' : 'alert-error'} small">${r.is_correct ? 'Correct - the next question is harder.' : 'Incorrect - the next question is easier.'} ${r.feedback && !/^(correct|incorrect)\.?$/i.test(r.feedback.trim()) ? esc(r.feedback) : ''}
+          const fb = `<div class="alert ${r.is_correct ? 'alert-success' : 'alert-error'} small">${r.is_correct ? 'Correct. The next question is harder.' : 'Not quite. The next question is easier.'} ${r.feedback && !/^(correct|incorrect)\.?$/i.test(r.feedback.trim()) ? esc(r.feedback) : ''}
             ${r.replanned ? `<br/><strong>Your plan was updated (version ${r.replanned.version}).</strong><br/>${md(r.replanned.what_changed_and_why || '')}` : ''}</div>`;
           next(fb);
         } catch (err) { body.insertAdjacentHTML('beforeend', errorBox(err)); }

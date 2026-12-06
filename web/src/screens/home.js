@@ -55,7 +55,7 @@ function trackersCardHtml(trk, goalName, pf) {
       <a class="small ht-link" href="#learn" data-ws-view="career">Work on my goal →</a>
     </div>
     <div class="ht-block">
-      <div class="eyebrow">Academic · Semesters 1-8</div>
+      <div class="eyebrow">Academic · Semesters 1 to 8</div>
       <div class="ht-top"><strong class="ht-pct"><span data-count="${d.pct}">${d.pct}</span>%</strong><div class="small">of your degree courses done
         <div class="muted">${d.done} of ${plural(d.total, 'course')}${d.passed ? ` · ${d.passed} already passed` : ''} · this semester ${trk.academic.done} of ${trk.academic.total}</div></div></div>
       <div class="progress gp-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${d.pct}" aria-label="Academic progress"><span style="width:${d.pct}%"></span></div>
