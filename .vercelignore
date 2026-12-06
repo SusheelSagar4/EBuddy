@@ -1,0 +1,10 @@
+# not needed to run the app on Vercel
+product
+tests
+docs
+report
+docker
+.github
+**/__pycache__
+*.pdf
+.env
