@@ -53,8 +53,12 @@ export function renderPathways(container, state, navigate, focus = null) {
             <p class="small muted">${esc(p.who)}</p>
             <ul class="pw-does">${p.does.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>
             ${p.note ? `<p class="small" style="color:var(--color-warning);">ⓘ ${esc(p.note)}</p>` : ''}
-            <div class="pw-goals">${pg.length ? `<label class="small muted" for="pg-${p.id}">Goals in this pathway (${pg.length})</label>
-              <select id="pg-${p.id}">${pg.map((g) => `<option value="${esc(g.goal_id)}" ${state.profile && state.profile.goal_id === g.goal_id ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}</select>`
+            <div class="pw-goals">${pg.length ? (() => {
+              // every goal shown in full (a dropdown cut the longer names off); the current goal, or the first, starts chosen
+              const pick = pg.some((g) => state.profile && state.profile.goal_id === g.goal_id) ? state.profile.goal_id : pg[0].goal_id;
+              return `<fieldset class="pw-goal-list" id="pg-${p.id}"><legend class="small muted">Goals in this pathway (${pg.length})</legend>
+                ${pg.map((g) => `<label class="pw-goal${g.goal_id === pick ? ' on' : ''}"><input type="radio" name="pg-${p.id}" value="${esc(g.goal_id)}"${g.goal_id === pick ? ' checked' : ''}>
+                  <span>${esc(g.name)}</span>${state.profile && state.profile.goal_id === g.goal_id ? '<em>current</em>' : ''}</label>`).join('')}</fieldset>`; })()
               : '<span class="small muted">No goal of this pathway is offered for this branch.</span>'}</div>
             <div class="pw-actions">
               ${state.studentId && pg.length ? `<button class="btn btn-outline btn-sm" data-switch="${p.id}" ${isCurrent && pg.some((g) => g.goal_id === state.profile.goal_id) ? 'title="Already your goal"' : ''}>Make this my goal</button>` : ''}
@@ -66,9 +70,12 @@ export function renderPathways(container, state, navigate, focus = null) {
         ${state.studentId ? '' : '<div class="alert alert-info" style="margin-top:16px;">Choose a student profile to switch pathway or see personalised content.</div>'}`;
 
       if (focus) { const el = document.getElementById(`pw-card-${focus}`); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+      // the chosen goal row is filled solid, so the choice reads at a glance
+      container.querySelectorAll('.pw-goal-list').forEach((fs) => fs.addEventListener('change', () =>
+        fs.querySelectorAll('.pw-goal').forEach((l) => l.classList.toggle('on', l.querySelector('input').checked))));
       container.querySelectorAll('[data-switch]').forEach((b) => b.addEventListener('click', async () => {
         const id = b.dataset.switch;
-        const goalId = document.getElementById(`pg-${id}`).value;
+        const goalId = (container.querySelector(`input[name="pg-${id}"]:checked`) || {}).value;
         const msg = container.querySelector(`[data-msg="${id}"]`);
         b.disabled = true;
         msg.innerHTML = '<span class="muted">Switching goal and re-planning…</span>';

@@ -53,7 +53,7 @@ export function renderOnboarding(container, state, navigate) {
         </details>`;
 
       const goalOpts = (prog) => goals.goals.filter((g) => !(prog === 'BTECH_EE' && g.goal_id.startsWith('GOAL_MM_')) && !(prog !== 'BTECH_EE' && g.goal_id.startsWith('GOAL_EE_')) && !g.legacy)
-        .map((g) => `<option value="${g.goal_id}">${esc(g.family)} - ${esc(g.name)}${g.track_id ? ' (career track)' : ''}</option>`).join('');
+        .map((g) => `<option value="${g.goal_id}">${esc(g.family)} · ${esc(g.name)}${g.track_id ? ' (career track)' : ''}</option>`).join('');
       const nProg = document.getElementById('n-prog');
       const fillGoals = () => { document.getElementById('n-goal').innerHTML = goalOpts(nProg.value); };
       nProg.addEventListener('change', fillGoals); fillGoals();

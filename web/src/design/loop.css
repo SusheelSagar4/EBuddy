@@ -195,7 +195,8 @@ h1, h2, h3, h4 { font-family: var(--font-sans); font-weight: 800; letter-spacing
 /* each menu entry carries its loop colour; the open screen is filled with it */
 .nav-item a { --nav-c: var(--ink-block); --nav-on: var(--on-ink); --nav-soft: var(--bg-subtle); }
 .nav-item a[href="#diagnostic"], .nav-item a[href="#update-profile"] { --nav-c: var(--s-assess); --nav-on: var(--ink); --nav-soft: var(--t-assess); }
-.nav-item a[href="#plan"], .nav-item a[href="#electives"] { --nav-c: var(--s-personalise); --nav-on: var(--cream); --nav-soft: var(--t-personalise); }
+.nav-item a[href="#plan"] { --nav-c: var(--s-personalise); --nav-on: var(--cream); --nav-soft: var(--t-personalise); }
+.nav-item a[href="#electives"] { --nav-c: var(--s-practise); --nav-on: var(--ink); --nav-soft: var(--t-practise); }
 .nav-item a[href="#learn"], .nav-item a[href="#chat"] { --nav-c: var(--s-learn); --nav-on: var(--ink); --nav-soft: var(--t-learn); }
 .nav-item a[href="#progress"] { --nav-c: var(--s-mastery); --nav-on: var(--ink); --nav-soft: var(--t-mastery); }
 .nav-item a[href="#pathways"] { --nav-c: var(--s-adapt); --nav-on: var(--ink); --nav-soft: var(--t-adapt); }
@@ -916,12 +917,19 @@ dialog::backdrop { background: rgb(20 14 16 / .36); backdrop-filter: blur(12px);
 .top-nav { box-shadow: 0 12px 24px -20px rgb(20 14 16 / .35); }
 
 /* =================================================================== CALM MODE (html[data-calm="on"])
- * For a tired or overwhelmed student: every change happens instantly and nothing loops. Colours and layout stay the same.
+ * For a tired or overwhelmed student: nothing moves or loops, and nothing changes suddenly. Movement (transforms)
+ * is switched off; colour and opacity still change, but as a short soft fade instead of a jump. The welcome page
+ * keeps one background and the student's own companion colour on every section (no per-path tint).
  * =================================================================== */
 html[data-calm="on"] *, html[data-calm="on"] *::before, html[data-calm="on"] *::after {
   animation-duration: 1ms !important; animation-iteration-count: 1 !important; animation-delay: 0ms !important;
-  transition-duration: 1ms !important; transition-delay: 0ms !important; scroll-behavior: auto !important;
+  transition-property: opacity, color, background-color, border-color, box-shadow !important;
+  transition-duration: 200ms !important; transition-timing-function: ease-out !important; transition-delay: 0ms !important;
+  scroll-behavior: auto !important;
 }
+html[data-calm="on"] .landing .ld-stage,
+html[data-calm="on"] .landing[data-sec] .ld-stage { background-color: var(--bg-page) !important; }
+html[data-calm="on"] .landing.pulse { animation: none !important; }
 /* the banner keeps drifting in calm mode, at half speed: slow, steady motion, no jumps */
 html[data-calm="on"] .ld-ticker > div { animation: ld-ticker 64s linear infinite !important; animation-duration: 64s !important; animation-iteration-count: infinite !important; }
 #ld-calm[aria-pressed="true"] { background: var(--s-mastery); color: var(--ink); border-color: var(--ink); }
@@ -1475,13 +1483,16 @@ html[data-calm="on"] .ld-caret { display: none; }
 
 /* ===================================================================
  * LOGO: BUBBLE E
- * The mark is an image (web/assets/logo-mark.svg), so no fill, border or letter styling applies to it; the
- * wordmark's E takes the mark's red. Hover lifts it slightly, never turns it.
+ * The mark is inline SVG in the page (no text in it; the name beside it is live text). Its outline and shadow use
+ * currentColor, set to the page's text colour, so they stay visible in light and dark; the E and the dot sit on
+ * the fixed yellow bubble and keep fixed colours. The wordmark's E takes the mark's blue, lightened in dark mode.
+ * Hover lifts the mark slightly, never turns it.
  * =================================================================== */
-.brand-mark.brand-logo { display: block; flex: none; width: 40px; height: 40px; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; object-fit: contain; }
+.brand-mark.brand-logo { display: block; flex: none; width: 40px; height: 40px; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; overflow: visible; color: var(--text-main); }
 .ld-brand .brand-mark.brand-logo { width: 34px; height: 34px; }
-.wm-e { color: #E8140A; }
-:root[data-theme="dark"] .wm-e { color: #FF4A3D; }
+.wm-e { color: #2B3FB8; }
+:root[data-theme="dark"] .wm-e { color: #8C9BFF; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .wm-e { color: #8C9BFF; } }
 
 /* the colour panel frames the companion in the opening hero only; further down it stands on the page itself,
    and the page takes the colour instead (the step's colour in How it works, the path's in the deck, mint at the end) */

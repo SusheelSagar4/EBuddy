@@ -106,59 +106,6 @@ export const needStudent = (container) => {
 export const link = (url, label) => url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)} ↗</a>` : `<span class="text-muted">${esc(label)} (no link in knowledge base)</span>`;
 export const errorBox = (err) => `<div class="alert alert-error"><p>${esc(err.message || err)}</p></div>`;
 export const md = (text) => esc(text).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br/>');
-
-function inlineMarkdown(rawLine) {
-  let s = esc(rawLine);
-  s = s.replace(/`([^`\n]+?)`/g, '<code>$1</code>');
-  s = s.replace(/\*\*([^\n]+?)\*\*/g, '<strong>$1</strong>');
-  s = s.replace(/(^|[\s(>])\*([^*\n]+?)\*(?=[\s.,;:!?)]|$)/g, '$1<em>$2</em>');
-  return s;
-}
-
-/**
- * XSS-safe Markdown renderer for chat bubbles: escapes HTML first, then renders
- * headings, bullet/numbered lists, paragraphs, line breaks, **bold**, *italic*, and `code`.
- */
-export function renderMarkdown(text) {
-  const lines = String(text ?? '').replace(/\r\n?/g, '\n').split('\n');
-  const out = [];
-  let i = 0;
-  while (i < lines.length) {
-    const line = lines[i];
-    if (!line.trim()) { i += 1; continue; }
-    if (/^\s*[-*•]\s+/.test(line)) {
-      const items = [];
-      while (i < lines.length && /^\s*[-*•]\s+/.test(lines[i])) {
-        items.push(`<li>${inlineMarkdown(lines[i].replace(/^\s*[-*•]\s+/, ''))}</li>`);
-        i += 1;
-      }
-      out.push(`<ul>${items.join('')}</ul>`);
-      continue;
-    }
-    if (/^\s*\d+\.\s+/.test(line)) {
-      const items = [];
-      while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
-        items.push(`<li>${inlineMarkdown(lines[i].replace(/^\s*\d+\.\s+/, ''))}</li>`);
-        i += 1;
-      }
-      out.push(`<ol>${items.join('')}</ol>`);
-      continue;
-    }
-    const para = [];
-    while (
-      i < lines.length &&
-      lines[i].trim() &&
-      !/^\s*[-*•]\s+/.test(lines[i]) &&
-      !/^\s*\d+\.\s+/.test(lines[i])
-    ) {
-      const cur = lines[i].replace(/^#{1,3}\s+/, '');
-      para.push(inlineMarkdown(cur));
-      i += 1;
-    }
-    out.push(`<p>${para.join('<br/>')}</p>`);
-  }
-  return out.join('') || '<p></p>';
-}
 // Notes from the official sources (course_note.csv). The duplicate-code warning is shown on the visible line;
 // codeWarning() returns just that warning, courseNotes() renders every note for a course's details.
 export const codeWarning = (notes) => (notes || []).filter((n) => n.type === 'code_conflict')
@@ -294,6 +241,7 @@ export const more = (text, label = 'More') => (text ? `<details class="more-dd">
 export function itemTitle(it) {
   if (!it) return '';
   if (it.title) return plainText(it.title);
+  if (it.resource_id && RESOURCE_NAMES[it.resource_id]) return RESOURCE_NAMES[it.resource_id];
   const skills = ((it.reason || {}).target_skills || []).filter((x) => x && x !== 'REMEDIATION');
   const what = skills.map(skillName).join(', ');
   switch (it.item_type) {
@@ -394,7 +342,7 @@ export function renderActiveRevisionBanner(rev) {
   const weak = Array.isArray(rev.weak_subtopics) ? rev.weak_subtopics : [];
   const revTrack = rev.track_id || rev.domain || '';
   return `<div class="alert alert-warning adaptive-revision-banner" data-revision-box="${esc(rev.step_number)}" data-rev-domain="${esc(revTrack)}" style="margin-top:10px;">
-    <div class="pill-row">${badge('Revision', 'warning')}<strong>Step ${esc(rev.step_number)} is under revision — later steps are On hold</strong></div>
+    <div class="pill-row">${badge('Revision', 'warning')}<strong>Step ${esc(rev.step_number)} is under revision, so later steps are on hold</strong></div>
     ${weak.length ? `<div class="pill-row small" style="margin-top:6px;"><span class="muted">Focus on:</span>${weak.map((w) => `<span class="chip">${esc(w)}</span>`).join('')}</div>` : ''}
     <div class="filters" style="margin-top:8px;">
       <button type="button" class="btn btn-primary btn-sm" data-rev-complete="done_revising" data-rev-step="${esc(rev.step_number)}" data-rev-track="${esc(revTrack)}">Done revising, continue</button>

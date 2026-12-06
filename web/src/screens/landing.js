@@ -100,7 +100,7 @@ export function renderLanding(container, state, navigate) {
 
     <header class="ld-top">
       <a class="ld-brand" href="#welcome" aria-label="Ebuddy home">
-        <img class="brand-mark brand-logo" src="./assets/logo-mark.svg" alt="" aria-hidden="true">
+        <svg class="brand-mark brand-logo" viewBox="3 3 94 97" aria-hidden="true" focusable="false"><path d="M32 10H72A22 22 0 0 1 94 32V60A22 22 0 0 1 72 82H40L18 98 22 78A22 22 0 0 1 10 60V32A22 22 0 0 1 32 10Z" fill="currentColor"/><path d="M28 6H68A22 22 0 0 1 90 28V56A22 22 0 0 1 68 78H36L14 94 18 74A22 22 0 0 1 6 56V28A22 22 0 0 1 28 6Z" fill="#F5B100" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><g fill="#171012"><rect x="22" y="20" width="9" height="40" rx="2.5"/><rect x="22" y="20" width="32" height="9" rx="2.5"/><rect x="22" y="35.5" width="26" height="9" rx="2.5"/><rect x="22" y="51" width="32" height="9" rx="2.5"/></g><circle cx="68" cy="40" r="6.5" fill="#2B3FB8"/></svg>
         <span><span class="wm-e">E</span>buddy</span>
         <span class="ld-buddy-tag" id="ld-top-buddy-name">${esc(prefs.name)}</span>
       </a>
@@ -194,7 +194,7 @@ export function renderLanding(container, state, navigate) {
       <div class="ld-hero-copy">
         <p class="ld-eyebrow ld-ruled">Personalised learning buddy</p>
         <h1 class="ld-display">Your plan.<br><span class="accent"><span id="ld-type" aria-hidden="true">Your pace.</span><span class="ld-caret" aria-hidden="true"></span><span class="sr-only">Your pace.</span></span></h1>
-        <p class="ld-lede">Meet <strong id="ld-hero-buddy-inline">${esc(prefs.name)}</strong> — one buddy that checks your level, plans every semester to your goal, and adapts when life does.</p>
+        <p class="ld-lede">Meet <strong id="ld-hero-buddy-inline">${esc(prefs.name)}</strong>, one buddy that checks your level, plans every semester to your goal, and adapts when life does.</p>
         <div class="ld-cta">${ctaRow}</div>
         <p class="ld-loop-cap">The loop <span id="ld-loop-name">${esc(prefs.name)}</span> runs with you, every week</p>
         <ol class="ld-loop" aria-label="The loop ${esc(prefs.name)} runs with you">
@@ -347,7 +347,7 @@ export function renderLanding(container, state, navigate) {
     if (count) count.textContent = String(k + 1).padStart(2, '0');
     const fill = root.querySelector('#ld-deck-fill');
     if (fill) fill.style.transform = `scaleX(${(k + 1) / PATHS.length})`;
-    deckSec.dataset.look = PATHS[k].look;
+    deckSec.dataset.look = isCalm() ? prefs.look : PATHS[k].look;
   }
 
   function applyLook(look, instant = false) {
@@ -466,7 +466,7 @@ export function renderLanding(container, state, navigate) {
     });
   });
 
-  const narrow = () => window.innerWidth < 860;
+  const narrow = () => window.innerWidth <= 920;
   function activeIndex() {
     const mid = window.scrollY + window.innerHeight * 0.5;
     let idx = 0;
@@ -509,11 +509,14 @@ export function renderLanding(container, state, navigate) {
   function setSection(idx) {
     current = idx;
     const v = views[idx];
-    applyLook(v.look() || prefs.look);
+    // calm mode: the companion and the page keep the student's own colour on every section, so nothing shifts
+    applyLook(isCalm() ? prefs.look : (v.look() || prefs.look));
     if (v.card != null) setDeck(v.card);
     if (mascot) {
       mascot.setPose(reduced ? 'idle' : v.pose);
       layout();
+    } else if (typeof refreshMetrics === 'function') {
+      refreshMetrics();
     }
     railBtns.forEach((b) => {
       const on = Number(b.dataset.jump) === idx;
@@ -543,8 +546,13 @@ export function renderLanding(container, state, navigate) {
 
   function layout() {
     if (!mascot || current < 0) return;
-    if (narrow()) mascot.setOffset(0, 1.6);
-    else mascot.setOffset(customOpen ? 1.9 : views[current].x, 0);
+    if (narrow()) mascot.setOffset(0, 1.5);
+    else {
+      const mid = window.innerWidth < 1180;
+      const x = customOpen ? (mid ? 1.45 : 1.9) : (mid ? Math.min(views[current].x, 1.55) : views[current].x);
+      mascot.setOffset(x, 0);
+    }
+    refreshMetrics();
   }
 
   // Rail & CTA navigation
@@ -657,6 +665,10 @@ export function renderLanding(container, state, navigate) {
     calmBtn.setAttribute('aria-pressed', String(on));
     calmBtn.textContent = on ? 'Calm: on' : 'Calm: off';
     if (mascot) { mascot.setReducedMotion(reduced); mascot.setPose(reduced ? 'idle' : (views[current] || views[0]).pose); }
+    // switching calm on mid-page settles the colour at once: back to the student's own, and it stays there
+    const v = views[current] || views[0];
+    applyLook(on ? prefs.look : ((v && v.look()) || prefs.look));
+    if (deckSec) deckSec.dataset.look = on ? prefs.look : deckSec.dataset.look;
   }
   calmBtn.addEventListener('click', () => {
     const on = !isCalm();
@@ -678,26 +690,47 @@ export function renderLanding(container, state, navigate) {
     store.set('ebuddy_theme', next);
   });
 
-  // keep the companion's toolbar just under its resting body (not its float), every frame it moves
+  // keep the companion's toolbar just under its resting body (not its float), settling smoothly on scroll/resize
   const buddyBar = root.querySelector('#ld-buddy-bar');
   const ticker = root.querySelector('.ld-ticker');
-  let dockRaf = 0, dockFloor = Infinity;
+  const heroCopy = root.querySelector('.ld-hero-copy');
+  let dockRaf = 0, dockFloor = Infinity, dockLeft = 0, lastBarKey = '';
   // the lowest the toolbar may sit: above the ticker while it is on screen, else above the window edge
   function measureDock() {
     const top = ticker.getBoundingClientRect().top;
     dockFloor = (top > 0 && top < window.innerHeight ? top : window.innerHeight) - buddyBar.offsetHeight - 16;
   }
-  window.addEventListener('scroll', measureDock, { passive: true });
-  window.addEventListener('resize', measureDock);
+  function kickDock(frames = 75) {
+    dockLeft = Math.max(dockLeft, frames);
+    if (!dockRaf && !disposed && mascot) dockRaf = requestAnimationFrame(dock);
+  }
+  function refreshMetrics() {
+    measureDock();
+    measureCopy();
+    kickDock(75);
+  }
+  const onWinMetric = () => refreshMetrics();
+  window.addEventListener('scroll', onWinMetric, { passive: true });
+  window.addEventListener('resize', onWinMetric);
   function dock() {
     dockRaf = 0;
     if (disposed || !mascot) return;
     const p = mascot.restScreen(narrow() ? -1.15 : -2.05);
-    const barY = Math.min(p.y, dockFloor);
-    buddyBar.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(barY)}px) translateX(-50%)`;
-    buddyBar.classList.add('docked');
+    const barX = Math.round(p.x);
+    let barY = Math.round(Math.min(p.y, dockFloor));
+    // on a phone the words fill the lower half: the toolbar stays above them, over the companion if it must
+    if (narrow() && heroCopy && root.classList.contains('at-hero')) {
+      const t = heroCopy.getBoundingClientRect().top;
+      if (t > 0) barY = Math.round(Math.max(72, Math.min(barY, t - buddyBar.offsetHeight - 12)));
+    }
+    const barKey = `${barX},${barY}`;
+    if (barKey !== lastBarKey) {
+      lastBarKey = barKey;
+      buddyBar.style.transform = `translate(${barX}px, ${barY}px) translateX(-50%)`;
+      buddyBar.classList.add('docked');
+    }
     try { frameHero(barY); } catch (e) { /* a frame that cannot be placed is skipped; the next one tries again */ }
-    dockRaf = requestAnimationFrame(dock);
+    if (--dockLeft > 0) dockRaf = requestAnimationFrame(dock);
   }
 
   // the hero's colour panel frames the companion (it follows the figure's resting place, not its float),
@@ -724,7 +757,6 @@ export function renderLanding(container, state, navigate) {
     }
   }
   function frameHero(barY) {
-    measureCopy();
     const c = mascot.restScreen(0);
     const r = c.y - mascot.restScreen(1.8).y;            // the aura's radius, in pixels
     const vw = window.innerWidth;
@@ -782,7 +814,6 @@ export function renderLanding(container, state, navigate) {
   const SAY = {
     assess: 'Hi! A few quick questions, and I will know where you stand.',
     personalise: 'Then I plan every semester to your goal, and check every rule.',
-    adapt: 'Rough week? I change the plan, and tell you exactly why.',
     mastery: 'Pass a timed test, and that skill counts as proven.'
   };
   const typer = (el) => {
@@ -812,6 +843,9 @@ export function renderLanding(container, state, navigate) {
     const k = PROOF_ORDER[loopStep % PROOF_ORDER.length];
     loopItems.forEach((li) => li.classList.toggle('on', li.dataset.loop === k));
     clearTimeout(sayWait);
+    // a step without a line (Adapt) keeps the companion quiet rather than repeating the last one
+    say.classList.toggle('is-quiet', !SAY[k]);
+    if (!SAY[k]) { say.classList.remove('thinking'); sayText.set(''); return; }
     if (still()) { say.classList.remove('thinking'); sayText.set(SAY[k]); return; }
     sayText.set('');
     say.classList.add('thinking');
@@ -881,7 +915,7 @@ export function renderLanding(container, state, navigate) {
   function showBubble(customText = null) {
     const LINES = [
       `Hi, I'm ${prefs.name}!`,
-      'Scroll down — watch my aura morph!',
+      'Scroll down and watch my aura morph!',
       'Every plan is checked against the rules',
       'Pick a mood: it changes my face!',
       'Tap "Personalise" to style me'
@@ -919,8 +953,8 @@ export function renderLanding(container, state, navigate) {
     clearInterval(loopTimer);
     clearTimeout(headTimer); clearTimeout(sayWait); clearTimeout(stepsTimer); head.stop(); sayText.stop();
     ['wheel', 'touchstart', 'keydown'].forEach((ev) => window.removeEventListener(ev, markMoved));
-    window.removeEventListener('scroll', measureDock);
-    window.removeEventListener('resize', measureDock);
+    window.removeEventListener('scroll', onWinMetric);
+    window.removeEventListener('resize', onWinMetric);
     if (mascot) mascot.dispose();
     if (active && active.dispose === dispose) active = null;
   }
@@ -954,7 +988,7 @@ export function renderLanding(container, state, navigate) {
     mascot.setAccessory(prefs.accessory);
     current = -1;
     onScroll();
-    measureDock();
+    refreshMetrics();
     dock();
     if (!reduced) setTimeout(() => { if (!disposed && window.scrollY < 40) showBubble(); }, 750);
   }).catch(() => { stage.classList.add('no-3d'); });

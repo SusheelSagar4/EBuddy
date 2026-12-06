@@ -77,7 +77,7 @@ function mocks(d) {
         ${d.mocks.length ? `<table class="table" style="margin-top:8px;"><thead><tr><th>Mock</th><th>Score</th><th>Mistakes</th></tr></thead><tbody>${d.mocks.map((m) => `<tr><td>${esc(m.name)}</td><td>${m.score}</td><td class="small">${m.concept_mistakes} concept · ${m.other_mistakes} other</td></tr>`).join('')}</tbody></table>` : ''}</div>
       <div class="card"><div class="ledger">${ring(100 * met / r.checklist.length, 'ready', 104)}
           <div><div class="eyebrow">Predicted score band</div>
-            ${b ? `<h3>${Math.round(b.min_score)} – ${Math.round(b.max_score)}</h3><p class="small muted">${esc(b.uncertainty_note)}</p>` : `<h3>Not enough mocks yet</h3><p class="small muted">${esc(d.score_band_note)}</p>`}</div></div>
+            ${b ? `<h3>${Math.round(b.min_score)} to ${Math.round(b.max_score)}</h3><p class="small muted">${esc(b.uncertainty_note)}</p>` : `<h3>Not enough mocks yet</h3><p class="small muted">${esc(d.score_band_note)}</p>`}</div></div>
         <div class="criteria" style="margin-top:12px;">${r.checklist.map((c) => `<div class="criterion"><span>${esc(c.criterion)}<div class="small muted">${esc(c.detail)}</div></span>${badge(c.status.replace('_', ' ').toLowerCase(), CHECK_KIND[c.status] || 'neutral')}</div>`).join('')}</div>
         <p class="small" style="margin-top:12px;">${esc(r.summary_recommendation)}</p></div>
     </div>`;

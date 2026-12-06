@@ -411,7 +411,7 @@ export function renderVideoTest(container, state, navigate) {
                       : '<button type="button" id="vt-finish-last" class="btn btn-primary btn-sm">Review &amp; Submit →</button>'}
                   </div>
                 </div>
-                <div class="small muted vt-kbd-hint">Keyboard shortcuts: ← / → navigate · 1–4 select option</div>
+                <div class="small muted vt-kbd-hint">Keyboard shortcuts: ← and → move · 1 to 4 pick an option</div>
               </div>
             </div>
 
@@ -664,7 +664,6 @@ export function renderVideoTest(container, state, navigate) {
             ${ring(review.score_percentage, review.passed ? 'Passed' : 'Keep practising', 112)}
             <div>
               <div class="pill-row" style="margin-bottom:8px;">
-                ${badge(review.passed ? `Passed (>= ${Math.round(review.pass_percentage)}%)` : `Below ${Math.round(review.pass_percentage)}% target`, review.passed ? 'success' : 'warning')}
                 ${badge('Synced to Progress & Plan', 'info')}
                 ${renderAdaptiveTierBadge(adaptiveState)}
               </div>
@@ -686,7 +685,7 @@ export function renderVideoTest(container, state, navigate) {
               <div class="card vt-concept-card vt-c-${esc(c.status)}">
                 <div class="vt-c-top">
                   <strong>${esc(c.name)}</strong>
-                  ${c.status === 'strong' ? badge('Strong', 'success') : (c.status === 'weak' ? badge('Weak — Revise', 'warning') : badge('Unattempted', 'neutral'))}
+                  ${c.status === 'strong' ? badge('Strong', 'success') : (c.status === 'weak' ? badge('Weak: revise', 'warning') : badge('Unattempted', 'neutral'))}
                 </div>
                 <div class="small muted" style="margin-top:4px;">
                   ${c.correct}/${c.total} correct (${Math.round(c.accuracy_percentage)}%)

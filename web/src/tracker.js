@@ -35,7 +35,7 @@ function stampOld(sid, sem, done) {
 const unit = (title, keys, kind) => ({ title, keys: keys.filter(Boolean), kind });
 
 function goalItemUnit(it) {
-  return unit(plainText(it.title || 'Goal step'), [`plan:${it.item_id}`,
+  return unit(itemTitle(it) || 'Goal step', [`plan:${it.item_id}`,
     it.item_type === 'milestone' && it.track_phase_id ? `track:${it.track_phase_id}` : null,
     it.url ? `res:${it.url}` : null], it.item_type);
 }
@@ -115,8 +115,10 @@ export const semBars = (bySem) => bySem.length ? `<div class="gp-sems">${bySem.m
 /** A short to-do list for a tracker: what is left first, then what is done. */
 export const trackerList = (t, max = 6) => {
   const left = t.units.filter((u) => !u.done); const done = t.units.filter((u) => u.done);
-  const rows = [...left, ...done].slice(0, max);
-  if (!rows.length) return '';
-  return `<ul class="trk-list">${rows.map((u) => `<li class="${u.done ? 'is-done' : ''}"><span class="trk-tick" aria-hidden="true">${u.done ? '✓' : ''}</span><span>${esc(u.title)}</span><span class="sr-only">${u.done ? ' (done)' : ' (to do)'}</span></li>`).join('')}</ul>
-    ${t.units.length > max ? `<div class="small muted" style="margin-top:4px;">and ${t.units.length - max} more</div>` : ''}`;
+  const all = [...left, ...done];
+  if (!all.length) return '';
+  const li = (u) => `<li class="${u.done ? 'is-done' : ''}"><span class="trk-tick" aria-hidden="true">${u.done ? '✓' : ''}</span><span>${esc(u.title)}</span><span class="sr-only">${u.done ? ' (done)' : ' (to do)'}</span></li>`;
+  const rest = all.slice(max);
+  return `<ul class="trk-list">${all.slice(0, max).map(li).join('')}</ul>
+    ${rest.length ? `<details class="more-dd trk-more"><summary>Show ${rest.length} more</summary><div class="more-body"><ul class="trk-list">${rest.map(li).join('')}</ul></div></details>` : ''}`;
 };

@@ -33,7 +33,7 @@ def test_task_budgets_raised_for_gpt5():
     for key in ("explainer", "answerer", "grader", "clarifier", "question_gen", "general"):
         assert TASK_BUDGETS[key]["max_output_tokens"] >= 800, f"{key} budget too small"
     assert TASK_BUDGETS["intent_router"]["context_tokens"] == 400
-    assert TASK_BUDGETS["answerer"]["context_tokens"] == 1500
+    assert TASK_BUDGETS["answerer"]["context_tokens"] >= 3000
 
 
 def test_gpt5_parameters_sent_in_generate_and_completion(monkeypatch):
@@ -76,6 +76,16 @@ def test_gpt5_parameters_sent_in_generate_and_completion(monkeypatch):
     assert captured[0]["reasoning_effort"] == "low"
 
     monkeypatch.setenv("LLM_REASONING_EFFORT", "")
+    captured.clear()
+    with patch.object(client, "is_live", return_value=True), patch("litellm.completion", side_effect=fake_completion):
+        client.generate("Answer Task.", purpose="answerer")
+        client.completion([{"role": "user", "content": "Hi"}])
+    assert "reasoning_effort" not in captured[0]
+    assert "reasoning_effort" not in captured[1]
+
+    # Non-reasoning models must not receive reasoning_effort in either generate() or completion()
+    monkeypatch.setenv("LLM_MODEL", "openai/some-model")
+    monkeypatch.setenv("LLM_REASONING_EFFORT", "low")
     captured.clear()
     with patch.object(client, "is_live", return_value=True), patch("litellm.completion", side_effect=fake_completion):
         client.generate("Answer Task.", purpose="answerer")
@@ -257,3 +267,8 @@ def test_no_hardcoded_provider_model_defaults_in_app_or_scripts():
     with open(os.path.join("scripts", "build_embeddings.py"), encoding="utf-8") as fh:
         emb_src = fh.read()
     assert "load_dotenv()" in emb_src
+
+    # Verify .env.example has a single, non-conflicting LLM_REASONING_EFFORT=none default
+    with open(".env.example", encoding="utf-8") as fh:
+        effort_lines = [ln.strip() for ln in fh if ln.strip().startswith("LLM_REASONING_EFFORT=")]
+    assert effort_lines == ["LLM_REASONING_EFFORT=none"]

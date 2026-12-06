@@ -33,7 +33,7 @@ logger = logging.getLogger("ebuddy.llm")
 TASK_BUDGETS: Dict[str, Dict[str, int]] = {
     "intent_router": {"context_tokens": 400, "max_output_tokens": 1500},
     "explainer":     {"context_tokens": 4000, "max_output_tokens": 1500},
-    "answerer":      {"context_tokens": 1500, "max_output_tokens": 2000},
+    "answerer":      {"context_tokens": 3000, "max_output_tokens": 2000},
     "grader":        {"context_tokens": 900, "max_output_tokens": 1500},
     "clarifier":     {"context_tokens": 500, "max_output_tokens": 1200},
     "question_gen":  {"context_tokens": 500, "max_output_tokens": 1800},
@@ -467,6 +467,10 @@ class LLMClient:
                 unusable_reason = self._check_unusable_output(raw_text, finish_reason, expect_json=bool(schema))
                 if unusable_reason:
                     self.last_error = unusable_reason
+                    logger.warning(
+                        "LLM returned unusable output (purpose=%s, reason=%s, finish_reason=%s, max_tokens=%s)",
+                        purpose, unusable_reason, finish_reason, budget["max_output_tokens"],
+                    )
                     return self._fallback(prompt, schema, purpose, unusable_reason, start_t, student_id, f"{model}-fallback")
 
                 with self._lock:
@@ -479,11 +483,6 @@ class LLMClient:
                     "attempts": attempt + 1,
                 }
                 self._log_call(model, purpose, p_tok, c_tok, duration_ms, student_id)
-                if not raw_text.strip():
-                    logger.warning("LLM returned no text (purpose=%s, finish_reason=%s, max_tokens=%s)",
-                                   purpose, finish_reason, budget["max_output_tokens"])
-                    return self._fallback(prompt, schema, purpose, f"empty_content finish_reason={finish_reason}",
-                                          start_t, student_id, f"{model}-fallback")
                 if finish_reason == "length":
                     logger.warning("LLM answer was cut off at max_tokens=%s (purpose=%s)", budget["max_output_tokens"], purpose)
                 if schema:
@@ -571,7 +570,7 @@ class LLMClient:
                     "temperature": temperature,
                     "timeout": max(1, int(remaining_time)),
                 }
-                if effort:
+                if effort and _REASONING_MODEL.search(model.lower()):
                     kwargs["reasoning_effort"] = effort
                 if api_base:
                     kwargs["api_base"] = api_base

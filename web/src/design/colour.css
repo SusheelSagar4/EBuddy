@@ -1,0 +1,79 @@
+/* ===================================================================
+ * COLOUR ON HOME
+ * The cards under the hero take the loop's stage colours, so Home reads at a glance:
+ * this week = Learn (pink), career goal = Adapt (lilac), degree = Personalise (cobalt), done = Mastery (green).
+ * Tints are mixed into the surface colour, so dark mode keeps working.
+ * =================================================================== */
+
+.content-container .week-card,
+.content-container .home-trackers {
+  border: 2px solid var(--text-main);
+  border-radius: 24px;
+}
+
+/* ------------------------------------------------------------------ this week (pink) */
+.content-container .week-card {
+  background: color-mix(in oklab, var(--s-learn) 16%, var(--bg-surface));
+  box-shadow: 6px 6px 0 var(--s-learn);
+}
+.week-card .eyebrow::before { background: var(--s-learn); }
+.week-card .week-count { color: var(--text-main); }
+.week-ring .ring circle:last-child { stroke: var(--s-mastery); }
+.week-card .week-list li { border-bottom-color: color-mix(in oklab, var(--s-learn) 45%, transparent); }
+.week-card .week-go { color: var(--text-main); text-decoration: none; }
+.week-card .week-go:hover { text-decoration: underline; text-decoration-color: var(--s-learn); text-decoration-thickness: 2px; }
+
+.wk-tag { border: 1.5px solid var(--text-main); font-weight: 700; }
+.wk-tag[data-kind="Catch-up"] { background: var(--s-practise); color: #140E10; }
+.wk-tag[data-kind="Goal step"] { background: var(--s-adapt); color: #140E10; }
+.wk-tag[data-kind="Course"] { background: var(--s-personalise); color: #FFFCF6; border-color: var(--s-personalise); }
+
+.week-card .done-btn { background: var(--bg-surface); }
+.week-card .done-btn:hover { border-color: var(--s-mastery); background: color-mix(in oklab, var(--s-mastery) 18%, var(--bg-surface)); }
+
+/* ------------------------------------------------------------------ trackers: career (lilac) and degree (cobalt) */
+.content-container .home-trackers {
+  background: var(--bg-surface);
+  box-shadow: 6px 6px 0 var(--s-adapt);
+}
+.home-trackers .ht-block { padding: 16px; border-radius: 16px; }
+.home-trackers .ht-block + .ht-block { margin-top: 4px; border-top: 0; padding-top: 16px; }
+.home-trackers .ht-block:first-child { background: color-mix(in oklab, var(--s-adapt) 30%, var(--bg-surface)); }
+.home-trackers .ht-block:nth-child(2) { background: color-mix(in oklab, var(--s-personalise) 12%, var(--bg-surface)); }
+.home-trackers .ht-block:first-child .eyebrow::before { background: color-mix(in oklab, var(--s-adapt) 55%, #2a1a6e); }
+.home-trackers .ht-block:nth-child(2) .eyebrow::before { background: var(--s-personalise); }
+
+.home-trackers .ht-block:first-child .ht-pct { color: color-mix(in oklab, var(--s-adapt) 45%, #2a1a6e); }
+.home-trackers .ht-block:nth-child(2) .ht-pct { color: var(--s-personalise); }
+:root[data-theme="dark"] .home-trackers .ht-block .ht-pct { color: var(--text-main); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .home-trackers .ht-block .ht-pct { color: var(--text-main); } }
+
+.home-trackers .gp-bar { height: 10px; background: var(--bg-surface); border: 1.5px solid var(--text-main); }
+.home-trackers .ht-block:first-child .gp-bar > span { background: color-mix(in oklab, var(--s-adapt) 55%, #2a1a6e); }
+.home-trackers .ht-block:nth-child(2) .gp-bar > span { background: var(--s-personalise); }
+
+/* semesters still ahead stay light; the current one is outlined in ink; finished ones are Mastery green */
+.home-trackers .gp-sem-bar { background: var(--bg-surface); }
+.home-trackers .gp-sem.now .gp-sem-bar { background: color-mix(in oklab, var(--s-assess) 45%, var(--bg-surface)); }
+
+.home-trackers .ht-link { font-weight: 800; color: var(--text-main) !important; text-decoration: none; border-bottom: 2px solid currentColor; }
+.home-trackers .ht-block:first-child .ht-link { border-bottom-color: color-mix(in oklab, var(--s-adapt) 55%, #2a1a6e); }
+.home-trackers .ht-block:nth-child(2) .ht-link { border-bottom-color: var(--s-personalise); }
+
+/* the big number never splits from its %; semester boxes share the row instead of running off it */
+.home-trackers .ht-pct { flex: none; white-space: nowrap; }
+.home-trackers .gp-sem { flex: 1 1 0; min-width: 0; max-width: 48px; }
+.home-trackers .gp-sems { gap: 6px; }
+/* item names stay in the text colour in both themes (an older dark-mode link rule would turn them orange) */
+.content-container .week-card a.week-go { color: var(--text-main) !important; }
+
+/* ------------------------------------------------------------------ sidebar: one colour per item
+ * The loop stages keep their colours (1 yellow, 2 cobalt, 3 pink, 4 green, pathways lilac); the two extra pages
+ * get their own instead of repeating one: Choose electives brick red, Ask the buddy sky blue. */
+.nav-item a[href="#electives"] { --nav-c: #D9483B; --nav-on: #FFFCF6; --nav-soft: color-mix(in oklab, #D9483B 16%, var(--bg-surface)); }
+.nav-item a[href="#chat"] { --nav-c: #4DA8F0; --nav-on: #140E10; --nav-soft: color-mix(in oklab, #4DA8F0 18%, var(--bg-surface)); }
+
+/* the two pages take their sidebar colour too, so the page and its menu item match (the loop dial keeps the stages) */
+body[data-stage][data-page="electives"] { --stage: #D9483B; --stage-soft: color-mix(in oklab, #D9483B 16%, var(--bg-page)); --on-stage: #FFFCF6; }
+body[data-stage][data-page="chat"] { --stage: #4DA8F0; --stage-soft: color-mix(in oklab, #4DA8F0 18%, var(--bg-page)); --on-stage: #140E10; }
+body[data-page="chat"] .msg-assistant .msg-bubble { background: var(--stage-soft); }

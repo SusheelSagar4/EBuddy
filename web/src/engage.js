@@ -82,7 +82,7 @@ export function weekCardHtml(sid, plan) {
         <div class="streak ${st.weeks ? 'on' : ''}" title="Weeks in a row with at least one item ticked">${streakText(st)}</div></div>
     </div>
     <ul class="week-list">${items.map((x) => `<li class="${doneScope(x.key).trim()}"><div class="done-row">
-        <div><span class="chip">${esc(x.label)}</span> <a class="done-title week-go" href="${x.go.href}" data-ws-view="${x.go.view}" data-focus-key="${esc(x.go.key)}" title="Open it in ${x.go.href === '#learn' ? 'Learn &amp; practise' : 'My plan'}">${esc(x.text)}</a>${x.hrs ? ` <span class="small muted">· ${esc(x.hrs)}</span>` : ''}</div>
+        <div><span class="chip wk-tag" data-kind="${esc(x.label)}">${esc(x.label)}</span> <a class="done-title week-go" href="${x.go.href}" data-ws-view="${x.go.view}" data-focus-key="${esc(x.go.key)}" title="Open it in ${x.go.href === '#learn' ? 'Learn &amp; practise' : 'My plan'}">${esc(x.text)}</a>${x.hrs ? ` <span class="small muted">· ${esc(x.hrs)}</span>` : ''}</div>
         ${doneBtn(x.key, x.text)}</div></li>`).join('')}</ul>
     <p class="small muted" style="margin-top:8px;">A fresh list every Monday, from your plan. Tick one thing each week to keep your streak.</p>
   </div>`;

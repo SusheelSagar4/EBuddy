@@ -83,7 +83,7 @@
     <h1>A buddy that plans with the student, and shows its working</h1>
     <p class="sub">Technical solution and product rationale for Ebuddy: an adaptive learning buddy for B.Tech Electrical Engineering and B.Tech Metallurgical and Materials Engineering students at the Institute, covering Assess → Personalise → Learn → Practise → Adapt → Demonstrate Mastery for eight kinds of goal.</p>
   </div>
-  <img class="hero" src="../../product/ux_design_source/shots/13_plan_top.jpg" alt="The My plan screen">
+  <img class="hero" src="../../product/ux_design_source/shots/OLD_13_plan_top.jpg" alt="The My plan screen">
   <div class="meta">
     <div><strong>Team 0000</strong>Team code</div>
     <div><strong>6 December 2026</strong>Submission</div>
@@ -405,9 +405,9 @@ self-declared only  →  level ≤ 40, confidence 0.20</div>
     <tr><td class="k">Chat request</td><td>"less work in exam week", "can I take 30 credits"</td><td>a proposal with its impact; an impossible request is refused with the reason and the best valid option (for example a lighter week inside the cap, or overload only above CGPA 8.50)</td></tr>
   </table>
   <figure class="grid2">
-    <div><img src="../../product/ux_design_source/shots/21_adapt_compare.jpg" alt="Strong versus weak quiz compare" style="height:92mm;object-fit:cover;object-position:left top;"></div>
-    <div><img src="../../product/ux_design_source/shots/22_adapt_struggled.jpg" alt="Why the plan changed" style="height:30mm;object-fit:cover;object-position:left top;margin-bottom:8pt;">
-      <img src="../../product/ux_design_source/shots/15_plan_suggestions.jpg" alt="Suggestions" style="height:54mm;object-fit:cover;object-position:left top;"></div>
+    <div><img src="../../product/ux_design_source/shots/OLD_21_adapt_compare.jpg" alt="Strong versus weak quiz compare" style="height:92mm;object-fit:cover;object-position:left top;"></div>
+    <div><img src="../../product/ux_design_source/shots/OLD_22_adapt_struggled.jpg" alt="Why the plan changed" style="height:30mm;object-fit:cover;object-position:left top;margin-bottom:8pt;">
+      <img src="../../product/ux_design_source/shots/OLD_15_plan_suggestions.jpg" alt="Suggestions" style="height:54mm;object-fit:cover;object-position:left top;"></div>
     <figcaption style="grid-column:1/3;"><b>Figure 2.</b> Left: the same student and skill after a 92% and a 28% mid-semester quiz, side by side, as a preview that stores nothing. Top right: the explanation after a weak quiz is applied. Bottom right: suggestions raised by the assessment agent wait for approval.</figcaption>
   </figure>
   <h3>Explaining changes and trade-offs</h3>
@@ -443,7 +443,7 @@ self-declared only  →  level ≤ 40, confidence 0.20</div>
   <h3>Determining whether a skill was acquired</h3>
   <div class="grid2">
     <div><p>The progress screen keeps <b>two ledgers that are never merged</b>: courses passed (from the transcript) and skills proven (from tested evidence, criteria in section 4). A skill whose course is passed but which has no qualifying test shows as "course completed, not yet demonstrated", with a button to prove it. For each goal it lists what is still missing: which skills, how many projects, mock interviews and timed assessments.</p></div>
-    <figure style="margin:0;"><img src="../../product/ux_design_source/shots/19_progress.jpg" alt="My progress" style="height:62mm;object-fit:cover;object-position:left top;"><figcaption><b>Figure 3.</b> Courses passed and skills proven, shown apart.</figcaption></figure>
+    <figure style="margin:0;"><img src="../../product/ux_design_source/shots/OLD_19_progress.jpg" alt="My progress" style="height:62mm;object-fit:cover;object-position:left top;"><figcaption><b>Figure 3.</b> Courses passed and skills proven, shown apart.</figcaption></figure>
   </div>
 </section>
 
@@ -482,7 +482,7 @@ self-declared only  →  level ≤ 40, confidence 0.20</div>
     <li><b>Route.</b> Keywords decide the intent where they can; only an ambiguous message costs an <code>intent_router</code> call (40 output tokens).</li>
     <li><b>Answer.</b> "Why is EE3L004 in my plan" is quoted from the planner's stored reason and rule checks, with no generation. A vague goal gets a clarifying question listing the goals the buddy supports. A concept or advice question is answered by the LLM from the context card; codes that exist nowhere in the catalogue are stripped from the answer, and unconfirmed dates or rules are labelled. If the model is absent, slow or returns invalid output, a deterministic template answers and the turn is flagged <code>fallback_used</code>.</li>
   </ol>
-  <figure class="grid2"><img src="../../product/ux_design_source/shots/25_chat_answers.jpg" alt="Chat" style="height:60mm;object-fit:cover;object-position:left top;grid-column:1/3;"><figcaption style="grid-column:1/3;"><b>Figure 5.</b> A grounded "why" answer and two refusals, each tagged with its guardrail category.</figcaption></figure>
+  <figure class="grid2"><img src="../../product/ux_design_source/shots/OLD_25_chat_answers.jpg" alt="Chat" style="height:60mm;object-fit:cover;object-position:left top;grid-column:1/3;"><figcaption style="grid-column:1/3;"><b>Figure 5.</b> A grounded "why" answer and two refusals, each tagged with its guardrail category.</figcaption></figure>
 </section>
 
 <!-- ============================================================ 11 MEMORY -->
