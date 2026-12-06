@@ -132,14 +132,100 @@ def table_counts(tables: List[str]) -> Dict[str, int]:
     return _run(q, {}) or {}
 
 
+CONSTRAINT_ALIASES = {
+    "weekly_hours": ("weekly_hours", "max_weekly_hours", "study_hours", "weekly_study_hours", "max_hours_per_week"),
+    "credit_cap": ("credit_cap", "max_credits", "max_credits_per_sem"),
+}
+
+
+def fetch_all_students_summary() -> Optional[Dict[str, Dict[str, Any]]]:
+    """Fetches live student summaries (for roster/Admin) from PostgreSQL when reachable."""
+    def q(cur):
+        cur.execute("""SELECT student_id, programme_id, year, current_semester, cgpa, persona_tag, name, backlogs, edge_case_tags
+                       FROM student.student ORDER BY created_at, student_id""")
+        rows = cur.fetchall()
+        out: Dict[str, Dict[str, Any]] = {}
+        for r in rows:
+            sid = r[0]
+            out[sid] = {
+                "student_id": sid,
+                "programme_id": r[1],
+                "year": r[2],
+                "current_semester": r[3],
+                "cgpa": float(r[4]) if r[4] is not None else None,
+                "persona_id": r[5],
+                "name": r[6] or sid,
+                "backlogs": r[7] or 0,
+                "edge_case_tags": [t for t in (r[8] or "").split(";") if t],
+                "completed_courses": [],
+                "backlog_courses": [],
+                "goal_id": None,
+                "previous_goal_ids": [],
+                "weekly_hours_cap": None,
+                "credit_cap": None,
+                "interests": [],
+                "plan_version": None,
+                "is_synthetic": True,
+            }
+        cur.execute("SELECT student_id, goal_id, status FROM student.goal ORDER BY priority, id")
+        for sid, gid, st in cur.fetchall():
+            if sid not in out:
+                continue
+            if st == "active" and out[sid]["goal_id"] is None:
+                out[sid]["goal_id"] = gid
+            elif st == "previous" and gid not in out[sid]["previous_goal_ids"]:
+                out[sid]["previous_goal_ids"].append(gid)
+        cur.execute("SELECT student_id, constraint_type, parameters FROM student.constraint ORDER BY constraint_id")
+        for sid, ctype, params in cur.fetchall():
+            if sid not in out:
+                continue
+            p = params if isinstance(params, dict) else json.loads(params or "{}")
+            if ctype in CONSTRAINT_ALIASES["weekly_hours"] and "max_hours" in p:
+                out[sid]["weekly_hours_cap"] = float(p["max_hours"])
+            elif ctype in CONSTRAINT_ALIASES["credit_cap"] and "max_credits" in p:
+                out[sid]["credit_cap"] = float(p["max_credits"])
+        cur.execute("SELECT student_id, topic FROM student.interest ORDER BY id")
+        for sid, topic in cur.fetchall():
+            if sid in out and topic:
+                out[sid]["interests"].append(topic)
+        cur.execute("SELECT student_id, course_id, is_backlog FROM student.completed_course ORDER BY semester, id")
+        for sid, cid, is_bl in cur.fetchall():
+            if sid not in out:
+                continue
+            if is_bl:
+                out[sid]["backlog_courses"].append(cid)
+            else:
+                out[sid]["completed_courses"].append(cid)
+        cur.execute("SELECT student_id, version FROM plan.plan WHERE status='active'")
+        for sid, ver in cur.fetchall():
+            if sid in out:
+                out[sid]["plan_version"] = ver
+        return out
+    return _run(q)
+
+
 # ----------------------------------------------------------------------------- writes (marked as API writes)
 def write_student_profile(student_id: str, fields: Dict[str, Any]) -> bool:
-    allowed = {"name", "cgpa", "backlogs", "current_semester", "year", "first_year_track", "aims", "edge_case_tags"}
+    import psycopg
+    allowed = {"name", "programme_id", "cgpa", "backlogs", "current_semester", "year", "first_year_track", "aims", "edge_case_tags"}
     sets = {k: v for k, v in fields.items() if k in allowed}
     if not sets:
         return False
 
     def q(cur):
+        if "cgpa" in sets and sets["cgpa"] is None:
+            cur.execute("SAVEPOINT sp_write_profile")
+            try:
+                cur.execute(f"UPDATE student.student SET {', '.join(k + '=%s' for k in sets)} WHERE student_id=%s",
+                            list(sets.values()) + [student_id])
+                cur.execute("RELEASE SAVEPOINT sp_write_profile")
+                return cur.rowcount > 0
+            except psycopg.errors.NotNullViolation:
+                cur.execute("ROLLBACK TO SAVEPOINT sp_write_profile")
+                fallback = {**sets, "cgpa": 0.0}
+                cur.execute(f"UPDATE student.student SET {', '.join(k + '=%s' for k in fallback)} WHERE student_id=%s",
+                            list(fallback.values()) + [student_id])
+                return cur.rowcount > 0
         cur.execute(f"UPDATE student.student SET {', '.join(k + '=%s' for k in sets)} WHERE student_id=%s",
                     list(sets.values()) + [student_id])
         return cur.rowcount > 0
@@ -147,14 +233,29 @@ def write_student_profile(student_id: str, fields: Dict[str, Any]) -> bool:
 
 
 def upsert_student(profile: Dict[str, Any]) -> bool:
-    def q(cur):
+    import psycopg
+
+    def _exec(cur, row):
         cur.execute("""INSERT INTO student.student (student_id, programme_id, year, current_semester, cgpa, is_synthetic, persona_tag,
                                                      name, backlogs, first_year_track, edge_case_tags, aims)
                        VALUES (%(student_id)s, %(programme_id)s, %(year)s, %(current_semester)s, %(cgpa)s, TRUE, %(persona_tag)s,
                                %(name)s, %(backlogs)s, %(first_year_track)s, %(edge_case_tags)s, %(aims)s)
                        ON CONFLICT (student_id) DO UPDATE SET programme_id=EXCLUDED.programme_id, year=EXCLUDED.year,
                                current_semester=EXCLUDED.current_semester, cgpa=EXCLUDED.cgpa, name=EXCLUDED.name,
-                               backlogs=EXCLUDED.backlogs, aims=EXCLUDED.aims""", profile)
+                               backlogs=EXCLUDED.backlogs, aims=EXCLUDED.aims""", row)
+
+    def q(cur):
+        if profile.get("cgpa") is None:
+            cur.execute("SAVEPOINT sp_upsert_student")
+            try:
+                _exec(cur, profile)
+                cur.execute("RELEASE SAVEPOINT sp_upsert_student")
+                return True
+            except psycopg.errors.NotNullViolation:
+                cur.execute("ROLLBACK TO SAVEPOINT sp_upsert_student")
+                _exec(cur, {**profile, "cgpa": 0.0})
+                return True
+        _exec(cur, profile)
         return True
     return bool(_run(q, False))
 
@@ -190,8 +291,9 @@ def set_active_goal(student_id: str, goal_id: str, since_semester: Optional[int]
 
 
 def replace_constraint(student_id: str, constraint_type: str, parameters: Optional[Dict[str, Any]]) -> bool:
+    aliases = list(CONSTRAINT_ALIASES.get(constraint_type, (constraint_type,)))
     def q(cur):
-        cur.execute("DELETE FROM student.constraint WHERE student_id=%s AND constraint_type=%s", (student_id, constraint_type))
+        cur.execute("DELETE FROM student.constraint WHERE student_id=%s AND constraint_type = ANY(%s)", (student_id, aliases))
         if parameters is not None:
             cur.execute("INSERT INTO student.constraint (student_id, constraint_type, parameters) VALUES (%s,%s,%s)",
                         (student_id, constraint_type, json.dumps(parameters)))
@@ -372,16 +474,29 @@ def write_rule_parameters(rule_id: str, parameters: Dict[str, Any]) -> bool:
 
 
 def persist_plan(plan_dict: Dict[str, Any], trigger: str, reason: str, diff_dict: Optional[Dict[str, Any]], previous_plan_id: Optional[str]) -> bool:
+    import psycopg
+
     def q(cur):
         sid = plan_dict["student_id"]
         cur.execute("SELECT 1 FROM student.student WHERE student_id=%s", (sid,))
         if not cur.fetchone():
             return False
         cur.execute("UPDATE plan.plan SET status='archived' WHERE student_id=%s AND status='active'", (sid,))
-        cur.execute("""INSERT INTO plan.plan (plan_id, student_id, version, status, trigger, goal_id, reason, plan_snapshot)
-                       VALUES (%s,%s,%s,'active',%s,%s,%s,%s) ON CONFLICT (plan_id) DO NOTHING""",
-                    (plan_dict["plan_id"], sid, plan_dict.get("version", 1), trigger[:50], plan_dict.get("goal_id"), reason,
-                     json.dumps(plan_dict, default=str)))
+        eff_trigger = trigger[:50]
+        cur.execute("SAVEPOINT sp_plan_insert")
+        try:
+            cur.execute("""INSERT INTO plan.plan (plan_id, student_id, version, status, trigger, goal_id, reason, plan_snapshot)
+                           VALUES (%s,%s,%s,'active',%s,%s,%s,%s) ON CONFLICT (plan_id) DO NOTHING""",
+                        (plan_dict["plan_id"], sid, plan_dict.get("version", 1), eff_trigger, plan_dict.get("goal_id"), reason,
+                         json.dumps(plan_dict, default=str)))
+            cur.execute("RELEASE SAVEPOINT sp_plan_insert")
+        except psycopg.errors.CheckViolation:
+            cur.execute("ROLLBACK TO SAVEPOINT sp_plan_insert")
+            eff_trigger = "manual_regen"
+            cur.execute("""INSERT INTO plan.plan (plan_id, student_id, version, status, trigger, goal_id, reason, plan_snapshot)
+                           VALUES (%s,%s,%s,'active',%s,%s,%s,%s) ON CONFLICT (plan_id) DO NOTHING""",
+                        (plan_dict["plan_id"], sid, plan_dict.get("version", 1), eff_trigger, plan_dict.get("goal_id"), reason,
+                         json.dumps(plan_dict, default=str)))
         for it in plan_dict.get("items", []):
             ent = it.get("course_id") or it.get("resource_id") or it.get("track_phase_id") or it.get("item_id")
             cur.execute("INSERT INTO plan.plan_item (plan_id, semester, item_type, entity_id, credits, status) VALUES (%s,%s,%s,%s,%s,%s)",
@@ -396,8 +511,15 @@ def persist_plan(plan_dict: Dict[str, Any], trigger: str, reason: str, diff_dict
         if diff_dict and previous_plan_id:
             cur.execute("SELECT 1 FROM plan.plan WHERE plan_id=%s", (previous_plan_id,))
             if cur.fetchone():
-                cur.execute("INSERT INTO plan.plan_diff (student_id, old_plan_id, new_plan_id, trigger, changes) VALUES (%s,%s,%s,%s,%s)",
-                            (sid, previous_plan_id, plan_dict["plan_id"], trigger[:50], json.dumps(diff_dict, default=str)))
+                cur.execute("SAVEPOINT sp_diff_insert")
+                try:
+                    cur.execute("INSERT INTO plan.plan_diff (student_id, old_plan_id, new_plan_id, trigger, changes) VALUES (%s,%s,%s,%s,%s)",
+                                (sid, previous_plan_id, plan_dict["plan_id"], eff_trigger, json.dumps(diff_dict, default=str)))
+                    cur.execute("RELEASE SAVEPOINT sp_diff_insert")
+                except psycopg.errors.CheckViolation:
+                    cur.execute("ROLLBACK TO SAVEPOINT sp_diff_insert")
+                    cur.execute("INSERT INTO plan.plan_diff (student_id, old_plan_id, new_plan_id, trigger, changes) VALUES (%s,%s,%s,%s,%s)",
+                                (sid, previous_plan_id, plan_dict["plan_id"], "manual_regen", json.dumps(diff_dict, default=str)))
         return True
     return bool(_run(q, False))
 

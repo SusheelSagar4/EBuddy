@@ -254,6 +254,7 @@ export function renderSignup(container, state, navigate) {
         completed_course_ids: done, learning_style: f.learning_style || null
       });
       state.studentId = p.student_id; state.profile = p; store.set('ebuddy_student_id', p.student_id); state.refreshPill();
+      document.dispatchEvent(new CustomEvent('ebuddy:profile-updated', { detail: { studentId: p.student_id } }));
       store.set('ebuddy_just_signed_up', '1');
       navigate(p.goal_family === 'MBA' ? '#mba' : '#home');
     } catch (e) {
