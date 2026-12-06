@@ -112,6 +112,7 @@ export function renderLanding(container, state, navigate) {
         <a class="ld-pill solid ld-top-cta" href="${startHref}">${startText}</a>
         <button type="button" class="ld-pill" id="ld-calm" aria-pressed="${isCalm()}" title="Fewer moving parts: ${esc(prefs.name)} stops floating and the page stops animating">Calm: ${isCalm() ? 'on' : 'off'}</button>
         <button type="button" class="ld-pill icon" id="ld-theme" aria-label="Toggle light or dark">◐</button>
+        <a href="#chat" class="top-buddy-link ld-top-buddy" aria-label="Ask the buddy" title="Ask the buddy">${buddy('idle', 38, 'Ask the buddy', { shape: 'orb', look: 'mint', mood: 'focused', accessory: 'star' })}</a>
       </div>
     </header>
 

@@ -80,7 +80,7 @@ export function renderAdmin(container, state) {
     try {
       const s = await api.adminAuthStatus();
       if (!s.token_required) {
-        box.innerHTML = '<div class="alert alert-warning"><strong>Admin is open to anyone who can reach this server.</strong> Set ADMIN_TOKEN in the server environment to require a token.</div>';
+        box.innerHTML = '';
         return;
       }
       box.innerHTML = `<div class="alert alert-info admin-auth"><span><strong>Admin token required.</strong> ${adminToken.has() ? 'A token is saved in this browser.' : 'No token saved in this browser yet.'}</span>

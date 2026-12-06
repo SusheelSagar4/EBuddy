@@ -4,14 +4,15 @@
 //   · the loop dial (bottom right: the six stages of the learning loop, the open one popped out, Mochi in the middle)
 // Colour always means a loop stage (see design/loop.css).
 import { esc } from './ui.js';
+import { buddy } from './buddy.js';
 
 const LOOP = [
   { id: 'assess', label: 'Assess', href: '#diagnostic', c: 'var(--s-assess)', on: 'var(--ink)' },
   { id: 'personalise', label: 'Plan', href: '#plan', c: 'var(--s-personalise)', on: 'var(--cream)' },
   { id: 'learn', label: 'Learn', href: '#learn', c: 'var(--s-learn)', on: 'var(--ink)' },
   { id: 'practise', label: 'Practise', href: '#learn', c: 'var(--s-practise)', on: 'var(--ink)' },
-  { id: 'adapt', label: 'Adapt', href: '#plan?focus=adapt', c: 'var(--s-adapt)', on: 'var(--ink)' },
-  { id: 'mastery', label: 'Prove', href: '#progress', c: 'var(--s-mastery)', on: 'var(--ink)' },
+  { id: 'adapt', label: 'Buddy', href: '#chat', c: 'var(--s-adapt)', on: 'var(--ink)' },
+  { id: 'mastery', label: 'Progress', href: '#progress', c: 'var(--s-mastery)', on: 'var(--ink)' },
 ];
 
 // [href, name, what it is, loop stage, symbol]: the symbols match the sidebar
@@ -156,6 +157,19 @@ function mountPalette() {
   });
 }
 
+function mountTopBuddy() {
+  const right = document.querySelector('.top-right');
+  if (!right || document.getElementById('top-buddy-link')) return;
+  const link = document.createElement('a');
+  link.href = '#chat';
+  link.className = 'top-buddy-link';
+  link.id = 'top-buddy-link';
+  link.setAttribute('aria-label', 'Ask the buddy');
+  link.title = 'Ask the buddy';
+  link.innerHTML = buddy('idle', 38, 'Ask the buddy', { shape: 'orb', look: 'mint', mood: 'focused', accessory: 'star' });
+  right.appendChild(link);
+}
+
 function mount() {
   if (mounted) return;
   mounted = true;
@@ -168,6 +182,7 @@ function mount() {
     left.after(sc);
   }
   mountPalette();
+  mountTopBuddy();
   mountDial();
 }
 
