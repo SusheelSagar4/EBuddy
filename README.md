@@ -4,15 +4,11 @@ An adaptive academic buddy for the Institute undergraduates in **B.Tech Electric
 
 A deterministic engine (Python) decides every course, credit load, schedule and mastery verdict. The LLM, reached only through LiteLLM, explains and converses; it never chooses courses. With no API key the app runs fully in an offline deterministic mode.
 
-Submission overview: [`docs/INTER_IIT_MASTER_SUBMISSION.md`](docs/INTER_IIT_MASTER_SUBMISSION.md). Change history of the latest upgrade: [`docs/CHANGELOG_RUN.md`](docs/CHANGELOG_RUN.md). How this branch combines `ebuddy-full-upgrade` and `updating-model`: [`docs/MERGE_NOTES.md`](docs/MERGE_NOTES.md).
-
 ---
 
-## What is in this version (`main`, merged from `mix-of-features`)
+## What the prototype includes
 
-All features of `ebuddy-full-upgrade` with the data and quiz accuracy work of `updating-model`, the course recommender from `main`, plus a redesigned web app and the end-term submission material. Every merge decision is in [`docs/MERGE_NOTES.md`](docs/MERGE_NOTES.md).
-
-| Area | What changed |
+| Area | What it does |
 |---|---|
 | Quiz and diagnostic | Strict deterministic grading (MCQ by option letter or exact text, CAT numeric answers exact, blank answers rejected with 422 without using up the question); no option shuffling; every candidate skill is asked before an early stop; the 42 team-written CAT items are in the item bank |
 | MBA | Unconfirmed reviewer names removed and all MBA rows marked unverified; the aptitude check labels its items as drafts, reveals nothing mid-test and claims no percentile (that needs 2 full mocks) |
