@@ -313,6 +313,7 @@ export function renderAdmin(container, state) {
     // after any edit: re-fetch the student and the list from the server, never patch local state
     const after = async (r) => {
       if (id === state.studentId) { try { state.profile = await api.getOverview(id); state.refreshPill(); } catch (e) { /* the pill keeps its old text */ } }
+      document.dispatchEvent(new CustomEvent('ebuddy:profile-updated', { detail: { studentId: id } }));
       try { await refreshRoster(); } catch (e) { /* list keeps its old rows; the detail below is fresh */ }
       await openStudent(id, r ? result(r) : '');
     };

@@ -163,6 +163,7 @@ async function renderStudent(container, state) {
       api.getOverview(state.studentId), api.getProgress(state.studentId), api.getPlanV2(state.studentId),
       api.getProposals(state.studentId).catch(() => ({ proposals: [] })), api.getLearnV2(state.studentId).catch(() => null)
     ]);
+    state.profile = ov; state.refreshPill();
     const passed = (prog.course_completion || {}).completed_courses;
     const trk = computeTrackers(state.studentId, plan, learn, passed);
     homeCtx = { sid: state.studentId, plan, learn, passed, goalName: ov.goal_name, pf: prog.proficiency || {} };

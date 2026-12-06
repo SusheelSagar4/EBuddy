@@ -85,6 +85,7 @@ class ApiClient {
   setWeeklyHours(id, hours) { return this._send('POST', `/api/v2/students/${encodeURIComponent(id)}/weekly-hours`, { weekly_hours: hours }); }
   selectStudent(id, goalId = null) { return this._send('POST', `/api/v2/students/${encodeURIComponent(id)}/select`, { goal_id: goalId }); }
   createStudent(data) { return this._send('POST', '/api/v2/students', data); }
+  updateStudent(id, data) { return this._send('PATCH', `/api/v2/students/${encodeURIComponent(id)}`, data); }
   earlierCourses(prog, sem) { return this._get(`/api/v2/programmes/${encodeURIComponent(prog)}/earlier-courses?semester=${sem}`); }
   studentIdAvailable(id) { return this._get(`/api/v2/students/${encodeURIComponent(id)}/available`); }
   getOverview(id) { return this._get(`/api/v2/students/${encodeURIComponent(id)}/overview`); }

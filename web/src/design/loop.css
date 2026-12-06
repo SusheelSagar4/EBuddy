@@ -194,7 +194,7 @@ h1, h2, h3, h4 { font-family: var(--font-sans); font-weight: 800; letter-spacing
 
 /* each menu entry carries its loop colour; the open screen is filled with it */
 .nav-item a { --nav-c: var(--ink-block); --nav-on: var(--on-ink); --nav-soft: var(--bg-subtle); }
-.nav-item a[href="#diagnostic"] { --nav-c: var(--s-assess); --nav-on: var(--ink); --nav-soft: var(--t-assess); }
+.nav-item a[href="#diagnostic"], .nav-item a[href="#update-profile"] { --nav-c: var(--s-assess); --nav-on: var(--ink); --nav-soft: var(--t-assess); }
 .nav-item a[href="#plan"], .nav-item a[href="#electives"] { --nav-c: var(--s-personalise); --nav-on: var(--cream); --nav-soft: var(--t-personalise); }
 .nav-item a[href="#learn"], .nav-item a[href="#chat"] { --nav-c: var(--s-learn); --nav-on: var(--ink); --nav-soft: var(--t-learn); }
 .nav-item a[href="#progress"] { --nav-c: var(--s-mastery); --nav-on: var(--ink); --nav-soft: var(--t-mastery); }

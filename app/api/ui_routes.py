@@ -137,8 +137,8 @@ def _decorate_plan(plan_dict: Dict[str, Any], student_id: str) -> Dict[str, Any]
 # -----------------------------------------------------------------------------
 @router.get("/students")
 def list_synthetic_students():
-    """Lists all synthetic student profiles from data/seed/personas/*/students.csv."""
-    students = onboarding_service.get_all_synthetic_students()
+    """Lists all student profiles (seed, DB, and newly created) with live in-memory updates."""
+    students = onboarding_service.list_students_live(plan_service)
     return {
         "count": len(students),
         "students": students

@@ -13,6 +13,7 @@ import { renderPathways } from './screens/pathways.js';
 import { renderCore } from './screens/core.js';
 import { renderElectives } from './screens/electives.js';
 import { renderSignup } from './screens/signup.js';
+import { renderUpdateProfile } from './screens/update_profile.js';
 import { renderLanding } from './screens/landing.js';
 import { api } from './api/client.js';
 import { store, esc, badge, TAG_LABELS, STAGES, setSkillNames, setResourceNames, setDoneStudent, setDone, plainText, codeLabel, twinsOf, doneCount, paintDone } from './ui.js';
@@ -27,6 +28,7 @@ const routes = {
   '#welcome': { title: 'Welcome', render: renderLanding, bare: true },
   '#home': { title: 'Home', render: renderHome },
   '#start': { title: 'Get started', render: renderSignup },
+  '#update-profile': { title: 'Update profile', render: renderUpdateProfile },
   '#onboard': { title: 'Switch student', render: renderOnboarding },
   '#diagnostic': { title: 'Check my level', render: renderDiagnostic },
   '#plan': { title: 'My plan', render: renderPlan },
@@ -46,7 +48,7 @@ const routes = {
 };
 
 // the loop stage each screen belongs to: it sets the screen's colour (see design/loop.css)
-const ROUTE_STAGE = { '#start': 'assess', '#onboard': 'assess', '#diagnostic': 'assess',
+const ROUTE_STAGE = { '#start': 'assess', '#update-profile': 'assess', '#onboard': 'assess', '#diagnostic': 'assess',
   '#plan': 'personalise', '#electives': 'personalise', '#learn': 'learn', '#chat': 'learn',
   '#video-test': 'practise', '#progress': 'mastery' };
 const stageOf = (route, hash) => ROUTE_STAGE[hash] || (route.nav === '#pathways' || hash === '#pathways' ? 'adapt' : 'home');
@@ -85,11 +87,16 @@ export function refreshPill() {
   document.getElementById('sw-meta').textContent = p
     ? `${branch(p.programme_id)} · Sem ${p.current_semester} · ${p.goal_family}`
     : 'Sign up or try a sample';
+  if (p && Array.isArray(roster)) {
+    const row = roster.find((x) => x.student_id === p.student_id);
+    if (row) Object.assign(row, { name: p.name, programme_id: p.programme_id, current_semester: p.current_semester, goal_family: p.goal_family, goal_name: p.goal_name });
+  }
   syncLoopNav(document.body.dataset.stage, p);
 }
 state.refreshPill = refreshPill;
 
 let roster = null;
+document.addEventListener('ebuddy:profile-updated', () => { roster = null; });
 async function openSwitcher() {
   const panel = document.getElementById('switcher-panel');
   const btn = document.getElementById('switcher-btn');
@@ -102,7 +109,7 @@ async function openSwitcher() {
     document.getElementById('sw-list').innerHTML = '<div class="loading-state small">Loading profiles…</div>';
     try { roster = (await api.listStudents()).students; } catch (e) { document.getElementById('sw-list').innerHTML = `<div class="alert alert-error small">${esc(e.message)}</div>`; return; }
   }
-  drawSwitcher('');
+  drawSwitcher(input.value);
 }
 function closeSwitcher() {
   document.getElementById('switcher-panel').hidden = true;

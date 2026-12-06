@@ -27,6 +27,7 @@ const PAGES = [
   ['#chat', 'Ask the buddy', 'Explain, change, remember', 'learn', '✉'],
   ['#pathways', 'Career pathways', 'Every route your goal can take', 'adapt', '⊞'],
   ['#onboard', 'Switch student', 'Try another sample profile', 'assess', '⇆'],
+  ['#update-profile', 'Update profile', 'Change your study hours, goal, CGPA or courses', 'assess', '✎'],
   ['#start', 'New profile', 'Five short steps', 'assess', '✚'],
 ];
 

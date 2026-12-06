@@ -166,17 +166,9 @@ class RuleEditRequest(BaseModel):
 
 @router.get("/students")
 def list_students():
-    """All synthetic profiles (seed) with a flag for those currently loaded in memory."""
-    rows = onboarding_service.get_all_synthetic_students()
-    for r in rows:
-        r["loaded"] = r["student_id"] in onboarding_service.students
-        live = onboarding_service.students.get(r["student_id"])
-        if live:
-            r.update({"cgpa": live.cgpa, "backlogs": live.backlogs, "current_semester": live.current_semester, "name": live.name})
-        plan = plan_service.get_plan(r["student_id"])
-        r["plan_version"] = plan.version if plan else None
-    extra = [s for sid, s in onboarding_service.students.items() if sid not in {r["student_id"] for r in rows}]
-    return {"count": len(rows) + len(extra), "students": rows + [dict(s.model_dump(mode="json"), loaded=True) for s in extra]}
+    """All student profiles (seed, DB, and newly created) overlaid with live in-memory state and plan versions."""
+    rows = onboarding_service.list_students_live(plan_service)
+    return {"count": len(rows), "students": rows}
 
 def _require_known_student(student_id: str):
     """Admin edits must target a real profile; ensure_student_onboarded would otherwise invent one."""
