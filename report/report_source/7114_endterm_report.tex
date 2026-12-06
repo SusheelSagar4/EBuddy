@@ -216,7 +216,7 @@ Figures~\ref{fig:journey} and~\ref{fig:plan} show the journey for Farhan, a synt
 \item \textbf{Fixed where the degree is fixed.} Mandatory branch courses come from the programme requirements and are never dropped or swapped.
 \item \textbf{Ranked where there is choice.} Each elective, lateral or breadth slot gets one option, scored by course--goal relevance (0--3), plus up to $+1.0$ for skills where tested evidence shows a gap, plus at most $+0.2$ for declared interest. The alternatives stay visible.
 \item \textbf{Paced by the student's time.} Self-study is budgeted per credit and per course; track phases fill what is left of the weekly cap, semester by semester.
-\item \textbf{Shaped by tested results.} A latest tested score below 40\% (or a tested level below 40) adds a catch-up block before dependent work; a latest score of 85\% or more with a level of at least 70 tests the skill out, and a practice set is dropped once all its skills are tested out (Section~8).
+\item \textbf{Shaped by tested results.} For a goal skill with a gap, a latest tested score below 40\% (or a tested level below 40) adds a catch-up block before dependent work; a latest score of 85\% or more with a level of at least 70 tests the skill out, and a practice set is dropped once all its skills are tested out (Section~8).
 \item \textbf{Styled by preference.} Learning mode (video, reading, practice) and remembered chat preferences order resources; they never change which courses are taken.
 \end{itemize}
 
@@ -371,7 +371,7 @@ The latest tested score is kept beside the level; the planner uses both. The 75 
 The planner (\code{app/engine/planner.py}) works in this order:
 \begin{enumerate}
 \item \textbf{Gaps:} compare skill states with the goal's required levels.
-\item \textbf{Catch-up first:} a 2\,h/week remedial block for an interest--evidence clash and for each weak tested goal skill.
+\item \textbf{Catch-up first:} in the current semester, a 2\,h/week remedial block for the missing prerequisite of an interest--evidence clash, then one for each goal skill with a gap whose assessed level or latest assessed score is below 40 (skills backed only by self-declaration are not assessed); at most one block per skill, linked to a course that revises it where one exists.
 \item \textbf{Semester loop} from the current semester to Semester~8: backlogs first, then that semester's mandatory courses, then one ranked option per elective, lateral and breadth slot, skipping rejected courses and anything whose prerequisites are not passed or planned earlier.
 \item \textbf{Credit limit:} if the student's own cap would be exceeded, defer the lowest-priority mandatory courses and record why. Institute baselines (26 credits, 18 on probation) only warn.
 \item \textbf{Goal preparation:} pace career-track phases, milestones and practice into the weekly hours left after course self-study; skip practice for tested-out skills.
@@ -395,7 +395,7 @@ The validator (\code{app/engine/validator.py}) fails a plan on: a course code no
 Trigger & What the code does \\
 \midrule
 Test result $\geq$85\% & the skill is \emph{tested out} only if the overall level is also $\geq$70; a practice set is dropped once all its skills are tested out, and track phases already shown are skipped \\
-Test result $<$40\% (or level $<$40) & a 2\,h/week catch-up block for that skill is added in the current semester, before the work that builds on it \\
+Test result $<$40\% (or level $<$40) & if it is a goal skill with a gap, a 2\,h/week catch-up block for it is added in the current semester, before the work that builds on it \\
 Test result 40--85\% & level updated; pace unchanged \\
 Catch-up no longer needed & the block is removed once neither the level nor the latest result is below 40, with that reason \\
 Learn answer below 75\% & Agent~3 proposes 2\,h of extra practice; one open proposal per skill (a further weak answer refreshes it); nothing changes until approved; approved practice leaves the plan at level 75 \\
