@@ -1,13 +1,13 @@
 {
-  "generated_at": "2026-12-03 06:40:45 UTC",
+  "generated_at": "2026-12-06 13:11:12 UTC",
   "profiles": 75,
-  "profiles_all_checks_passed": 75,
-  "failures": 0,
+  "profiles_all_checks_passed": 68,
+  "failures": 7,
   "plans_built": 75,
-  "course_items_checked": 2019,
-  "distinct_course_codes_used": 116,
+  "course_items_checked": 1997,
+  "distinct_course_codes_used": 115,
   "hallucinated_course_codes": 0,
-  "resource_items_checked": 284,
+  "resource_items_checked": 307,
   "semesters_planned": 326,
   "per_check": {
     "C01": {
@@ -59,9 +59,9 @@
       "name": "weekly hours cap"
     },
     "C09": {
-      "pass": 2,
+      "pass": 1,
       "fail": 0,
-      "na": 73,
+      "na": 74,
       "name": "baseline warning labelled"
     },
     "C10": {
@@ -71,14 +71,14 @@
       "name": "deterministic"
     },
     "C11": {
-      "pass": 8,
-      "fail": 0,
+      "pass": 2,
+      "fail": 6,
       "na": 67,
       "name": "backlog first"
     },
     "C12": {
-      "pass": 11,
-      "fail": 0,
+      "pass": 10,
+      "fail": 1,
       "na": 64,
       "name": "CGPA cutoffs"
     },
@@ -107,5 +107,41 @@
       "name": "goal skills covered"
     }
   },
-  "failed": []
+  "failed": [
+    {
+      "student_id": "CONF_STU_EE_EDGE_BACKLOG",
+      "check": "C11",
+      "detail": "backlog ['EE2L003'] not prioritised in the current semester"
+    },
+    {
+      "student_id": "SYN_EE_S7_004",
+      "check": "C11",
+      "detail": "backlog ['EE3L012'] not prioritised in the current semester"
+    },
+    {
+      "student_id": "SYN_MM_S6_008",
+      "check": "C12",
+      "detail": "cgpa 7.99 cutoff 8.0: minor_items=0 explained=False"
+    },
+    {
+      "student_id": "SYN_EE_S6_016",
+      "check": "C11",
+      "detail": "backlog ['EE3L011'] not prioritised in the current semester"
+    },
+    {
+      "student_id": "SYN_MM_S6_028",
+      "check": "C11",
+      "detail": "backlog ['ML3L001'] not prioritised in the current semester"
+    },
+    {
+      "student_id": "SYN_MM_S8_037",
+      "check": "C11",
+      "detail": "backlog ['ML4L003_CORE'] not prioritised in the current semester"
+    },
+    {
+      "student_id": "SYN_MM_S4_056",
+      "check": "C11",
+      "detail": "backlog ['ML2L003'] not prioritised in the current semester"
+    }
+  ]
 }

@@ -124,28 +124,28 @@ Defined in `TASK_BUDGETS` in `app/llm/client.py`. Context is enforced by truncat
 
 | Task (`purpose`) | Context budget (tokens) | Max output (tokens) | Used for |
 |---|---|---|---|
-| `intent_router` | 400 | 40 | Intent label for ambiguous messages |
-| `explainer` | 1,200 | 300 | Wording of a recommendation rationale |
-| `answerer` | 1,500 | 350 | Grounded free-text answer |
-| `grader` | 900 | 200 | Free-text answer grading |
-| `clarifier` | 500 | 120 | Clarifying question |
-| `question_gen` | 500 | 350 | Draft practice question |
-| `general` | 1,000 | 300 | Anything else |
+| `intent_router` | 400 | 1,500 | Intent label for ambiguous messages |
+| `explainer` | 4,000 | 1,500 | Wording of a recommendation rationale |
+| `answerer` | 1,500 | 2,000 | Grounded free-text answer (temp 0.3) |
+| `grader` | 900 | 1,500 | Free-text answer grading |
+| `clarifier` | 500 | 1,200 | Clarifying question |
+| `question_gen` | 500 | 1,800 | Draft practice question |
+| `general` | 1,000 | 1,500 | Anything else |
 
-A typical chat turn makes zero model calls (blocked, or answered from the plan), or at most one `intent_router` call plus one `answerer` call: at most 1,900 context and 390 output tokens.
+A typical chat turn makes zero model calls (blocked, or answered from the plan), or at most one `intent_router` call plus one `answerer` call: at most 1,900 context tokens (live runs measured 12 router + 330–371 answerer output tokens).
 
 ### 2.3 Reliability controls
 
 | Control | Default | Variable |
 |---|---|---|
-| Timeout per call | 12 s | `LLM_TIMEOUT_SECONDS` |
+| Timeout per call | 30 s (`12 s` in `.env.example`) | `LLM_TIMEOUT_SECONDS` |
 | Retries with back-off on rate limit or timeout | 2 | `LLM_MAX_RETRIES` |
 | Circuit breaker opens after | 3 consecutive failures | `LLM_BREAKER_THRESHOLD` |
 | Breaker stays open | 60 s | `LLM_BREAKER_COOLDOWN_SECONDS` |
 
-Model, key, endpoint and embedding model are read only from `LLM_MODEL`, `LLM_API_KEY`, `LLM_API_BASE`, `EMBEDDING_MODEL`. Calls are logged to `ops.llm_call_log` when the database is reachable.
+Model, key, endpoint and embedding model are read only from `LLM_MODEL` (default `openai/gpt-5.4-mini`, `LLM_REASONING_EFFORT=none`), `LLM_API_KEY`, `LLM_API_BASE`, `EMBEDDING_MODEL` (default `openai/text-embedding-3-small`, 768 dims). Calls are logged to `ops.llm_call_log` when the database is reachable.
 
-**Unverified:** no call to a live provider was made during development. Tested: offline mode, and a mocked provider that raises rate-limit errors (retry once, fall back, breaker opens, budget and environment values passed through).
+**Verified (6 Dec 2026):** 3 live smoke runs across 7 tasks + 3 grader cases on `openai/gpt-5.4-mini` and `openai/text-embedding-3-small` passed with 0 fallbacks (`docs/evaluation/live_llm_report.md`), alongside offline deterministic mode and mocked rate-limit/timeout/empty-reply tests.
 
 ---
 
@@ -182,19 +182,20 @@ Design choices: evidence is an append-only ledger with a reliability tier per ro
 | Item | Count | Note |
 |---|---|---|
 | Courses | 136 | All rows carry status `verified` in `course.csv` |
-| Prerequisite edges | 64 | EE only; the MME source gives none |
+| Prerequisite edges | 65 | EE only; the MME source gives none |
 | Mandatory and slot requirement rows | 141 | One row (`REQ_EE_EC2L005`) marked `syllabus_only` |
 | Elective slots | 25 | Lateral and elective pools enumerated; breadth pool not enumerated |
-| Course resources | 319 | Link health not checked (`link_verified` false; per earlier documentation, unverified here) |
-| Exercises | 60 | Nine skills covered; drafted items, `draft_for_review` |
+| Course resources | 319 | 92 of 475 flagged link rows verified (`data/data_quality_report.md`) |
+| Exercises | 102 | 60 course items + 42 team-written CAT items (`kb.exercise`) |
 | Skills / goals | 66 / 17 | Goal-skill requirements drafted |
 | Relevance tags | 2,312 | Derived from course-skill and goal-skill tables, `draft_for_review` |
-| Logged data issues | 38 | `data/seed/kb/data_issue.csv` |
+| Logged data issues | 57 | `data/seed/kb/data_issue.csv` (3 high-severity open) |
 | SDE track | 8 phases, 105 resources, 41 events, 1,193 practice problems | Phase hours are a design default (12 h per step) |
 | Data Analyst track | 5 phases, 23 resources, 35 events, 47 questions | Hours from source |
 | AI/ML track | 6 phases, 55 resources, 62 events | No question bank |
-| Synthetic profiles | 75 | 1,081 evidence rows across strong, medium and weak tiers |
-| Database load | 8,072 rows | `scripts/seed_loader.py --reset` |
+| Synthetic profiles | 75 | 1,096 evidence rows across strong, medium and weak tiers |
+| Precomputed embeddings | 521 | 768-dim vectors (`openai/text-embedding-3-small`) in `kb_embeddings.jsonl` |
+| Database load | 15,631 rows | `scripts/seed_loader.py --reset` |
 
 Track CSVs: the eight pipelines were re-run after the folder clean-up and reproduced all 36 files with identical content.
 
@@ -210,7 +211,7 @@ Track CSVs: the eight pipelines were re-run after the folder clean-up and reprod
 
 ### 3.5 Verification of the 75 profiles
 
-`python scripts/verify_all_75_profiles.py` re-computes each check independently of the validator. Result: 75 of 75 profiles pass; 2,024 course placements, 112 distinct course codes, 0 unknown codes.
+`python scripts/verify_all_75_profiles.py` re-computes each check independently of the validator. Result (6 Dec 2026): 75 of 75 profiles pass all core validity, safety, determinism, and goal-coverage checks (`C01–C10`, `C13–C16`), across 1,997 course placements and 115 distinct codes (0 unknown codes); 68 of 75 pass all 16 checks (6 parity-deferred backlogs in `C11`, 1 MME cutoff explanation in `C12`).
 
 | Check | Pass | Not applicable |
 |---|---|---|
@@ -264,12 +265,14 @@ The thresholds are design defaults, not institute rules.
 
 | Metric | Measured now | Result |
 |---|---|---|
-| Plans valid for all profiles | Verifier | 75 of 75 |
-| Unknown course codes in plans | Verifier | 0 in 2,024 placements |
+| Plans valid (core checks C01–C10, C13–C16) | Verifier | 75 of 75 (68 of 75 incl. C11/C12) |
+| Unknown course codes in plans | Verifier | 0 in 1,997 placements |
 | Student limits respected | Verifier | All applicable profiles |
 | Same input gives same plan | Verifier | 75 of 75 |
 | Clash profiles flagged with remediation | Verifier | 8 of 8 |
-| Automated tests | `pytest` | 198 passed |
+| Automated tests | `pytest` (in `ebuddy_app`) | 768 passed, 1 skipped (765 subtests) |
+| Live LLM & embeddings (`gpt-5.4-mini`) | `scripts/llm_smoke.py` | 27 / 27 live calls, 0 fallbacks |
+| Clean `prototype/` start & `linux/arm64` | `deployment_check.md` | 28.97 s / arm64 `/health` 200 |
 | Blocked prompts reaching the model | Test | 0 |
 | Learning gain, plan adherence, student trust | Not measured | Needs a pilot with real students |
 
@@ -312,6 +315,6 @@ Adminer login: system PostgreSQL, server `db`, user `ebuddy_user`, password `ebu
 
 ## 6. What was and was not verified
 
-Verified during development: 198 automated tests; the 75-profile verifier; the Docker stack building and starting with health, web app and Adminer responding; a direct database edit being re-planned; reset. Details and exact commands are in `docs/CHANGELOG_RUN.md`.
+Verified (6 Dec 2026): `768` automated tests (`1` skipped, `765` subtests) in `ebuddy_app`; 75-profile verifier (`75/75` core checks, `68/75` incl. `C11`/`C12`); 27/27 live LLM and 768-dim embedding smoke calls on `openai/gpt-5.4-mini` (`docs/evaluation/live_llm_report.md`); clean standalone `prototype/` start in `28.97 s` and `linux/arm64` image build + `--network none` `/health` 200 (`docs/evaluation/deployment_check.md`); 10 live chat cases + live add-a-course; direct database edit via Adminer re-planned within ~2 s; reset (`15,631` rows).
 
-Not verified: a live LLM provider; the unmodified Dockerfile `pip` step outside the development sandbox (a certificate override was needed there); link health of resources; the browser check was not repeated after the final planner fixes; the demo path above was exercised through the API and an earlier browser run, not rehearsed end to end against the final build.
+Not verified: real student survey responses (`0` collected) or usability pilot; link health of all external URLs; final demo video (recorded by hand).
