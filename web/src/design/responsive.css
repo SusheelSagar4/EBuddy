@@ -58,3 +58,20 @@
    Some blocks set a display (grid, flex) that would beat the hidden attribute; once the level check starts,
    its intro must step aside instead of sitting above every question. */
 .dg-intro[hidden], #dg-restart[hidden], .filters[hidden] { display: none !important; }
+
+/* ------------------------------------------------------------------ Learn & practise: even spacing
+   Course cards: the lecture links follow the skills directly (they were pushed to the bottom of a tall card,
+   leaving a hole); only the Mark as done row sits at the bottom. Goal-skill resources: every row the same
+   compact height, the "also ..." chips on the meta line, and the two skill cards no longer stretched to match. */
+.course-tile .res { margin-top: 4px; }
+.course-tile .tile-foot { margin-top: auto; }
+.sr-grid { align-items: start; gap: 28px 32px; }
+.sr-card { gap: 8px; }
+.sr-group { margin-top: 8px; }
+.sr-group + .sr-group { margin-top: 16px; }
+.sr-list > .sr-row, .sr-row { padding: 8px 0; align-items: center; min-height: 52px; }
+.sr-list > .sr-row:first-child { padding-top: 6px; }
+.sr-main { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; row-gap: 2px; }
+.sr-main .sr-title { flex: 1 1 100%; }
+.sr-tags { margin-top: 0; }
+.sr-row .done-btn { width: 30px; height: 30px; }

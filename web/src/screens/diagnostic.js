@@ -56,6 +56,9 @@ export function renderDiagnostic(container, state) {
     document.getElementById('dg-intro').hidden = true;
     document.getElementById('dg-restart').hidden = false;
     before = levels(await api.getProgress(state.studentId).catch(() => null));
+    // the button sat low on a long page: bring the question into view so the click visibly does something
+    body.innerHTML = '<div class="loading-state">Starting the check…</div>';
+    document.getElementById('dg-restart').scrollIntoView({ block: 'start', behavior: 'smooth' });
     try { await api.startDiagnostic(state.studentId); next(); } catch (err) { body.innerHTML = errorBox(err); }
   };
   document.getElementById('dg-start').addEventListener('click', startCheck);

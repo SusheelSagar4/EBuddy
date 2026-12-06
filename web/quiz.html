@@ -7,7 +7,8 @@
   <title>Quiz · Ebuddy</title>
   <script>
     // apply the saved theme before first paint (no flash); storage may be blocked
-    try { var t = localStorage.getItem('ebuddy_theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+    document.documentElement.dataset.theme = 'light';   // light by default; dark only when picked with the toggle
+    try { var t = localStorage.getItem('ebuddy_theme'); if (t === 'dark') document.documentElement.dataset.theme = 'dark'; } catch (e) {}
   </script>
   <link rel="icon" type="image/svg+xml" href="./assets/logo-mark.svg">
   <link rel="stylesheet" href="./src/design/style.css">
