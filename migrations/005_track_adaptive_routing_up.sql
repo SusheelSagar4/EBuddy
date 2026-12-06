@@ -1,6 +1,6 @@
 -- =============================================================================
 -- Migration 005 (UP): Partition Adaptive Routing Tables by (student_id, track_id)
--- Supports independent adaptive state across tracks ('sde' and 'da').
+-- Supports independent adaptive state across tracks ('sde', 'da', etc.).
 -- =============================================================================
 
 ALTER TABLE student.student_tier

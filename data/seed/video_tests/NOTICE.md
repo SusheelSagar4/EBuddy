@@ -41,3 +41,16 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 ## 5. Legacy Project Data (`legacy project data (origin not recorded)`)
 - **Items in bank:** 28 MCQs (`MCQ_DA_L_*`), imported and blind-verified (`dual_llm_consensus`) from the 47-row legacy workbook `da/archive/legacy_roadmap/data/Data_Analyst_Questions.xlsx` (`da/archive/legacy_roadmap/output/quiz/01_question_bank.csv`).
 - **Provenance & Licence:** `origin not recorded` — the legacy workbook and `data/sources.csv` do not record an upstream author or licence, so no open-source licence (such as `CC BY 4.0`) is claimed for these 28 items.
+
+---
+
+## AI/ML Track Step Quiz Notices & Attributions
+Added during AI/ML Track Rebuild (2026-12-05T10:43:57+00:00). Every external AI/ML MCQ in `data/seed/video_tests/questions.json` comes from existing curated EBuddy banks (`CC BY 4.0`) or `MIT`-licensed HuggingFace datasets:
+
+- **EBuddy AI/ML Verified Bank (v1)** (`CC BY 4.0`): 188 MCQs
+- **EBuddy DA Curated Bank** (`CC BY 4.0`): 1 MCQ (4 legacy DA items deduplicated against `MCQ_DA_L_*`)
+- **MMLU (college_computer_science)** (`MIT`): 3 MCQs
+- **MMLU (high_school_mathematics)** (`MIT`): 2 MCQs
+- **MMLU (high_school_statistics)** (`MIT`): 7 MCQs
+- **MMLU (machine_learning)** (`MIT`): 10 MCQs
+- **coding-mcq-reasoning (HuggingFace)** (`MIT`): 91 MCQs

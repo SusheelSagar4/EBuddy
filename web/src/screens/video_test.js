@@ -97,19 +97,28 @@ export function renderVideoTest(container, state, navigate) {
       const res = await api.listVideoTests(state.studentId, reqDomain);
       const tests = res.tests || [];
       const activeDomain = res.domain || reqDomain || 'sde';
-      const domainMeta = {
-        da: ['Data Analyst Topic Quizzes', 'Every Data Analyst step has a reviewable concept-aligned MCQ quiz.'],
-        upsc: ['UPSC Topic Quizzes', 'Every UPSC step has a reviewable topic-aligned MCQ quiz.'],
-        hs_ee: ['Higher Studies (EE) Topic Quizzes', 'Every EE Higher Studies step has a reviewable concept-aligned MCQ quiz.'],
-        hs_mme: ['Higher Studies (MME) Topic Quizzes', 'Every MME Higher Studies step has a reviewable concept-aligned MCQ quiz.'],
+      const TITLE_BY_DOMAIN = {
+        da: 'Data Analyst Topic Quizzes',
+        aiml: 'AI & Machine Learning Topic Quizzes',
+        upsc: 'UPSC Topic Quizzes',
+        hs_ee: 'Higher Studies (EE) Topic Quizzes',
+        hs_mme: 'Higher Studies (MME) Topic Quizzes',
+        sde: 'SDE Topic Quizzes',
       };
-      const [vtTitle, vtSub] = domainMeta[activeDomain] || ['SDE Topic Quizzes', 'Every SDE video playlist has a reviewable concept-aligned MCQ quiz.'];
+      const SUB_BY_DOMAIN = {
+        da: 'Every Data Analyst step has a reviewable concept-aligned MCQ quiz.',
+        aiml: 'Every AI & Machine Learning step playlist has a reviewable concept-aligned MCQ quiz.',
+        upsc: 'Every UPSC step has a reviewable topic-aligned MCQ quiz.',
+        hs_ee: 'Every EE Higher Studies step has a reviewable concept-aligned MCQ quiz.',
+        hs_mme: 'Every MME Higher Studies step has a reviewable concept-aligned MCQ quiz.',
+        sde: 'Every SDE video playlist has a reviewable concept-aligned MCQ quiz.',
+      };
       root.className = '';
       root.innerHTML = `
         ${pageHeader({
           eyebrow: 'Video-wise MCQ Tests',
-          title: vtTitle,
-          subtitle: vtSub,
+          title: TITLE_BY_DOMAIN[activeDomain] || 'Topic Quizzes',
+          subtitle: SUB_BY_DOMAIN[activeDomain] || 'Every step playlist has a reviewable concept-aligned MCQ quiz.',
           actions: '<a class="btn btn-outline" href="#learn">← Back to Learn</a>',
         })}
         ${tests.length ? `<div class="grid-2">${tests.slice(0, 105).map((t) => `
@@ -751,7 +760,7 @@ export function renderVideoTest(container, state, navigate) {
         }
         offerConfirmMsg = (res && res.message) || 'Updated.';
         draw();
-      });
+      }, review.track_id || review.domain || (review.adaptive_state && (review.adaptive_state.track_id || review.adaptive_state.domain)) || null);
     }
 
     draw();

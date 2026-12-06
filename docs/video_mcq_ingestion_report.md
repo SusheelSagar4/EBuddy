@@ -53,6 +53,24 @@
 | `CONCEPT_SDE_BACKEND_DOCKER` | Backend APIs, Auth & Containers (Docker) | 6 | 6 | 4 | 3 | 13 | **16** |
 | `CONCEPT_SDE_INTERVIEW_READINESS` | Engineering Best Practices & Technical Interview Readiness | 2 | 0 | 0 | 2 | 0 | **2** |
 
+---
+
+## AI/ML Step MCQ Ingestion & Verification Summary
+*Updated at 2026-12-05T10:43:57+00:00 by `scripts/build_aiml_step_tests.py`.*
+- **Active AI/ML MCQs stored (`domain="aiml"`):** 302 across 16 published steps (4 legacy DA items deduplicated against `MCQ_DA_L_*`; all sourced & verified; 0 synthetic/LLM placeholders)
+
+| Source (Licence) | Count |
+|---|---|
+| EBuddy AI/ML Verified Bank (v1) (CC BY 4.0) | 188 |
+| EBuddy DA Curated Bank (CC BY 4.0) | 1 |
+| MMLU (college_computer_science) (MIT) | 3 |
+| MMLU (high_school_mathematics) (MIT) | 2 |
+| MMLU (high_school_statistics) (MIT) | 7 |
+| MMLU (machine_learning) (MIT) | 10 |
+| coding-mcq-reasoning (HuggingFace) (MIT) | 91 |
+
+---
+
 ## 4. Data Analyst (DA) Counts per Concept
 | Concept ID | Concept Name | Easy | Medium | Hard | Sourced | Generated | Total |
 |---|---|---|---|---|---|---|---|

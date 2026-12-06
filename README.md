@@ -198,7 +198,7 @@ Behaviour API clients should know:
 | `data/seed/student/` | 75 synthetic profiles: transcript with grades, goals, declared interests, evidence with reliability tier, constraints |
 | `data/seed/personas/<id>/students.csv` | Per-persona rosters used by the conformance tests |
 | `data/seed/core_to_core`, `mba`, `core_to_mba`, `core_to_mtech` | Feature-module seeds from earlier work |
-| `data/seed/video_tests/` | Canonical concepts (55: 35 SDE + 20 DA), verified 4-option MCQs (758: MIT + `CC BY 4.0 (Generated)` + 28 legacy DA items with `origin not recorded`, `NOTICE.md`), `video_concept_map.json` (156 Excel-step links across 165 playlists), and `video_tests.json` (55 step pools; 34/35 SDE published, 18/20 DA published) |
+| `data/seed/video_tests/` | Canonical concepts (96: 35 SDE + 20 DA + 21 AI/ML + 20 UPSC), verified 4-option MCQs (1,260: MIT + `CC BY 4.0` + `CC BY 4.0 (Generated)` + 28 legacy DA items with `origin not recorded` + 200 user-provided UPSC items, `NOTICE.md`), `video_concept_map.json` (224 step links), and `video_tests.json` (96 step pools; 34/35 SDE, 18/20 DA, 16/21 AI/ML, 20/20 UPSC published) |
 | `sde/`, `da/`, `aiml/` | Career tracks: `data/` (source workbooks), `scripts/` (pipelines), `output/{curriculum,events,quiz}/` (generated CSVs read by the app) |
 
 Career tracks as loaded by `app/kb/track_repo.py`:
@@ -207,7 +207,7 @@ Career tracks as loaded by `app/kb/track_repo.py`:
 |---|---|---|---|---|
 | SDE | 8 | 105 | 41 | 1,193 unique practice problems (links) + 34 published step MCQ pools |
 | Data Analyst | 5 | 60 (20 steps × A/B/C) | 35 | 47-question bank + 18 published step MCQ pools |
-| AI/ML | 6 | 55 | 62 | none yet |
+| AI/ML | 6 | 63 (21 steps × 3 tiers) | 62 | 302-question step bank (`STEST_AIML_01`..`21`, 16 published, plus legacy `/api/v2/quizzes`) |
 
 Regenerate the track CSVs from their workbooks, or the profiles:
 
@@ -728,12 +728,14 @@ $response | ConvertTo-Json -Depth 5
 
 ---
 
-## 14. Video-Wise MCQ Tests (`SDE` & `Data Analyst`, roadmap-step driven)
+## 14. Video-Wise MCQ Tests (`SDE`, `Data Analyst`, `AI/ML` & `UPSC`, Roadmap-Step Driven)
 
-Each step in [`data/source/SDE_Prep_Roadmap_with_Playlists.xlsx`](data/source/SDE_Prep_Roadmap_with_Playlists.xlsx) (`35` steps, `105` A/B/C playlists) and [`data/source/Data_Analyst_Roadmap_with_Playlists.xlsx`](data/source/Data_Analyst_Roadmap_with_Playlists.xlsx) (`20` steps, `60` A/B/C playlists; optional full courses listed in the workbook's `Notes` sheet are not part of the tiered A/B/C pools) maps deterministically (`Step -> Concept -> Verified Step Pool`) to one shared step checkpoint quiz (`kb.video_test`: `STEST_SDE_01`..`STEST_SDE_35` and `STEST_DA_01`..`STEST_DA_20`). Playlists `A`, `B`, and `C` of the same step share one pool (`15–20` MCQs) and attempt history, drawing a balanced `10`-question subset across all Excel sub-topics (~40% easy / ~40% medium / ~20% hard, with SDE Step 1/Step 28 language filtering) on each attempt. Submitting updates `topic_test` skill evidence and re-plans.
+Each step in [`data/source/SDE_Prep_Roadmap_with_Playlists.xlsx`](data/source/SDE_Prep_Roadmap_with_Playlists.xlsx) (`35` steps, `105` A/B/C playlists), [`data/source/Data_Analyst_Roadmap_with_Playlists.xlsx`](data/source/Data_Analyst_Roadmap_with_Playlists.xlsx) (`20` steps, `60` A/B/C playlists; optional full courses listed in the workbook's `Notes` sheet are not part of the tiered A/B/C pools), [`data/source/AI_ML_Roadmap_with_Playlists.xlsx`](data/source/AI_ML_Roadmap_with_Playlists.xlsx) (`21` steps, `63` A/B/C playlists), and `data/source/upsc/upsc_roadmap_playlists.xlsx` (`20` steps, Tier A) maps deterministically (`Step -> Concept -> Verified Step Pool`) to one shared step checkpoint quiz (`kb.video_test`: `STEST_SDE_01`..`STEST_SDE_35`, `STEST_DA_01`..`STEST_DA_20`, `STEST_AIML_01`..`STEST_AIML_21`, and `STEST_UPSC_01`..`STEST_UPSC_20`). Playlists `A`, `B`, and `C` of the same step share one pool (`12–20` MCQs) and attempt history, drawing a balanced `10`-question subset across all Excel sub-topics (~40% easy / ~40% medium / ~20% hard, with SDE Step 1/Step 28 language filtering) on each attempt. Submitting updates `topic_test` skill evidence and re-plans.
+
+For AI/ML learners looking for optional theory-heavy / full university courses beyond the 3 tiers (`Notes` sheet of the Excel): Stanford CS229 Machine Learning, Cornell CS4780 Machine Learning for Intelligent Systems, and Cornell CS5787 Applied Machine Learning.
 
 ### Schema, Migrations & Seeding
-- Reversible SQL migrations `001`–`005` in `migrations/` (also mirrored in `docker/init.sql`) define `kb.concept`, `kb.mcq_question` (with `sub_topic`, `language_tag`, `question_type`, and provenance/verification columns), `kb.mcq_option` (single-correct partial unique index `uq_mcq_one_correct_option`), `kb.mcq_question_concept`, `kb.video_concept_map`, `kb.video_test` (`step_number`, `subtopics`, `draw_count`, `test_mode`), `kb.video_test_question`, `student.video_test_attempt`, `student.video_test_attempt_answer`, and track-partitioned (`track_id IN ('sde', 'da')`) `student.student_tier`, `student.student_offer`, and `student.student_revision`.
+- Reversible SQL migrations `001`–`008` in `migrations/` (also mirrored in `docker/init.sql`) define `kb.concept`, `kb.mcq_question` (with `sub_topic`, `language_tag`, `question_type`, and provenance/verification columns), `kb.mcq_option` (single-correct partial unique index `uq_mcq_one_correct_option`), `kb.mcq_question_concept`, `kb.video_concept_map`, `kb.video_test` (`step_number`, `subtopics`, `draw_count`, `test_mode`), `kb.video_test_question`, `student.video_test_attempt`, `student.video_test_attempt_answer`, and track-partitioned (`track_id IN ('sde', 'da', 'aiml', 'upsc')`) `student.student_tier`, `student.student_offer`, and `student.student_revision`.
 - Apply migrations or validate seed files:
 
 ```bash
@@ -760,7 +762,7 @@ python scripts/fill_step_pools.py --target-per-step 16 --min-per-subtopic 2
 python scripts/map_videos_to_concepts.py --min-pool 12 --target-pool 20 --draw-count 10
 ```
 
-- **Publish gate (`pool >= 12` and `min_per_subtopic >= 2`):** A technical step publishes (`is_published=true`) only when its verified pool has `>= 12` questions AND every sub-topic in `what_to_cover` has `>= 2` verified questions. All `34` technical SDE steps (`STEST_SDE_01`..`STEST_SDE_34`; Step `35` intentionally unpublished) and all `18` technical DA steps (`STEST_DA_01`..`STEST_DA_18`; Steps `19` Portfolio projects and `20` Interview preparation intentionally unpublished with `"No test for this step"`) are published. Reports are written to `docs/video_mcq_ingestion_report.md` and `docs/video_concept_mapping_report.md`.
+- **Publish gate (`pool >= 12` and `min_per_subtopic >= 2`):** A technical step publishes (`is_published=true`) only when its verified pool has `>= 12` questions AND every sub-topic in `what_to_cover` has `>= 2` verified questions. All `34` technical SDE steps (`STEST_SDE_01`..`STEST_SDE_34`; Step `35` intentionally unpublished) and all `18` technical DA steps (`STEST_DA_01`..`STEST_DA_18`; Steps `19` Portfolio projects and `20` Interview preparation intentionally unpublished with `"No test for this step"`) are published. For AI/ML, `16` technical steps are published (`pool >= 12` and `>= 2` per sub-topic), while Steps `20` & `21` (capstone projects / interview prep) are intentionally unpublished and Steps `6`, `14`, `18` remain unpublished without an LLM key for niche sub-topic gaps. Reports are written to `docs/video_mcq_ingestion_report.md` and `docs/video_concept_mapping_report.md`.
 
 ### Backend API & Verification
 - Endpoints under `app/api/video_tests.py` (ownership checked, no pre-submission answer/explanation leakage, seed-reproducible sub-topic balanced draws, idempotent re-submission, 30 submits/min sliding-window rate limit):
@@ -777,10 +779,10 @@ python scripts/map_videos_to_concepts.py --min-pool 12 --target-pool 20 --draw-c
   - `POST /api/v2/students/{student_id}/offers/{offer_id}/decline`
   - `POST /api/v2/students/{student_id}/revision/complete` (accepts `track_id`)
 
-### Adaptive Routing Flow (`SDE` & `Data Analyst`, partitioned per track)
+### Adaptive Routing Flow (`SDE`, `Data Analyst`, `AI/ML` & `UPSC`, partitioned per track)
 - Each MCQ in `data/seed/video_tests/questions.json` is rule-tagged via `scripts/audit_items.py` (`conceptual`, `applied`, or `unknown`), stored in `kb.mcq_question.question_type` (Migration `004`). `_draw_balanced_from_pool` draws up to `4` conceptual and `4` applied items per test alongside sub-topic and difficulty balance, falling back cleanly on pools with fewer items of a type.
-- Submitted attempts store `conceptual_pct`, `applied_pct` (`NULL` when `< MIN_TYPE_QUESTIONS`), `conceptual_n`, and `applied_n`. Student tier (`A` | `B` | `C`, default `A`), pending/resolved offers (`student.student_offer`), and active step revisions (`student.student_revision`) are partitioned by `(student_id, track_id)` via Migration `005`, so SDE and DA adaptive states are completely independent for the same student.
-- Post-submit offer rules (strictly excluding SDE Step `27` mixed / Step `35` no-test, and DA Steps `19` / `20` no-test) evaluate per track in priority order **`SWITCH -> RETURN -> RELEARN`** (at most one active pending offer per track, no duplicate `(student, track, kind)`, higher priority expires older lower-priority pending offers on that track; resolving any offer resets that track's streak):
+- Submitted attempts store `conceptual_pct`, `applied_pct` (`NULL` when `< MIN_TYPE_QUESTIONS`), `conceptual_n`, and `applied_n`. Student tier (`A` | `B` | `C`, default `A`), pending/resolved offers (`student.student_offer`), and active step revisions (`student.student_revision`) are partitioned by `(student_id, track_id)` via Migration `005`/`007`/`008`, so SDE, DA, AI/ML, and UPSC adaptive states are completely independent for the same student.
+- Post-submit offer rules (strictly excluding SDE Step `27` mixed / Step `35` no-test, DA Steps `19` / `20`, and AI/ML Steps `20` / `21`) evaluate per track in priority order **`SWITCH -> RETURN -> RELEARN`** (at most one active pending offer per track, no duplicate `(student, track, kind)`, higher priority expires older lower-priority pending offers on that track; resolving any offer resets that track's streak):
   - **SWITCH:** `STREAK_LEN` (`2`) consecutive qualifying step tests below `SWITCH_BELOW` (`50%`) — weighted `conceptual_pct < SWITCH_BELOW` -> Tier `B` *Conceptual / alternative explanation* (also when both are weak, unless already on `B`), weighted `applied_pct < SWITCH_BELOW` -> Tier `C` *Practice-oriented*, or overall `< SWITCH_BELOW` fallback (Tier `B`) when type data is absent (`< MIN_TYPE_QUESTIONS`); never offers the active tier.
   - **RETURN:** On Tier `B` or `C` with `STREAK_LEN` (`2`) consecutive qualifying step tests `>= RETURN_AT_OR_ABOVE` (`60%`) since the last offer resolution -> Tier `A`.
   - **RELEARN:** Overall score strictly below `RELEARN_BELOW` (`30%`) -> marks that step for `Revision` with weak sub-topics and places later steps `On hold` until re-attempt or `Done revising, continue` / `Move ahead`.

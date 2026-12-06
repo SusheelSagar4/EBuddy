@@ -294,6 +294,7 @@ export function renderLearn(container, state) {
         api.quizIndex().catch(() => null),
         api.listVideoTests(state.studentId, null).catch(() => null),
       ]);
+      const vtDomain = d.track && ['sde', 'da', 'aiml', 'upsc', 'hs_ee', 'hs_mme'].includes(d.track.track_id) ? d.track.track_id : null;
       const quizzes = qz && qz.resources;
       const trackDomain = (d.track && d.track.track_id) || 'sde';
       const videoTests = (vtRes && vtRes.tests) || [];
@@ -321,7 +322,7 @@ export function renderLearn(container, state) {
         ${(d.goal_skill_resources || []).length ? wsPart('career', 'Goal skills', goalSkillSection(d)) : ''}`;
 
       wireTabs(body);
-      wireAdaptiveActions(body, api, state.studentId, (res) => load(res && res.message ? res.message : ''));
+      wireAdaptiveActions(body, api, state.studentId, (res) => load(res && res.message ? res.message : ''), vtDomain);
       // learn which Learn ticks are the same items as My plan's, then redraw the ticks to match
       api.getPlanV2(state.studentId).then((p) => { registerPlanTwins(p); syncDoneButtons(body); }).catch(() => {});
 
@@ -334,6 +335,7 @@ export function renderLearn(container, state) {
         }
         const now = Date.now();
         if (now - lastRefreshAt < 300) return;
+        if (!vtDomain) return;
         lastRefreshAt = now;
         try {
           const fresh = await api.listVideoTests(state.studentId, trackDomain);

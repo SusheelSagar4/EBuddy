@@ -74,10 +74,11 @@ def is_pull_forward_enabled(track_id: str) -> bool:
     return bool(PULL_FORWARD_ENABLED)
 
 
-# Per-track enabled adaptive offer kinds (SDE/DA: all; UPSC: RELEARN only, no tier switching)
+# Per-track enabled adaptive offer kinds (SDE/DA/AIML: all; UPSC: RELEARN only, no tier switching)
 ENABLED_OFFER_KINDS_BY_TRACK: dict[str, frozenset[str]] = {
     "sde": frozenset({"relearn", "switch", "return"}),
     "da": frozenset({"relearn", "switch", "return"}),
+    "aiml": frozenset({"relearn", "switch", "return"}),
     "upsc": frozenset({"relearn"}),
     "hs_ee": frozenset({"relearn", "switch", "return"}),
     "hs_mme": frozenset({"relearn", "switch", "return"}),

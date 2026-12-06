@@ -1231,8 +1231,8 @@ class Planner(IPlanner):
 
     def _plan_track(self, track, goal, student, items, sem_credits, weekly_cap, state_map, semesters, multi, advisories, gaps, adaptive_state: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         tid = track["track_id"]
-        is_tiered = tid in ("sde", "da", "hs_ee", "hs_mme")
-        has_adaptive = tid in ("sde", "da", "upsc", "hs_ee", "hs_mme")
+        is_tiered = tid in ("sde", "da", "aiml", "hs_ee", "hs_mme")
+        has_adaptive = tid in ("sde", "da", "aiml", "upsc", "hs_ee", "hs_mme")
         adaptive_tier = ((adaptive_state or {}).get("tier") or "A") if is_tiered else "A"
         adaptive_rev = (adaptive_state or {}).get("active_revision") if has_adaptive else None
         completed_steps = (adaptive_state or {}).get("completed_steps") or {} if has_adaptive else {}
@@ -1317,7 +1317,7 @@ class Planner(IPlanner):
             if beyond or not (is_now or not multi):
                 continue
             # Current phase: one starting resource (KB link) and one active-practice item
-            if tid in ("sde", "da", "upsc", "hs_ee", "hs_mme"):
+            if tid in ("sde", "da", "aiml", "upsc", "hs_ee", "hs_mme"):
                 # Pick first step in phase that isn't completed yet (falling back to first step), honoring student tier
                 res = None
                 step_groups: Dict[int, List[Dict[str, Any]]] = {}
@@ -1325,8 +1325,11 @@ class Planner(IPlanner):
                 prefix_r = f"{tid.upper()}-R"
                 for r in ph["resources"]:
                     rid = str(r.get("resource_id") or "")
-                    tail = rid[len(prefix_r):len(prefix_r) + 2] if rid.startswith(prefix_r) else ""
-                    sn = int(tail) if len(tail) == 2 and tail.isdigit() else 0
+                    if r.get("step_number") is not None:
+                        sn = int(r["step_number"])
+                    else:
+                        tail = rid[len(prefix_r):len(prefix_r) + 2] if rid.startswith(prefix_r) else ""
+                        sn = int(tail) if len(tail) == 2 and tail.isdigit() else 0
                     if sn not in step_groups:
                         step_groups[sn] = []
                         step_order_list.append(sn)
@@ -1518,7 +1521,7 @@ class Planner(IPlanner):
         return {
             "track_id": tid, "track_name": track["name"],
             "tier": adaptive_tier if is_tiered else None,
-            "active_revision": adaptive_rev if is_tiered else None,
+            "active_revision": adaptive_rev if has_adaptive else None,
             "phase_status": [
                 {
                     **s,

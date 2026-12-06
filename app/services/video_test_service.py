@@ -338,7 +338,7 @@ class VideoTestService:
         if domain == "startup":
             return []
         self._ensure_student_loaded(student_id)
-        if domain in ("sde", "da", "upsc", "hs_ee", "hs_mme"):
+        if domain in ("sde", "da", "aiml", "upsc", "hs_ee", "hs_mme"):
             active_tier = adaptive_routing_service.get_tier(student_id, track_id=domain)
             active_rev = adaptive_routing_service.get_active_revision(student_id, track_id=domain)
         else:
@@ -368,7 +368,7 @@ class VideoTestService:
             # Effective video for display: completed steps keep their submitted tier; upcoming steps use active_tier
             eff_tier = latest_tier if submitted else active_tier
             eff_vid = vid
-            if domain in ("sde", "da", "upsc", "hs_ee", "hs_mme") and step_num is not None:
+            if domain in ("sde", "da", "aiml", "upsc", "hs_ee", "hs_mme") and step_num is not None:
                 cand_vid = f"{domain.upper()}-R{int(step_num):02d}{eff_tier}"
                 if video_test_repo.get_video(cand_vid):
                     eff_vid = cand_vid
@@ -1045,7 +1045,7 @@ class VideoTestService:
             for aid in self._student_attempts.get(student_id, [])
             if aid in self._attempts_by_id
         ]
-        test_domain = test.get("domain") or "sde"
+        test_domain = test.get("domain") or ("aiml" if str(att.get("video_id") or "").startswith("AIML-R") else "sde")
         adaptive_state = adaptive_routing_service.get_adaptive_state(student_id, all_student_atts, track_id=test_domain)
         matching_offer = next(
             (o for o in adaptive_state.get("pending_offers", []) if o.get("source_attempt_id") == att["attempt_id"]),
@@ -1055,6 +1055,8 @@ class VideoTestService:
             "attempt_id": att["attempt_id"],
             "test_id": att["test_id"],
             "video_id": att["video_id"],
+            "domain": test_domain,
+            "track_id": test_domain,
             "step_number": test.get("step_number") or vmeta.get("step_number"),
             "title": test.get("title", f"Video Quiz {att['video_id']}"),
             "status": att["status"],

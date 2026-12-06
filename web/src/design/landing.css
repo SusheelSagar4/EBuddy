@@ -80,7 +80,7 @@ body.landing-mode { overflow-x: clip; }
   border-color: var(--ld-ink);
 }
 .ld-pill.solid { background: var(--ld-ink); color: var(--bg-page); border-color: var(--ld-ink); }
-.ld-pill.icon { width: 36px; padding: 0; justify-content: center; }
+.ld-pill.icon { width: 44px; height: 44px; min-height: 44px; padding: 0; justify-content: center; font-size: 1.4rem; line-height: 1; }
 .ld-pill .ld-dot { width: 13px; height: 13px; border-radius: 50%; background: var(--glow); box-shadow: 5px 0 0 -2px var(--glow2); margin-right: 4px; }
 .ld-pill:focus-visible, .ld-btn:focus-visible, .ld-rail button:focus-visible { outline: 3px solid var(--glow); outline-offset: 2px; }
 

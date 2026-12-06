@@ -51,7 +51,7 @@ def test_three_career_tracks_are_first_class_goals():
     stats = track_repo.stats()
     assert stats["sde"]["phases"] == 8 and stats["sde"]["events"] == 41 and stats["sde"]["practice_problems"] == 1193
     assert stats["da"]["phases"] == 5 and stats["da"]["questions"] == 47 and stats["da"]["events"] == 35
-    assert stats["aiml"]["phases"] == 6 and stats["aiml"]["resources"] == 55 and stats["aiml"]["events"] == 62
+    assert stats["aiml"]["phases"] == 6 and stats["aiml"]["resources"] == 63 and stats["aiml"]["events"] == 62
     for pid, goal in (("sde_career", "GOAL_TRACK_SDE"), ("da_career", "GOAL_TRACK_DA"), ("aiml_career", "GOAL_TRACK_AIML")):
         assert persona_registry.get(pid).spec.goal_id == goal
     goals = {g["goal_id"]: g for g in client.get("/api/v2/goals?programme_id=BTECH_EE").json()["goals"]}

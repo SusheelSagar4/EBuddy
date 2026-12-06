@@ -213,8 +213,38 @@ def load_student_attempts(student_id: str, video_id: Optional[str] = None) -> Li
     return _run(_q, default=[]) or []
 
 
-def load_student_tier(student_id: str, track_id: str = "sde") -> Optional[Dict[str, Any]]:
-    tid = (track_id or "sde").strip().lower()
+def load_student_tiers(student_id: str) -> List[Dict[str, Any]]:
+    def _q(cur):
+        cur.execute(
+            """
+            SELECT student_id, track_id, tier, streak_reset_at, updated_at
+            FROM student.student_tier
+            WHERE student_id = %s
+            """,
+            (student_id,),
+        )
+        out: List[Dict[str, Any]] = []
+        for row in cur.fetchall():
+            tid = row[1] or "sde"
+            out.append({
+                "student_id": row[0],
+                "track_id": tid,
+                "domain": tid,
+                "tier": row[2] or "A",
+                "streak_reset_at": row[3].isoformat() if row[3] is not None else None,
+                "updated_at": row[4].isoformat() if row[4] is not None else None,
+            })
+        return out
+
+    return _run(_q, default=[]) or []
+
+
+def load_student_tier(
+    student_id: str,
+    track_id: str = "sde",
+    domain: Optional[str] = None,
+) -> Optional[Dict[str, Any]]:
+    tid = (domain or track_id or "sde").strip().lower()
 
     def _q(cur):
         cur.execute(
@@ -228,9 +258,11 @@ def load_student_tier(student_id: str, track_id: str = "sde") -> Optional[Dict[s
         row = cur.fetchone()
         if not row:
             return None
+        rtid = row[1] or tid
         return {
             "student_id": row[0],
-            "track_id": row[1] or tid,
+            "track_id": rtid,
+            "domain": rtid,
             "tier": row[2] or "A",
             "streak_reset_at": row[3].isoformat() if row[3] is not None else None,
             "updated_at": row[4].isoformat() if row[4] is not None else None,
@@ -244,8 +276,9 @@ def upsert_student_tier(
     tier: str,
     streak_reset_at: Optional[str] = None,
     track_id: str = "sde",
+    domain: Optional[str] = None,
 ) -> bool:
-    tid = (track_id or "sde").strip().lower()
+    tid = (domain or track_id or "sde").strip().lower()
 
     def _q(cur):
         cur.execute(
@@ -264,8 +297,13 @@ def upsert_student_tier(
     return bool(_run(_q, default=False))
 
 
-def load_student_offers(student_id: str, track_id: Optional[str] = "sde") -> List[Dict[str, Any]]:
-    tid = (track_id or "sde").strip().lower() if track_id else None
+def load_student_offers(
+    student_id: str,
+    track_id: Optional[str] = "sde",
+    domain: Optional[str] = None,
+) -> List[Dict[str, Any]]:
+    eff = domain if domain is not None else track_id
+    tid = (eff or "sde").strip().lower() if eff else None
 
     def _q(cur):
         if tid:
@@ -294,6 +332,9 @@ def load_student_offers(student_id: str, track_id: Optional[str] = "sde") -> Lis
         out: List[Dict[str, Any]] = []
         for r in cur.fetchall():
             item = dict(zip(cols, r))
+            rtid = item.get("track_id") or "sde"
+            item["track_id"] = rtid
+            item["domain"] = rtid
             if isinstance(item.get("payload"), str):
                 item["payload"] = json.loads(item["payload"])
             item["payload"] = item.get("payload") or {}
@@ -307,7 +348,7 @@ def load_student_offers(student_id: str, track_id: Optional[str] = "sde") -> Lis
 
 
 def insert_student_offer(offer: Dict[str, Any]) -> bool:
-    tid = (offer.get("track_id") or "sde").strip().lower()
+    tid = (offer.get("track_id") or offer.get("domain") or "sde").strip().lower()
 
     def _q(cur):
         cur.execute(
@@ -359,8 +400,12 @@ def update_student_offer_status(
     return bool(_run(_q, default=False))
 
 
-def load_student_revisions(student_id: str, track_id: str = "sde") -> List[Dict[str, Any]]:
-    tid = (track_id or "sde").strip().lower()
+def load_student_revisions(
+    student_id: str,
+    track_id: str = "sde",
+    domain: Optional[str] = None,
+) -> List[Dict[str, Any]]:
+    tid = (domain or track_id or "sde").strip().lower()
 
     def _q(cur):
         cur.execute(
@@ -376,6 +421,9 @@ def load_student_revisions(student_id: str, track_id: str = "sde") -> List[Dict[
         out: List[Dict[str, Any]] = []
         for r in cur.fetchall():
             item = dict(zip(cols, r))
+            rtid = item.get("track_id") or tid
+            item["track_id"] = rtid
+            item["domain"] = rtid
             if isinstance(item.get("weak_subtopics"), str):
                 item["weak_subtopics"] = json.loads(item["weak_subtopics"])
             item["weak_subtopics"] = item.get("weak_subtopics") or []
@@ -395,8 +443,9 @@ def upsert_student_revision(
     weak_subtopics: List[str],
     source_offer_id: Optional[str] = None,
     track_id: str = "sde",
+    domain: Optional[str] = None,
 ) -> bool:
-    tid = (track_id or "sde").strip().lower()
+    tid = (domain or track_id or "sde").strip().lower()
 
     def _q(cur):
         cur.execute(

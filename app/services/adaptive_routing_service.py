@@ -44,16 +44,18 @@ KIND_PRIORITY: Dict[str, int] = {
 # Excluded steps per track:
 # - SDE Step 27 is mixed across concepts/projects; Step 35 has no MCQ test.
 # - DA Steps 19 & 20 are portfolio projects and interview prep (no MCQ tests).
+# - AI/ML Steps 20 & 21 are Projects & Kaggle / Interview preparation (no MCQ tests).
 EXCLUDED_STEPS_BY_TRACK: Dict[str, frozenset[int]] = {
     "sde": frozenset({27, 35}),
     "da": frozenset({19, 20}),
+    "aiml": frozenset({20, 21}),
     "upsc": frozenset(),
     "hs_ee": frozenset(),
     "hs_mme": frozenset(),
 }
 EXCLUDED_STEPS = EXCLUDED_STEPS_BY_TRACK["sde"]
 SUPPORTED_TRACKS = frozenset(EXCLUDED_STEPS_BY_TRACK.keys())
-TRACK_DISPLAY_NAMES: Dict[str, str] = {"sde": "SDE", "da": "Data Analyst", "upsc": "UPSC", "hs_ee": "Higher Studies (EE)", "hs_mme": "Higher Studies (MME)"}
+TRACK_DISPLAY_NAMES: Dict[str, str] = {"sde": "SDE", "da": "Data Analyst", "aiml": "AI/ML", "upsc": "UPSC", "hs_ee": "Higher Studies (EE)", "hs_mme": "Higher Studies (MME)"}
 
 
 def _repo():
@@ -129,12 +131,13 @@ class AdaptiveRoutingService:
         self._pre_reset_attempt_ids: Dict[Tuple[str, str], set[str]] = {}
 
     @staticmethod
-    def _norm_track(track_id: Optional[str]) -> str:
-        if track_id is None or not str(track_id).strip():
+    def _norm_track(track_id: Optional[str] = None, domain: Optional[str] = None) -> str:
+        raw = domain if domain is not None else track_id
+        if raw is None or not str(raw).strip():
             return "sde"
-        tid = str(track_id).strip().lower()
+        tid = str(raw).strip().lower()
         if tid not in SUPPORTED_TRACKS:
-            raise ValueError(f"Unsupported track_id: {track_id!r}")
+            raise ValueError(f"Unsupported track_id: {raw!r}")
         return tid
 
     def reset(self) -> None:
@@ -164,10 +167,11 @@ class AdaptiveRoutingService:
         offers = video_test_persistence.load_student_offers(student_id, track_id=tid)
         oids: List[str] = []
         for off in offers:
-            off_tid = self._norm_track(off.get("track_id") or tid)
+            off_tid = self._norm_track(off.get("track_id") or off.get("domain") or tid)
             if off_tid != tid:
                 continue
             off["track_id"] = off_tid
+            off["domain"] = off_tid
             oid = off["offer_id"]
             self._offers[oid] = off
             oids.append(oid)
@@ -175,22 +179,27 @@ class AdaptiveRoutingService:
 
         revs = video_test_persistence.load_student_revisions(student_id, track_id=tid)
         self._revisions_by_key[key] = {
-            int(r["step_number"]): {**r, "track_id": tid}
+            int(r["step_number"]): {**r, "track_id": tid, "domain": tid}
             for r in revs
-            if (r.get("track_id") or tid) == tid
+            if (r.get("track_id") or r.get("domain") or tid) == tid
         }
         self._pre_reset_attempt_ids.setdefault(key, set())
         self._loaded_keys.add(key)
         return key
 
-    def get_tier(self, student_id: str, track_id: str = "sde") -> str:
+    def get_tier(self, student_id: str, track_id: str = "sde", domain: Optional[str] = None) -> str:
         with self._lock:
-            key = self._ensure_loaded(student_id, track_id)
+            key = self._ensure_loaded(student_id, self._norm_track(track_id, domain))
             return self._tiers[key]["tier"]
 
-    def get_pending_offers(self, student_id: str, track_id: str = "sde") -> List[Dict[str, Any]]:
+    def get_pending_offers(
+        self,
+        student_id: str,
+        track_id: str = "sde",
+        domain: Optional[str] = None,
+    ) -> List[Dict[str, Any]]:
         with self._lock:
-            key = self._ensure_loaded(student_id, track_id)
+            key = self._ensure_loaded(student_id, self._norm_track(track_id, domain))
             oids = self._offers_by_key.get(key, [])
             return [
                 dict(self._offers[oid])
@@ -198,9 +207,15 @@ class AdaptiveRoutingService:
                 if oid in self._offers and self._offers[oid].get("status") == "pending"
             ]
 
-    def list_offers(self, student_id: str, track_id: Optional[str] = None) -> List[Dict[str, Any]]:
+    def list_offers(
+        self,
+        student_id: str,
+        track_id: Optional[str] = None,
+        domain: Optional[str] = None,
+    ) -> List[Dict[str, Any]]:
+        eff = domain if domain is not None else track_id
         with self._lock:
-            tracks = [self._norm_track(track_id)] if track_id else sorted(SUPPORTED_TRACKS)
+            tracks = [self._norm_track(eff)] if eff else sorted(SUPPORTED_TRACKS)
             out: List[Dict[str, Any]] = []
             for tid in tracks:
                 key = self._ensure_loaded(student_id, tid)
@@ -210,9 +225,14 @@ class AdaptiveRoutingService:
             out.sort(key=lambda o: o.get("created_at") or "", reverse=True)
             return out
 
-    def get_active_revision(self, student_id: str, track_id: str = "sde") -> Optional[Dict[str, Any]]:
+    def get_active_revision(
+        self,
+        student_id: str,
+        track_id: str = "sde",
+        domain: Optional[str] = None,
+    ) -> Optional[Dict[str, Any]]:
         with self._lock:
-            key = self._ensure_loaded(student_id, track_id)
+            key = self._ensure_loaded(student_id, self._norm_track(track_id, domain))
             revs = self._revisions_by_key.get(key, {})
             active = [r for r in revs.values() if r.get("status") == "active"]
             if not active:
@@ -234,10 +254,12 @@ class AdaptiveRoutingService:
         student_id: str,
         submitted_attempts: List[Dict[str, Any]],
         track_id: str = "sde",
+        domain: Optional[str] = None,
     ) -> List[Dict[str, Any]]:
         """Return student's submitted attempts for `track_id` (newest first) excluding excluded steps & pre-reset attempts."""
-        tid = self._norm_track(track_id)
+        tid = self._norm_track(track_id, domain)
         excluded = EXCLUDED_STEPS_BY_TRACK.get(tid, frozenset())
+        repo = _repo()
         with self._lock:
             key = self._ensure_loaded(student_id, tid)
             reset_iso = self._tiers[key].get("streak_reset_at")
@@ -253,8 +275,9 @@ class AdaptiveRoutingService:
             aid = att.get("attempt_id")
             if aid and aid in pre_reset_ids:
                 continue
-            step, domain = self._attempt_step_and_domain(att)
-            if domain != tid or step is None or step in excluded:
+            step, att_dom = self._attempt_step_and_domain(att)
+            test = repo.get_test_by_id(att.get("test_id", "")) or {}
+            if att_dom != tid or step is None or step in excluded or test.get("test_mode") == "none":
                 continue
             sub_dt = _parse_iso(att.get("submitted_at")) or _parse_iso(att.get("started_at")) or datetime.min.replace(tzinfo=timezone.utc)
             if reset_dt is not None and sub_dt <= reset_dt:
@@ -269,9 +292,11 @@ class AdaptiveRoutingService:
         student_id: str,
         submitted_attempts: List[Dict[str, Any]],
         track_id: str = "sde",
+        domain: Optional[str] = None,
     ) -> int:
         """Count trailing consecutive qualifying submitted tests at >= RETURN_AT_OR_ABOVE since last reset."""
-        qualifying = self._qualifying_submitted_attempts(student_id, submitted_attempts, track_id=track_id)
+        tid = self._norm_track(track_id, domain)
+        qualifying = self._qualifying_submitted_attempts(student_id, submitted_attempts, track_id=tid)
         streak = 0
         for att in qualifying:
             if float(att["score_percentage"]) >= RETURN_AT_OR_ABOVE:
@@ -285,8 +310,9 @@ class AdaptiveRoutingService:
         student_id: str,
         submitted_attempts: Optional[List[Dict[str, Any]]] = None,
         track_id: str = "sde",
+        domain: Optional[str] = None,
     ) -> Dict[str, Any]:
-        tid = self._norm_track(track_id)
+        tid = self._norm_track(track_id, domain)
         with self._lock:
             key = self._ensure_loaded(student_id, tid)
             tier = self._tiers[key]["tier"]
@@ -303,7 +329,8 @@ class AdaptiveRoutingService:
         return {
             "student_id": student_id,
             "track_id": tid,
-            "is_tiered": tid in ("sde", "da", "hs_ee", "hs_mme"),
+            "domain": tid,
+            "is_tiered": tid in ("sde", "da", "aiml", "hs_ee", "hs_mme"),
             "enabled_offer_kinds": sorted(enabled_offer_kinds_for_track(tid)),
             "tier": tier,
             "tier_label": TIER_LABELS.get(tier, TIER_LABELS["A"]),
@@ -323,9 +350,10 @@ class AdaptiveRoutingService:
         student_id: str,
         tests_summary: Optional[List[Dict[str, Any]]] = None,
         track_id: str = "sde",
+        domain: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Lightweight snapshot for Planner._plan_track and buddy endpoints."""
-        tid = self._norm_track(track_id)
+        tid = self._norm_track(track_id, domain)
         with self._lock:
             key = self._ensure_loaded(student_id, tid)
             tier = self._tiers[key]["tier"]
@@ -340,7 +368,9 @@ class AdaptiveRoutingService:
                     completed_steps[int(sn)] = t.get("latest_submitted_tier") or "A"
 
         return {
-            "is_tiered": tid in ("sde", "da", "hs_ee", "hs_mme"),
+            "track_id": tid,
+            "domain": tid,
+            "is_tiered": tid in ("sde", "da", "aiml", "hs_ee", "hs_mme"),
             "enabled_offer_kinds": sorted(enabled_offer_kinds_for_track(tid)),
             "tier": tier,
             "tier_label": TIER_LABELS.get(tier, TIER_LABELS["A"]),
@@ -389,6 +419,7 @@ class AdaptiveRoutingService:
         tid = raw_domain
         excluded = EXCLUDED_STEPS_BY_TRACK[tid]
 
+        test = _repo().get_test_by_id(att.get("test_id", "")) or {}
         with self._lock:
             key = self._ensure_loaded(student_id, tid)
             # Re-attempting/submitting the step under revision completes the revision automatically
@@ -405,14 +436,13 @@ class AdaptiveRoutingService:
                     track_id=tid,
                 )
 
-            if step in excluded:
+            if step in excluded or test.get("test_mode") == "none":
                 return None
 
             current_tier = self._tiers[key]["tier"]
             score_pct = float(att.get("score_percentage") or 0.0)
             conceptual_pct = att.get("conceptual_pct")
             applied_pct = att.get("applied_pct")
-            test = _repo().get_test_by_id(att.get("test_id", "")) or {}
             vmeta = _repo().get_video(att.get("video_id", "")) or {}
             topic = vmeta.get("topic_skill") or test.get("title") or f"Step {step}"
 
@@ -586,6 +616,7 @@ class AdaptiveRoutingService:
                 "offer_id": offer_id,
                 "student_id": student_id,
                 "track_id": tid,
+                "domain": tid,
                 "kind": cand_kind,
                 "step_number": candidate["step_number"],
                 "payload": candidate["payload"],
@@ -660,7 +691,7 @@ class AdaptiveRoutingService:
             off = self._get_owned_offer(student_id, offer_id)
             if off.get("status") != "pending":
                 raise OfferConflictError(f"Offer {offer_id} is already {off.get('status')}")
-            tid = self._norm_track(off.get("track_id") or (off.get("payload") or {}).get("track_id"))
+            tid = self._norm_track(off.get("track_id") or off.get("domain") or (off.get("payload") or {}).get("track_id"))
             key = self._ensure_loaded(student_id, tid)
             tlabel = TRACK_DISPLAY_NAMES.get(tid, tid.upper())
 
@@ -691,6 +722,7 @@ class AdaptiveRoutingService:
                 rev = {
                     "student_id": student_id,
                     "track_id": tid,
+                    "domain": tid,
                     "step_number": step_num,
                     "status": "active",
                     "weak_subtopics": weak,
@@ -716,6 +748,7 @@ class AdaptiveRoutingService:
         return {
             "offer": dict(off),
             "track_id": tid,
+            "domain": tid,
             "tier": state["tier"],
             "tier_label": state["tier_label"],
             "active_revision": state["active_revision"],
@@ -733,7 +766,7 @@ class AdaptiveRoutingService:
             off = self._get_owned_offer(student_id, offer_id)
             if off.get("status") != "pending":
                 raise OfferConflictError(f"Offer {offer_id} is already {off.get('status')}")
-            tid = self._norm_track(off.get("track_id") or (off.get("payload") or {}).get("track_id"))
+            tid = self._norm_track(off.get("track_id") or off.get("domain") or (off.get("payload") or {}).get("track_id"))
 
             now = _now_iso()
             off["status"] = "declined"
@@ -745,6 +778,7 @@ class AdaptiveRoutingService:
         return {
             "offer": dict(off),
             "track_id": tid,
+            "domain": tid,
             "tier": state["tier"],
             "tier_label": state["tier_label"],
             "active_revision": state["active_revision"],
@@ -759,10 +793,11 @@ class AdaptiveRoutingService:
         action: str = "done_revising",
         submitted_attempts: Optional[List[Dict[str, Any]]] = None,
         track_id: str = "sde",
+        domain: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Lift an active step revision ('Done revising, continue' / 'Move ahead') on `track_id`."""
         with self._lock:
-            key = self._ensure_loaded(student_id, track_id)
+            key = self._ensure_loaded(student_id, self._norm_track(track_id, domain))
             tid = key[1]
             revs = self._revisions_by_key.get(key, {})
             if step_number is not None:
@@ -799,6 +834,7 @@ class AdaptiveRoutingService:
         return {
             "revision": dict(rev),
             "track_id": tid,
+            "domain": tid,
             "tier": state["tier"],
             "tier_label": state["tier_label"],
             "active_revision": state["active_revision"],

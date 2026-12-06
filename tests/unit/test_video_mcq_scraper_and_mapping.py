@@ -106,10 +106,10 @@ def test_generated_sde_seed_files_are_valid_and_complete():
     summary = validate_video_test_seed(seed_dir)
     assert summary["valid"] is True, summary["errors"]
     counts = summary["counts"]
-    assert counts["concepts"] == 102  # 35 SDE + 20 DA + 20 UPSC + 14 HS_EE + 13 HS_MME
-    assert counts["questions"] >= 700
-    assert counts["mappings"] == 257  # (SDE 34 + DA 18 + HS_EE 14 + HS_MME 13) x 3 playlists + UPSC 20
-    assert counts["tests"] == 102  # 35 SDE + 20 DA + 20 UPSC + 14 HS_EE + 13 HS_MME
+    assert counts["concepts"] == 123  # 35 SDE + 20 DA + 21 AI/ML + 20 UPSC + 14 HS_EE + 13 HS_MME
+    assert counts["questions"] >= 1000
+    assert counts["mappings"] == 305  # (SDE 34 + DA 18 + AI/ML 16 + HS_EE 14 + HS_MME 13) x 3 playlists + UPSC 20
+    assert counts["tests"] == 123  # 35 SDE + 20 DA + 21 AI/ML + 20 UPSC + 14 HS_EE + 13 HS_MME
 
     with open(os.path.join(seed_dir, "concepts.json"), "r", encoding="utf-8") as f:
         concepts = json.load(f)
@@ -120,9 +120,32 @@ def test_generated_sde_seed_files_are_valid_and_complete():
         mappings = json.load(f)
     assert sum(1 for m in mappings if str(m.get("video_id", "")).startswith("SDE-")) == 102
     assert sum(1 for m in mappings if str(m.get("video_id", "")).startswith("DA-")) == 54
+    assert sum(1 for m in mappings if str(m.get("video_id", "")).startswith("AIML-R")) == 48
 
+    with open(os.path.join(seed_dir, "concepts.json"), "r", encoding="utf-8") as f:
+        all_concepts = json.load(f)
     with open(os.path.join(seed_dir, "questions.json"), "r", encoding="utf-8") as f:
         qs = json.load(f)
+    with open(os.path.join(seed_dir, "video_concept_map.json"), "r", encoding="utf-8") as f:
+        all_maps = json.load(f)
+    with open(os.path.join(seed_dir, "video_tests.json"), "r", encoding="utf-8") as f:
+        all_tests = json.load(f)
+
+    sde_concepts = [c for c in all_concepts if c.get("domain", "sde") == "sde"]
+    aiml_concepts = [c for c in all_concepts if c.get("domain") == "aiml"]
+    sde_qs = [q for q in qs if q.get("domain", "sde") == "sde"]
+    sde_maps = [m for m in all_maps if str(m.get("video_id", "")).startswith("SDE-")]
+    sde_tests = [t for t in all_tests if t.get("domain", "sde") == "sde"]
+    da_tests = [t for t in all_tests if t.get("domain") == "da"]
+    aiml_tests = [t for t in all_tests if t.get("domain") == "aiml"]
+
+    assert len(sde_concepts) == 35
+    assert len(aiml_concepts) == 21
+    assert len(sde_qs) >= 450
+    assert len(sde_maps) == 102  # SDE Steps 1..34 x 3 playlists (Step 35 unmapped)
+    assert len(sde_tests) == 35  # STEST_SDE_01 .. STEST_SDE_35
+    assert len(aiml_tests) == 21  # STEST_AIML_01 .. STEST_AIML_21
+
     hashes = [q["content_hash"] for q in qs]
     assert len(hashes) == len(set(hashes)), "Duplicate content_hash found in questions.json"
     for q in qs:
@@ -155,10 +178,6 @@ def test_generated_sde_seed_files_are_valid_and_complete():
     if "MCQ_SDE_0099" in by_id:
         assert "CONCEPT_SDE_PROGRAMMING_BASICS" not in by_id["MCQ_SDE_0099"]["concept_ids"]
 
-    with open(os.path.join(seed_dir, "video_tests.json"), "r", encoding="utf-8") as f:
-        tests = json.load(f)
-    sde_tests = [t for t in tests if t.get("domain", "sde") == "sde"]
-    da_tests = [t for t in tests if t.get("domain") == "da"]
     assert len(sde_tests) == 35 and len(da_tests) == 20
 
     sde_published = [t for t in sde_tests if t.get("is_published")]
@@ -188,6 +207,24 @@ def test_generated_sde_seed_files_are_valid_and_complete():
         assert cov and all(cnt >= 2 for cnt in cov.values()), f"Sub-topic < 2 Qs in {t['test_id']}: {cov}"
         for qid in t["question_ids"]:
             assert _resolve_q_subtopic(by_id[qid], DA_STEP_SUBTOPICS[t["step_number"]]) in DA_STEP_SUBTOPICS[t["step_number"]]
+
+    # Verify AI/ML seed invariants & strict publish gate without mutating SDE
+    from scripts.aiml_concepts import NO_TEST_STEPS, STEP_SUBTOPICS as AIML_SUBTOPICS
+    aiml_pvids = {v for t in aiml_tests for v in (t.get("playlist_video_ids") or [t["video_id"]])}
+    assert len(aiml_pvids) == 63
+    for ns in NO_TEST_STEPS:
+        st_no = next(t for t in aiml_tests if t.get("step_number") == ns)
+        assert st_no["is_published"] is False and st_no["question_ids"] == []
+    aiml_pub = [t for t in aiml_tests if t.get("is_published")]
+    assert len(aiml_pub) >= 16
+    for t in aiml_pub:
+        assert 12 <= len(t["question_ids"]) <= 20
+        assert t.get("draw_count") == 10
+        cov = t.get("subtopic_coverage") or {}
+        assert cov and all(cnt >= 2 for cnt in cov.values()), f"Sub-topic < 2 Qs in {t['test_id']}: {cov}"
+        for qid in t["question_ids"]:
+            assert by_id[qid].get("domain") == "aiml"
+            assert by_id[qid].get("sub_topic") in AIML_SUBTOPICS[t["step_number"]]
 
 
 def test_publish_gate_rejects_single_question_subtopic(tmp_path):

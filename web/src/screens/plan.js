@@ -306,7 +306,7 @@ export function renderPlan(container, state) {
         revealWs(box);
         if (box) { box.style.scrollMarginTop = '88px'; box.scrollIntoView({ block: 'start' }); }
       }
-      wireAdaptiveActions(body, api, state.studentId, (res) => load(res && res.message ? res.message : ''));
+      wireAdaptiveActions(body, api, state.studentId, (res) => load(res && res.message ? res.message : ''), adaptive && (adaptive.track_id || adaptive.domain));
       if (tr) wireHoursTry(body, state, h, () => load());
       celebrateClearedCatchUps(state.studentId, p, skillName);
       body.querySelectorAll('[data-jump-hours]').forEach((x) => x.addEventListener('click', (e) => {

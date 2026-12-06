@@ -9,13 +9,14 @@ from __future__ import annotations
 import csv
 import json
 import os
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 
 BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 DEFAULT_SEED_DIR = os.path.join(BASE_DIR, "data", "seed", "video_tests")
 DEFAULT_SDE_CSV = os.path.join(BASE_DIR, "sde", "output", "curriculum", "02_phase_learning_content.csv")
 DEFAULT_DA_CSV = os.path.join(BASE_DIR, "da", "output", "curriculum", "02_phase_learning_content.csv")
+DEFAULT_AIML_CSV = os.path.join(BASE_DIR, "aiml", "output", "curriculum", "02_phase_resources.csv")
 DEFAULT_UPSC_CSV = os.path.join(BASE_DIR, "upsc", "output", "curriculum", "02_phase_learning_content.csv")
 DEFAULT_HS_EE_CSV = os.path.join(BASE_DIR, "hs_ee", "output", "curriculum", "02_phase_learning_content.csv")
 DEFAULT_HS_MME_CSV = os.path.join(BASE_DIR, "hs_mme", "output", "curriculum", "02_phase_learning_content.csv")
@@ -35,23 +36,28 @@ class VideoTestRepository:
         self,
         seed_dir: str = DEFAULT_SEED_DIR,
         sde_csv: str = DEFAULT_SDE_CSV,
-        da_csv: str = DEFAULT_DA_CSV,
-        upsc_csv: str = DEFAULT_UPSC_CSV,
-        hs_ee_csv: str = DEFAULT_HS_EE_CSV,
-        hs_mme_csv: str = DEFAULT_HS_MME_CSV,
+        da_csv: Optional[str] = None,
+        aiml_csv: Optional[str] = None,
+        upsc_csv: Optional[str] = None,
+        hs_ee_csv: Optional[str] = None,
+        hs_mme_csv: Optional[str] = None,
     ) -> None:
         self.seed_dir = seed_dir
         self.sde_csv = sde_csv
-        self.da_csv = da_csv
-        self.upsc_csv = upsc_csv
-        self.hs_ee_csv = hs_ee_csv
-        self.hs_mme_csv = hs_mme_csv
+        is_default_seed = os.path.abspath(seed_dir) == os.path.abspath(DEFAULT_SEED_DIR)
+        self.da_csv = da_csv if da_csv is not None else (DEFAULT_DA_CSV if is_default_seed else "")
+        self.aiml_csv = aiml_csv if aiml_csv is not None else (DEFAULT_AIML_CSV if is_default_seed else "")
+        self.upsc_csv = upsc_csv if upsc_csv is not None else (DEFAULT_UPSC_CSV if is_default_seed else "")
+        self.hs_ee_csv = hs_ee_csv if hs_ee_csv is not None else (DEFAULT_HS_EE_CSV if is_default_seed else "")
+        self.hs_mme_csv = hs_mme_csv if hs_mme_csv is not None else (DEFAULT_HS_MME_CSV if is_default_seed else "")
         self.concepts_by_id: Dict[str, Dict[str, Any]] = {}
         self.questions_by_id: Dict[str, Dict[str, Any]] = {}
         self.options_by_id: Dict[str, Dict[str, Any]] = {}
         self.correct_option_by_question: Dict[str, str] = {}
         self.tests_by_video: Dict[str, Dict[str, Any]] = {}
         self.tests_by_id: Dict[str, Dict[str, Any]] = {}
+        self.tests_by_step: Dict[int, Dict[str, Any]] = {}
+        self.tests_by_domain_step: Dict[tuple[str, int], Dict[str, Any]] = {}
         self.mappings_by_video: Dict[str, List[Dict[str, Any]]] = {}
         self.videos_by_id: Dict[str, Dict[str, Any]] = {}
         self.videos_by_phase: Dict[str, List[Dict[str, Any]]] = {}
@@ -92,13 +98,16 @@ class VideoTestRepository:
         self.tests_by_video = {}
         self.tests_by_id = {}
         self.tests_by_step: Dict[Tuple[str, int], Dict[str, Any]] = {}
+        self.tests_by_domain_step: Dict[Tuple[str, int], Dict[str, Any]] = {}
         for t in tests:
             if not isinstance(t, dict) or not t.get("test_id") or not t.get("video_id"):
                 continue
             self.tests_by_id[t["test_id"]] = t
             if t.get("step_number") is not None:
                 dom = (t.get("domain") or "sde").strip().lower()
-                self.tests_by_step[(dom, int(t["step_number"]))] = t
+                sn = int(t["step_number"])
+                self.tests_by_step[(dom, sn)] = t
+                self.tests_by_domain_step[(dom, sn)] = t
             pvids = t.get("playlist_video_ids") or [t["video_id"]]
             for pvid in pvids:
                 self.tests_by_video[pvid] = t
@@ -107,6 +116,7 @@ class VideoTestRepository:
         self.videos_by_phase = {}
         self._load_track_videos(self.sde_csv, "SDE", "sde")
         self._load_track_videos(self.da_csv, "DA", "da")
+        self._load_track_videos(self.aiml_csv, "AIML", "aiml")
         self._load_track_videos(self.upsc_csv, "UPSC", "upsc")
         self._load_track_videos(self.hs_ee_csv, "HS_EE", "hs_ee")
         self._load_track_videos(self.hs_mme_csv, "HS_MME", "hs_mme")
@@ -116,26 +126,28 @@ class VideoTestRepository:
             return
         with open(csv_path, "r", encoding="utf-8-sig", newline="") as f:
             for row in csv.DictReader(f):
-                url = (row.get("url") or "").strip()
-                if not url:
+                url = (row.get("url") or row.get("url_or_access_reference") or "").strip()
+                if not url or not row.get("step_number"):
                     continue
                 step = int(float(row["step_number"]))
                 tier = (row.get("tier") or "A").strip()
-                vid = f"{prefix}-R{step:02d}{tier}"
+                vid = (row.get("resource_id") or "").strip() or f"{prefix}-R{step:02d}{tier}"
                 phase_id = (row.get("phase_id") or "").strip()
                 meta = {
                     "video_id": vid,
                     "domain": domain,
                     "step_number": step,
                     "phase_id": phase_id,
-                    "topic_skill": (row.get("topic_skill") or "").strip(),
+                    "topic_skill": (row.get("topic_skill") or row.get("domain_sub_track") or "").strip(),
                     "what_to_learn": (row.get("what_to_learn") or "").strip(),
                     "tier": tier,
+                    "purpose": (row.get("purpose") or "").strip(),
                     "tier_meaning": (row.get("tier_meaning") or "").strip(),
                     "resource_title": (row.get("resource_title") or "").strip(),
-                    "creator": (row.get("creator") or "").strip(),
+                    "creator": (row.get("creator") or row.get("platform_author") or "").strip(),
                     "url": url,
                     "link_type": (row.get("link_type") or "").strip(),
+                    "notes": (row.get("notes") or "").strip(),
                 }
                 self.videos_by_id[vid] = meta
                 self.videos_by_phase.setdefault(phase_id, []).append(meta)
