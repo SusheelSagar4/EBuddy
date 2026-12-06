@@ -313,5 +313,656 @@
     "description": "Software engineering lifecycle, testing, debugging, agile collaboration, code quality, and technical interview communication.",
     "kb_skill_id": "SKILL_PROGRAMMING_DS",
     "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_DA_CAREER_OVERVIEW",
+    "name": "Data Analyst Role, Tools & Career Overview",
+    "domain": "da",
+    "category": "Foundations",
+    "description": "What data analysts do, core analytics tools, career paths, and distinctions across Data Analyst, Data Scientist, and Data Engineer roles.",
+    "kb_skill_id": "SKILL_DATA_ANALYTICS",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_DA_EXCEL_FUNDAMENTALS",
+    "name": "Excel Fundamentals (Formulas, Lookups, Pivots & Charts)",
+    "domain": "da",
+    "category": "Spreadsheets",
+    "description": "Spreadsheet cell referencing, core formulas (SUMIFS/COUNTIFS/IF), XLOOKUP/VLOOKUP, pivot tables, charts, and conditional formatting.",
+    "kb_skill_id": "SKILL_DATA_ANALYTICS",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_DA_POWER_QUERY_EXCEL",
+    "name": "Advanced Excel & Power Query",
+    "domain": "da",
+    "category": "Spreadsheets",
+    "description": "Power Query M/ETL transformations, unpivoting and data cleaning in Excel, Power Pivot data models, and interactive Excel dashboards.",
+    "kb_skill_id": "SKILL_DATA_ANALYTICS",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_DA_SQL_BASICS",
+    "name": "SQL Basics (SELECT, Filtering, Aggregation & DDL/DML)",
+    "domain": "da",
+    "category": "SQL & Databases",
+    "description": "SELECT, WHERE, ORDER BY, DISTINCT, GROUP BY, aggregate functions (COUNT/SUM/AVG/MIN/MAX), CREATE TABLE, and INSERT statements.",
+    "kb_skill_id": "SKILL_DATABASES_SQL",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_DA_SQL_ADVANCED",
+    "name": "Advanced SQL (Joins, Subqueries, Window Functions & CTEs)",
+    "domain": "da",
+    "category": "SQL & Databases",
+    "description": "INNER/LEFT/RIGHT/FULL joins, HAVING, correlated subqueries, Common Table Expressions (WITH CTE), recursive CTEs, and window functions (ROW_NUMBER/RANK/SUM OVER).",
+    "kb_skill_id": "SKILL_DATABASES_SQL",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_DA_SQL_INTERVIEW",
+    "name": "SQL Interview-Style Problem Solving",
+    "domain": "da",
+    "category": "SQL & Databases",
+    "description": "Analytical SQL interview patterns: Nth/second highest salary, finding/removing duplicates, running totals, retention/cohort SQL, and self/multi-table joins.",
+    "kb_skill_id": "SKILL_DATABASES_SQL",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_DA_STATISTICS",
+    "name": "Statistics for Data Analysts",
+    "domain": "da",
+    "category": "Statistics",
+    "description": "Mean, median, mode, variance and standard deviation, normal/skewed distributions, sampling & CLT, confidence intervals, p-values, hypothesis tests, and correlation.",
+    "kb_skill_id": "SKILL_PROBABILITY_STATS",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_DA_PYTHON_BASICS",
+    "name": "Python Basics for Data Analysis",
+    "domain": "da",
+    "category": "Python & EDA",
+    "description": "Python variables, loops, conditionals, functions, lists/dicts/tuples/sets, file handling (with open), and reading CSV files with csv module.",
+    "kb_skill_id": "SKILL_PROGRAMMING_DS",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_DA_NUMPY",
+    "name": "NumPy Arrays, Broadcasting & Vectorisation",
+    "domain": "da",
+    "category": "Python & EDA",
+    "description": "NumPy ndarray shapes/dtypes, indexing & boolean masking, broadcasting rules, vectorised arithmetic, and array aggregations (mean/std/axis).",
+    "kb_skill_id": "SKILL_PROGRAMMING_DS",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_DA_PANDAS",
+    "name": "Pandas DataFrames, GroupBy, Merge & Time Series",
+    "domain": "da",
+    "category": "Python & EDA",
+    "description": "Pandas Series/DataFrame selection (loc/iloc/boolean filters), groupby/agg, pd.merge/join/concat, pivot_table/melt, and datetime/resample time series operations.",
+    "kb_skill_id": "SKILL_DATA_ANALYTICS",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_DA_CLEANING_EDA",
+    "name": "Data Cleaning & Exploratory Data Analysis (Python)",
+    "domain": "da",
+    "category": "Python & EDA",
+    "description": "Handling missing values (dropna/fillna), deduplication, outlier detection (IQR/z-score), dtype casting, feature engineering, summary stats, and EDA hypotheses.",
+    "kb_skill_id": "SKILL_DATA_ANALYTICS",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_DA_PYTHON_VIZ",
+    "name": "Data Visualisation in Python (Matplotlib & Seaborn)",
+    "domain": "da",
+    "category": "Visualisation & BI",
+    "description": "Selecting and customising Matplotlib & Seaborn charts: line/bar plots, scatter/regplot, histograms/KDE, box/violin plots, correlation heatmaps, and figure styling.",
+    "kb_skill_id": "SKILL_DATA_ANALYTICS",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_DA_POWER_BI_BASICS",
+    "name": "Power BI Basics (Import, Power Query, Visuals & Slicers)",
+    "domain": "da",
+    "category": "Visualisation & BI",
+    "description": "Power BI Desktop workflow: connecting/importing data, Power Query transforms, building visuals, page/report filters vs slicers, and publishing to Power BI Service.",
+    "kb_skill_id": "SKILL_DATA_ANALYTICS",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_DA_DAX_MODELLING",
+    "name": "Data Modelling & DAX in Power BI",
+    "domain": "da",
+    "category": "Visualisation & BI",
+    "description": "Star schema fact/dimension tables, cardinality & filter propagation, measures vs calculated columns, CALCULATE/ALL/FILTER context transitions, and YTD/YoY time intelligence.",
+    "kb_skill_id": "SKILL_DATABASES_SQL",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_DA_TABLEAU",
+    "name": "Tableau Dashboards & Calculated Fields",
+    "domain": "da",
+    "category": "Visualisation & BI",
+    "description": "Tableau data connections, continuous vs discrete dimensions and measures, calculated fields & FIXED/INCLUDE/EXCLUDE LOD expressions, dashboards, and filter/highlight actions.",
+    "kb_skill_id": "SKILL_DATA_ANALYTICS",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_DA_STORYTELLING",
+    "name": "Data Storytelling & Dashboard Design",
+    "domain": "da",
+    "category": "Visualisation & BI",
+    "description": "Choosing effective chart types, zero-baseline rules, visual hierarchy and layout, accessible colour palettes, removing chartjunk, and executive narrative framing.",
+    "kb_skill_id": "SKILL_DATA_ANALYTICS",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_DA_METRICS_AB_TEST",
+    "name": "Business Metrics, Funnels, Retention & A/B Testing",
+    "domain": "da",
+    "category": "Business & Experimentation",
+    "description": "KPI trees, conversion/churn/DAU-MAU, funnel drop-off and cohort retention analysis, A/B experiment hypothesis/randomisation, sample size, p-value, MDE, and peeking pitfalls.",
+    "kb_skill_id": "SKILL_PROBABILITY_STATS",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_DA_GIT_GITHUB",
+    "name": "Git & GitHub for Data Analytics Portfolios",
+    "domain": "da",
+    "category": "Portfolio & Engineering",
+    "description": "Git repositories, staging/commits, branching and pull requests, writing project READMEs, .gitignore for credentials/data, and publishing notebooks/reports on GitHub.",
+    "kb_skill_id": "SKILL_PROGRAMMING_DS",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_DA_PORTFOLIO_PROJECTS",
+    "name": "End-to-End Analytics Portfolio Projects",
+    "domain": "da",
+    "category": "Portfolio & Engineering",
+    "description": "End-to-end SQL, Python EDA, and Power BI/Tableau portfolio projects driven by clear business questions.",
+    "kb_skill_id": "SKILL_DATA_ANALYTICS",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_DA_INTERVIEW_PREP",
+    "name": "Data Analyst Interview & Case Preparation",
+    "domain": "da",
+    "category": "Interview Readiness",
+    "description": "Technical SQL/Excel/Python rounds, analytics metric/root-cause case interviews, project storytelling, and resume presentation.",
+    "kb_skill_id": "SKILL_DATA_ANALYTICS",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_UPSC_01",
+    "name": "Exam pattern, syllabus & strategy",
+    "domain": "upsc",
+    "kb_skill_id": "SKILL_UPSC_GS1_HISTORY_CULTURE"
+  },
+  {
+    "concept_id": "CONCEPT_UPSC_02",
+    "name": "Ancient India",
+    "domain": "upsc",
+    "kb_skill_id": "SKILL_UPSC_GS1_HISTORY_CULTURE"
+  },
+  {
+    "concept_id": "CONCEPT_UPSC_03",
+    "name": "Medieval India",
+    "domain": "upsc",
+    "kb_skill_id": "SKILL_UPSC_GS1_HISTORY_CULTURE"
+  },
+  {
+    "concept_id": "CONCEPT_UPSC_04",
+    "name": "Modern India (1757–1947)",
+    "domain": "upsc",
+    "kb_skill_id": "SKILL_UPSC_GS1_HISTORY_CULTURE"
+  },
+  {
+    "concept_id": "CONCEPT_UPSC_05",
+    "name": "Art & Culture",
+    "domain": "upsc",
+    "kb_skill_id": "SKILL_UPSC_GS1_HISTORY_CULTURE"
+  },
+  {
+    "concept_id": "CONCEPT_UPSC_06",
+    "name": "Polity 1: Constitution basics",
+    "domain": "upsc",
+    "kb_skill_id": "SKILL_UPSC_GS1_HISTORY_CULTURE"
+  },
+  {
+    "concept_id": "CONCEPT_UPSC_07",
+    "name": "Polity 2: Union government",
+    "domain": "upsc",
+    "kb_skill_id": "SKILL_UPSC_GS1_HISTORY_CULTURE"
+  },
+  {
+    "concept_id": "CONCEPT_UPSC_08",
+    "name": "Polity 3: States, local government & constitutional bodies",
+    "domain": "upsc",
+    "kb_skill_id": "SKILL_UPSC_GS1_HISTORY_CULTURE"
+  },
+  {
+    "concept_id": "CONCEPT_UPSC_09",
+    "name": "Indian Geography",
+    "domain": "upsc",
+    "kb_skill_id": "SKILL_UPSC_GS1_GEOGRAPHY_SOCIETY"
+  },
+  {
+    "concept_id": "CONCEPT_UPSC_10",
+    "name": "World & Physical Geography",
+    "domain": "upsc",
+    "kb_skill_id": "SKILL_UPSC_GS1_GEOGRAPHY_SOCIETY"
+  },
+  {
+    "concept_id": "CONCEPT_UPSC_11",
+    "name": "Indian Economy 1: Basics",
+    "domain": "upsc",
+    "kb_skill_id": "SKILL_UPSC_GS1_GEOGRAPHY_SOCIETY"
+  },
+  {
+    "concept_id": "CONCEPT_UPSC_12",
+    "name": "Indian Economy 2: Money, banking & budget",
+    "domain": "upsc",
+    "kb_skill_id": "SKILL_UPSC_GS1_GEOGRAPHY_SOCIETY"
+  },
+  {
+    "concept_id": "CONCEPT_UPSC_13",
+    "name": "Indian Economy 3: Agriculture, industry & external sector",
+    "domain": "upsc",
+    "kb_skill_id": "SKILL_UPSC_GS3_ECONOMY"
+  },
+  {
+    "concept_id": "CONCEPT_UPSC_14",
+    "name": "Environment & Ecology",
+    "domain": "upsc",
+    "kb_skill_id": "SKILL_UPSC_GS3_ECONOMY"
+  },
+  {
+    "concept_id": "CONCEPT_UPSC_15",
+    "name": "Science & Technology",
+    "domain": "upsc",
+    "kb_skill_id": "SKILL_UPSC_GS3_ECONOMY"
+  },
+  {
+    "concept_id": "CONCEPT_UPSC_16",
+    "name": "Governance, social justice & international relations",
+    "domain": "upsc",
+    "kb_skill_id": "SKILL_UPSC_GS3_ECONOMY"
+  },
+  {
+    "concept_id": "CONCEPT_UPSC_17",
+    "name": "Ethics, Integrity & Aptitude (GS4)",
+    "domain": "upsc",
+    "kb_skill_id": "SKILL_UPSC_GS4_ETHICS_CASES"
+  },
+  {
+    "concept_id": "CONCEPT_UPSC_18",
+    "name": "CSAT (Prelims Paper II)",
+    "domain": "upsc",
+    "kb_skill_id": "SKILL_UPSC_GS4_ETHICS_CASES"
+  },
+  {
+    "concept_id": "CONCEPT_UPSC_19",
+    "name": "International organisations & current affairs linkage",
+    "domain": "upsc",
+    "kb_skill_id": "SKILL_UPSC_GS4_ETHICS_CASES"
+  },
+  {
+    "concept_id": "CONCEPT_UPSC_20",
+    "name": "Essay & answer writing (Mains)",
+    "domain": "upsc",
+    "kb_skill_id": "SKILL_UPSC_GS4_ETHICS_CASES"
+  },
+  {
+    "concept_id": "CONCEPT_AIML_CAREER_ROADMAP",
+    "name": "AI/ML Career Roles, Skills Map & AI Taxonomy",
+    "domain": "aiml",
+    "category": "Foundations: Python, Data & Maths",
+    "description": "Differences between ML engineers, data scientists, and AI engineers; core AI/ML skills map; how ML, deep learning, and generative AI relate.",
+    "kb_skill_id": "SKILL_AI_ML",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_AIML_PYTHON",
+    "name": "Python Fundamentals for Machine Learning",
+    "domain": "aiml",
+    "category": "Foundations: Python, Data & Maths",
+    "description": "Python syntax, functions, OOP basics, list/dict comprehensions, virtual environments, and Jupyter notebooks.",
+    "kb_skill_id": "SKILL_PROGRAMMING_DS",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_AIML_NUMPY",
+    "name": "NumPy Arrays, Broadcasting & Vectorised Computation",
+    "domain": "aiml",
+    "category": "Foundations: Python, Data & Maths",
+    "description": "NumPy ndarrays, indexing/slicing, broadcasting rules, vectorised math operations, and pseudorandom number generation.",
+    "kb_skill_id": "SKILL_PROGRAMMING_DS",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_AIML_PANDAS",
+    "name": "Pandas DataFrames, Wrangling & Time Series",
+    "domain": "aiml",
+    "category": "Foundations: Python, Data & Maths",
+    "description": "Pandas DataFrames, Series, boolean filtering, groupby aggregation, merge/join, missing-value handling, and time series.",
+    "kb_skill_id": "SKILL_PROGRAMMING_DS",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_AIML_VIZ_EDA",
+    "name": "Data Visualisation & Exploratory Data Analysis (EDA)",
+    "domain": "aiml",
+    "category": "Foundations: Python, Data & Maths",
+    "description": "Matplotlib, Seaborn, univariate/bivariate distributions, correlations, outlier detection (IQR/z-score), and structured EDA.",
+    "kb_skill_id": "SKILL_PROBABILITY_STATS",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_AIML_LINEAR_ALGEBRA",
+    "name": "Linear Algebra for Machine Learning",
+    "domain": "aiml",
+    "category": "Foundations: Python, Data & Maths",
+    "description": "Vectors, matrices, dot products, norms, linear transformations, rank, eigenvalues/eigenvectors, and SVD intuition.",
+    "kb_skill_id": "SKILL_ENGINEERING_MATH",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_AIML_CALCULUS_OPT",
+    "name": "Calculus & Continuous Optimisation",
+    "domain": "aiml",
+    "category": "Foundations: Python, Data & Maths",
+    "description": "Derivatives, partial derivatives, gradients, Jacobian, chain rule, convexity, and gradient descent optimisation.",
+    "kb_skill_id": "SKILL_ENGINEERING_MATH",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_AIML_PROB_STATS",
+    "name": "Probability & Statistical Inference",
+    "domain": "aiml",
+    "category": "Foundations: Python, Data & Maths",
+    "description": "Probability distributions, expectation/variance, Bayes' theorem, sampling, central limit theorem, hypothesis testing, and confidence intervals.",
+    "kb_skill_id": "SKILL_PROBABILITY_STATS",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_AIML_ML_FUNDAMENTALS",
+    "name": "Machine Learning Fundamentals",
+    "domain": "aiml",
+    "category": "Classical Machine Learning",
+    "description": "Supervised vs unsupervised learning, train/validation/test splits, overfitting/underfitting, bias-variance tradeoff, and loss functions.",
+    "kb_skill_id": "SKILL_AI_ML",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_AIML_CORE_ALGORITHMS",
+    "name": "Core Classical ML Algorithms",
+    "domain": "aiml",
+    "category": "Classical Machine Learning",
+    "description": "Linear regression, logistic regression, k-nearest neighbours (kNN), decision trees, random forests, SVMs, and gradient boosting.",
+    "kb_skill_id": "SKILL_AI_ML",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_AIML_EVAL_FE_TUNING",
+    "name": "Model Evaluation, Feature Engineering & Hyperparameter Tuning",
+    "domain": "aiml",
+    "category": "Classical Machine Learning",
+    "description": "Classification/regression metrics (precision, recall, F1, ROC-AUC), k-fold CV, scaling/encoding/selection, hyperparameter tuning, and sklearn pipelines.",
+    "kb_skill_id": "SKILL_AI_ML",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_AIML_UNSUPERVISED",
+    "name": "Unsupervised Learning & Dimensionality Reduction",
+    "domain": "aiml",
+    "category": "Classical Machine Learning",
+    "description": "K-means clustering, hierarchical/agglomerative clustering, DBSCAN, PCA, and dimensionality reduction techniques.",
+    "kb_skill_id": "SKILL_AI_ML",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_AIML_NEURAL_NETS",
+    "name": "Neural Network Fundamentals",
+    "domain": "aiml",
+    "category": "Deep Learning & Computer Vision",
+    "description": "Perceptrons, MLPs, activation functions, backpropagation, weight initialisation, dropout/batchnorm regularisation, and optimisers (Adam/SGD).",
+    "kb_skill_id": "SKILL_DEEP_LEARNING",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_AIML_PYTORCH",
+    "name": "PyTorch Framework & TensorFlow Basics",
+    "domain": "aiml",
+    "category": "Deep Learning & Computer Vision",
+    "description": "PyTorch tensors, autograd computation graphs, Dataset/DataLoader batching, training/eval loops, GPU device placement, and state_dict checkpointing.",
+    "kb_skill_id": "SKILL_DEEP_LEARNING",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_AIML_CNN_VISION",
+    "name": "Computer Vision & Convolutional Neural Networks (CNNs)",
+    "domain": "aiml",
+    "category": "Deep Learning & Computer Vision",
+    "description": "Convolution kernels, stride/padding, pooling, modern CNN architectures (ResNet, VGG), transfer learning, object detection, and image segmentation.",
+    "kb_skill_id": "SKILL_DEEP_LEARNING",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_AIML_NLP_TRANSFORMERS",
+    "name": "NLP, Sequence Models & Transformers",
+    "domain": "aiml",
+    "category": "NLP, LLMs & Generative AI",
+    "description": "Subword tokenisation (BPE/WordPiece), word embeddings, RNN/LSTM sequence models, scaled dot-product self-attention, and encoder/decoder transformers.",
+    "kb_skill_id": "SKILL_DEEP_LEARNING",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_AIML_LLMS_GENAI",
+    "name": "Large Language Models & Generative AI",
+    "domain": "aiml",
+    "category": "NLP, LLMs & Generative AI",
+    "description": "Autoregressive pretraining, decoding/sampling (temperature, top-k, top-p), prompting, parameter-efficient fine-tuning (LoRA/QLoRA), evaluation, and AI safety/alignment.",
+    "kb_skill_id": "SKILL_DEEP_LEARNING",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_AIML_RAG_AGENTS",
+    "name": "RAG Pipelines, Vector Stores & AI Agents",
+    "domain": "aiml",
+    "category": "NLP, LLMs & Generative AI",
+    "description": "Dense embeddings, vector databases (FAISS/Chroma/Pinecone), chunking strategies, hybrid/semantic retrieval, RAG evaluation, tool use, and LangChain/LangGraph agents.",
+    "kb_skill_id": "SKILL_AI_ML",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_AIML_MLOPS_DEPLOY",
+    "name": "MLOps, Model Serving & Cloud Deployment",
+    "domain": "aiml",
+    "category": "MLOps & Applied Projects",
+    "description": "Serving ML models via FastAPI, Docker containerisation, experiment tracking (MLflow/W&B), CI/CD for ML, data/model drift monitoring, and cloud deployment.",
+    "kb_skill_id": "SKILL_AI_ML",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_AIML_PROJECTS_KAGGLE",
+    "name": "End-to-End ML Projects & Kaggle Competitions",
+    "domain": "aiml",
+    "category": "MLOps & Applied Projects",
+    "description": "End-to-end projects, Kaggle competition workflows, reproducible repositories, and reading ML research papers (hands-on portfolio step; no MCQ test).",
+    "kb_skill_id": "SKILL_AI_ML",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_AIML_INTERVIEW_PREP",
+    "name": "AI/ML Interview & System Design Preparation",
+    "domain": "aiml",
+    "category": "Interview Readiness",
+    "description": "ML conceptual interviews, coding interviews, ML system design, and project deep-dives (mock interview step; no MCQ test).",
+    "kb_skill_id": "SKILL_AI_ML",
+    "status": "draft_for_review"
+  },
+  {
+    "concept_id": "CONCEPT_HS_EE_01",
+    "name": "Basic electrical and DC circuits",
+    "domain": "hs_ee",
+    "kb_skill_id": "SKILL_PROBABILITY_STATS"
+  },
+  {
+    "concept_id": "CONCEPT_HS_EE_02",
+    "name": "AC circuits and three-phase systems",
+    "domain": "hs_ee",
+    "kb_skill_id": "SKILL_PROBABILITY_STATS"
+  },
+  {
+    "concept_id": "CONCEPT_HS_EE_03",
+    "name": "Network theory and theorems",
+    "domain": "hs_ee",
+    "kb_skill_id": "SKILL_PROBABILITY_STATS"
+  },
+  {
+    "concept_id": "CONCEPT_HS_EE_04",
+    "name": "Electromagnetic fields",
+    "domain": "hs_ee",
+    "kb_skill_id": "SKILL_EM_FIELDS"
+  },
+  {
+    "concept_id": "CONCEPT_HS_EE_05",
+    "name": "Transformers",
+    "domain": "hs_ee",
+    "kb_skill_id": "SKILL_EM_FIELDS"
+  },
+  {
+    "concept_id": "CONCEPT_HS_EE_06",
+    "name": "DC machines",
+    "domain": "hs_ee",
+    "kb_skill_id": "SKILL_EM_FIELDS"
+  },
+  {
+    "concept_id": "CONCEPT_HS_EE_07",
+    "name": "Induction and synchronous machines",
+    "domain": "hs_ee",
+    "kb_skill_id": "SKILL_EM_FIELDS"
+  },
+  {
+    "concept_id": "CONCEPT_HS_EE_08",
+    "name": "Analog electronics",
+    "domain": "hs_ee",
+    "kb_skill_id": "SKILL_SIGNALS_SYSTEMS"
+  },
+  {
+    "concept_id": "CONCEPT_HS_EE_09",
+    "name": "Digital electronics",
+    "domain": "hs_ee",
+    "kb_skill_id": "SKILL_SIGNALS_SYSTEMS"
+  },
+  {
+    "concept_id": "CONCEPT_HS_EE_10",
+    "name": "Signals and systems",
+    "domain": "hs_ee",
+    "kb_skill_id": "SKILL_SIGNALS_SYSTEMS"
+  },
+  {
+    "concept_id": "CONCEPT_HS_EE_11",
+    "name": "Control systems",
+    "domain": "hs_ee",
+    "kb_skill_id": "SKILL_SIGNALS_SYSTEMS"
+  },
+  {
+    "concept_id": "CONCEPT_HS_EE_12",
+    "name": "Power systems",
+    "domain": "hs_ee",
+    "kb_skill_id": "SKILL_EM_FIELDS"
+  },
+  {
+    "concept_id": "CONCEPT_HS_EE_13",
+    "name": "Power electronics and drives",
+    "domain": "hs_ee",
+    "kb_skill_id": "SKILL_EM_FIELDS"
+  },
+  {
+    "concept_id": "CONCEPT_HS_EE_14",
+    "name": "Measurements and instrumentation",
+    "domain": "hs_ee",
+    "kb_skill_id": "SKILL_EM_FIELDS"
+  },
+  {
+    "concept_id": "CONCEPT_HS_MME_01",
+    "name": "Crystal structure and defects",
+    "domain": "hs_mme",
+    "kb_skill_id": "SKILL_THERMODYNAMICS_MAT"
+  },
+  {
+    "concept_id": "CONCEPT_HS_MME_02",
+    "name": "Thermodynamics of materials",
+    "domain": "hs_mme",
+    "kb_skill_id": "SKILL_THERMODYNAMICS_MAT"
+  },
+  {
+    "concept_id": "CONCEPT_HS_MME_03",
+    "name": "Diffusion and kinetics",
+    "domain": "hs_mme",
+    "kb_skill_id": "SKILL_THERMODYNAMICS_MAT"
+  },
+  {
+    "concept_id": "CONCEPT_HS_MME_04",
+    "name": "Phase diagrams",
+    "domain": "hs_mme",
+    "kb_skill_id": "SKILL_PHYSICAL_METALLURGY"
+  },
+  {
+    "concept_id": "CONCEPT_HS_MME_05",
+    "name": "Phase transformations and heat treatment",
+    "domain": "hs_mme",
+    "kb_skill_id": "SKILL_PHYSICAL_METALLURGY"
+  },
+  {
+    "concept_id": "CONCEPT_HS_MME_06",
+    "name": "Mechanical behaviour of materials",
+    "domain": "hs_mme",
+    "kb_skill_id": "SKILL_PHYSICAL_METALLURGY"
+  },
+  {
+    "concept_id": "CONCEPT_HS_MME_07",
+    "name": "Ironmaking",
+    "domain": "hs_mme",
+    "kb_skill_id": "SKILL_PHYSICAL_METALLURGY"
+  },
+  {
+    "concept_id": "CONCEPT_HS_MME_08",
+    "name": "Steelmaking and refining",
+    "domain": "hs_mme",
+    "kb_skill_id": "SKILL_PHYSICAL_METALLURGY"
+  },
+  {
+    "concept_id": "CONCEPT_HS_MME_09",
+    "name": "Non-ferrous extractive metallurgy",
+    "domain": "hs_mme",
+    "kb_skill_id": "SKILL_PHYSICAL_METALLURGY"
+  },
+  {
+    "concept_id": "CONCEPT_HS_MME_10",
+    "name": "Corrosion and degradation",
+    "domain": "hs_mme",
+    "kb_skill_id": "SKILL_PHYSICAL_METALLURGY"
+  },
+  {
+    "concept_id": "CONCEPT_HS_MME_11",
+    "name": "Casting and solidification",
+    "domain": "hs_mme",
+    "kb_skill_id": "SKILL_MATERIALS_CHAR"
+  },
+  {
+    "concept_id": "CONCEPT_HS_MME_12",
+    "name": "Welding metallurgy",
+    "domain": "hs_mme",
+    "kb_skill_id": "SKILL_MATERIALS_CHAR"
+  },
+  {
+    "concept_id": "CONCEPT_HS_MME_13",
+    "name": "Materials characterisation and testing",
+    "domain": "hs_mme",
+    "kb_skill_id": "SKILL_MATERIALS_CHAR"
   }
 ]

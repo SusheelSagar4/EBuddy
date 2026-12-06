@@ -445,6 +445,44 @@ def save_memory_summary(student_id: str, text: str) -> bool:
     return bool(_run(q, False))
 
 
+def append_chat_turn(student_id: str, user_message: str, assistant_response: str) -> bool:
+    """Persists one user + assistant chat turn into ops.conversation and ops.message."""
+    def q(cur):
+        cur.execute("SELECT 1 FROM student.student WHERE student_id=%s", (student_id,))
+        if not cur.fetchone():
+            return False
+        conv_id = f"CONV_{student_id}"
+        cur.execute(
+            "INSERT INTO ops.conversation (conversation_id, student_id) VALUES (%s,%s) ON CONFLICT (conversation_id) DO NOTHING",
+            (conv_id, student_id),
+        )
+        cur.execute("INSERT INTO ops.message (conversation_id, role, content) VALUES (%s,'user',%s)", (conv_id, user_message))
+        cur.execute("INSERT INTO ops.message (conversation_id, role, content) VALUES (%s,'assistant',%s)", (conv_id, assistant_response))
+        return True
+    return bool(_run(q, False))
+
+
+def fetch_chat_history(student_id: str, limit: int = 100) -> List[Dict[str, Any]]:
+    """Returns persisted chat messages for a student in chronological order."""
+    def q(cur):
+        cur.execute(
+            """SELECT role, content, created_at FROM (
+                   SELECT m.message_id, m.role, m.content, m.created_at
+                   FROM ops.message m
+                   JOIN ops.conversation c ON c.conversation_id = m.conversation_id
+                   WHERE c.student_id = %s
+                   ORDER BY m.message_id DESC
+                   LIMIT %s
+               ) sub ORDER BY message_id ASC""",
+            (student_id, limit),
+        )
+        return [
+            {"role": r[0], "content": r[1], "created_at": r[2].isoformat() if r[2] else None}
+            for r in cur.fetchall()
+        ]
+    return _run(q, []) or []
+
+
 # ----------------------------------------------------------------------------- re-processing queue
 def claim_pending_events(limit: int = 50) -> List[Dict[str, Any]]:
     def q(cur):
@@ -484,3 +522,29 @@ def recent_queue(limit: int = 15) -> List[Dict[str, Any]]:
         return [dict(event_id=r[0], entity_type=r[1], entity_id=str(r[2])[:120], action=r[3], status=r[4],
                      enqueued_at=str(r[5]), processed_at=str(r[6]) if r[6] else None, result=r[7]) for r in cur.fetchall()]
     return _run(q, []) or []
+
+
+def list_resource_done_rows(student_id: str) -> List[tuple]:
+    def q(cur):
+        cur.execute("SELECT resource_id, track_id FROM student.student_resource_done WHERE student_id=%s", (student_id,))
+        return [(str(r[0]), str(r[1])) for r in cur.fetchall()]
+    return _run(q, []) or []
+
+
+def mark_resource_done(student_id: str, resource_id: str, track_id: str) -> bool:
+    def q(cur):
+        cur.execute(
+            """INSERT INTO student.student_resource_done (student_id, resource_id, track_id)
+               VALUES (%s, %s, %s)
+               ON CONFLICT (student_id, resource_id) DO UPDATE SET track_id = EXCLUDED.track_id, marked_at = CURRENT_TIMESTAMP""",
+            (student_id, resource_id, track_id),
+        )
+        return True
+    return bool(_run(q, False))
+
+
+def unmark_resource_done(student_id: str, resource_id: str) -> bool:
+    def q(cur):
+        cur.execute("DELETE FROM student.student_resource_done WHERE student_id=%s AND resource_id=%s", (student_id, resource_id))
+        return True
+    return bool(_run(q, False))

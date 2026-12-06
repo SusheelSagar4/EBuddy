@@ -213,24 +213,59 @@ def load_student_attempts(student_id: str, video_id: Optional[str] = None) -> Li
     return _run(_q, default=[]) or []
 
 
-def load_student_tier(student_id: str) -> Optional[Dict[str, Any]]:
+def load_student_tiers(student_id: str) -> List[Dict[str, Any]]:
     def _q(cur):
         cur.execute(
             """
-            SELECT student_id, tier, streak_reset_at, updated_at
+            SELECT student_id, track_id, tier, streak_reset_at, updated_at
             FROM student.student_tier
             WHERE student_id = %s
             """,
             (student_id,),
         )
+        out: List[Dict[str, Any]] = []
+        for row in cur.fetchall():
+            tid = row[1] or "sde"
+            out.append({
+                "student_id": row[0],
+                "track_id": tid,
+                "domain": tid,
+                "tier": row[2] or "A",
+                "streak_reset_at": row[3].isoformat() if row[3] is not None else None,
+                "updated_at": row[4].isoformat() if row[4] is not None else None,
+            })
+        return out
+
+    return _run(_q, default=[]) or []
+
+
+def load_student_tier(
+    student_id: str,
+    track_id: str = "sde",
+    domain: Optional[str] = None,
+) -> Optional[Dict[str, Any]]:
+    tid = (domain or track_id or "sde").strip().lower()
+
+    def _q(cur):
+        cur.execute(
+            """
+            SELECT student_id, track_id, tier, streak_reset_at, updated_at
+            FROM student.student_tier
+            WHERE student_id = %s AND track_id = %s
+            """,
+            (student_id, tid),
+        )
         row = cur.fetchone()
         if not row:
             return None
+        rtid = row[1] or tid
         return {
             "student_id": row[0],
-            "tier": row[1] or "A",
-            "streak_reset_at": row[2].isoformat() if row[2] is not None else None,
-            "updated_at": row[3].isoformat() if row[3] is not None else None,
+            "track_id": rtid,
+            "domain": rtid,
+            "tier": row[2] or "A",
+            "streak_reset_at": row[3].isoformat() if row[3] is not None else None,
+            "updated_at": row[4].isoformat() if row[4] is not None else None,
         }
 
     return _run(_q, default=None)
@@ -240,40 +275,66 @@ def upsert_student_tier(
     student_id: str,
     tier: str,
     streak_reset_at: Optional[str] = None,
+    track_id: str = "sde",
+    domain: Optional[str] = None,
 ) -> bool:
+    tid = (domain or track_id or "sde").strip().lower()
+
     def _q(cur):
         cur.execute(
             """
-            INSERT INTO student.student_tier (student_id, tier, streak_reset_at, updated_at)
-            VALUES (%s, %s, %s, CURRENT_TIMESTAMP)
-            ON CONFLICT (student_id) DO UPDATE SET
+            INSERT INTO student.student_tier (student_id, track_id, tier, streak_reset_at, updated_at)
+            VALUES (%s, %s, %s, %s, CURRENT_TIMESTAMP)
+            ON CONFLICT (student_id, track_id) DO UPDATE SET
                 tier = EXCLUDED.tier,
                 streak_reset_at = COALESCE(EXCLUDED.streak_reset_at, student.student_tier.streak_reset_at),
                 updated_at = CURRENT_TIMESTAMP
             """,
-            (student_id, tier, streak_reset_at),
+            (student_id, tid, tier, streak_reset_at),
         )
         return True
 
     return bool(_run(_q, default=False))
 
 
-def load_student_offers(student_id: str) -> List[Dict[str, Any]]:
+def load_student_offers(
+    student_id: str,
+    track_id: Optional[str] = "sde",
+    domain: Optional[str] = None,
+) -> List[Dict[str, Any]]:
+    eff = domain if domain is not None else track_id
+    tid = (eff or "sde").strip().lower() if eff else None
+
     def _q(cur):
-        cur.execute(
-            """
-            SELECT offer_id, student_id, kind, step_number, payload, status,
-                   source_attempt_id, created_at, resolved_at
-            FROM student.student_offer
-            WHERE student_id = %s
-            ORDER BY created_at DESC
-            """,
-            (student_id,),
-        )
+        if tid:
+            cur.execute(
+                """
+                SELECT offer_id, student_id, track_id, kind, step_number, payload, status,
+                       source_attempt_id, created_at, resolved_at
+                FROM student.student_offer
+                WHERE student_id = %s AND track_id = %s
+                ORDER BY created_at DESC
+                """,
+                (student_id, tid),
+            )
+        else:
+            cur.execute(
+                """
+                SELECT offer_id, student_id, track_id, kind, step_number, payload, status,
+                       source_attempt_id, created_at, resolved_at
+                FROM student.student_offer
+                WHERE student_id = %s
+                ORDER BY created_at DESC
+                """,
+                (student_id,),
+            )
         cols = [d[0] for d in cur.description]
         out: List[Dict[str, Any]] = []
         for r in cur.fetchall():
             item = dict(zip(cols, r))
+            rtid = item.get("track_id") or "sde"
+            item["track_id"] = rtid
+            item["domain"] = rtid
             if isinstance(item.get("payload"), str):
                 item["payload"] = json.loads(item["payload"])
             item["payload"] = item.get("payload") or {}
@@ -287,13 +348,15 @@ def load_student_offers(student_id: str) -> List[Dict[str, Any]]:
 
 
 def insert_student_offer(offer: Dict[str, Any]) -> bool:
+    tid = (offer.get("track_id") or offer.get("domain") or "sde").strip().lower()
+
     def _q(cur):
         cur.execute(
             """
             INSERT INTO student.student_offer
-                (offer_id, student_id, kind, step_number, payload, status,
+                (offer_id, student_id, track_id, kind, step_number, payload, status,
                  source_attempt_id, created_at, resolved_at)
-            VALUES (%s, %s, %s, %s, %s::jsonb, %s, %s, %s, %s)
+            VALUES (%s, %s, %s, %s, %s, %s::jsonb, %s, %s, %s, %s)
             ON CONFLICT (offer_id) DO UPDATE SET
                 status = EXCLUDED.status,
                 payload = EXCLUDED.payload,
@@ -302,6 +365,7 @@ def insert_student_offer(offer: Dict[str, Any]) -> bool:
             (
                 offer["offer_id"],
                 offer["student_id"],
+                tid,
                 offer["kind"],
                 offer.get("step_number"),
                 json.dumps(offer.get("payload") or {}),
@@ -336,21 +400,30 @@ def update_student_offer_status(
     return bool(_run(_q, default=False))
 
 
-def load_student_revisions(student_id: str) -> List[Dict[str, Any]]:
+def load_student_revisions(
+    student_id: str,
+    track_id: str = "sde",
+    domain: Optional[str] = None,
+) -> List[Dict[str, Any]]:
+    tid = (domain or track_id or "sde").strip().lower()
+
     def _q(cur):
         cur.execute(
             """
-            SELECT student_id, step_number, status, weak_subtopics, source_offer_id, updated_at
+            SELECT student_id, track_id, step_number, status, weak_subtopics, source_offer_id, updated_at
             FROM student.student_revision
-            WHERE student_id = %s
+            WHERE student_id = %s AND track_id = %s
             ORDER BY step_number ASC
             """,
-            (student_id,),
+            (student_id, tid),
         )
         cols = [d[0] for d in cur.description]
         out: List[Dict[str, Any]] = []
         for r in cur.fetchall():
             item = dict(zip(cols, r))
+            rtid = item.get("track_id") or tid
+            item["track_id"] = rtid
+            item["domain"] = rtid
             if isinstance(item.get("weak_subtopics"), str):
                 item["weak_subtopics"] = json.loads(item["weak_subtopics"])
             item["weak_subtopics"] = item.get("weak_subtopics") or []
@@ -369,14 +442,18 @@ def upsert_student_revision(
     status: str,
     weak_subtopics: List[str],
     source_offer_id: Optional[str] = None,
+    track_id: str = "sde",
+    domain: Optional[str] = None,
 ) -> bool:
+    tid = (domain or track_id or "sde").strip().lower()
+
     def _q(cur):
         cur.execute(
             """
             INSERT INTO student.student_revision
-                (student_id, step_number, status, weak_subtopics, source_offer_id, updated_at)
-            VALUES (%s, %s, %s, %s::jsonb, %s, CURRENT_TIMESTAMP)
-            ON CONFLICT (student_id, step_number) DO UPDATE SET
+                (student_id, track_id, step_number, status, weak_subtopics, source_offer_id, updated_at)
+            VALUES (%s, %s, %s, %s, %s::jsonb, %s, CURRENT_TIMESTAMP)
+            ON CONFLICT (student_id, track_id, step_number) DO UPDATE SET
                 status = EXCLUDED.status,
                 weak_subtopics = EXCLUDED.weak_subtopics,
                 source_offer_id = COALESCE(EXCLUDED.source_offer_id, student.student_revision.source_offer_id),
@@ -384,6 +461,7 @@ def upsert_student_revision(
             """,
             (
                 student_id,
+                tid,
                 int(step_number),
                 status,
                 json.dumps(list(weak_subtopics or [])),

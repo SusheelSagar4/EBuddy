@@ -67,7 +67,8 @@ export const plainText = (t) => String(t || '')
   .replace(/\s*\(link_verified=(?:true|false)\)/g, '')
   .replace(/\bfrom future_options\b/g, 'in later semesters')
   .replace(/\bfuture_options\b/g, 'later semesters')
-  .replace(/\[WARNING: ([a-z_]+)\]\s*/g, (m, w) => `Note (${WARN_WORDS[w] || w.replace(/_/g, ' ')}): `)
+  .replace(/\[WARNING: ([a-z_]+)\]\s*:?\s*/g, (m, w) => `Note (${WARN_WORDS[w] || w.replace(/_/g, ' ')}): `)
+  .replace(/Note \(([^)]+)\):\s*:/g, 'Note ($1):')
   .replace(/(?<![\w/.=?&#:-])(?=[A-Za-z0-9_]*[a-z])[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+){2,}\b(?![/.]\w)/g, (m) => m.replace(/_/g, ' '))
   .replace(/\bBTECH_(EE|MM)\b/g, (id) => PROG_NAMES[id])
   .replace(/\bslot (?:SLOT_SEM\d+_|MM_)?(ELECTIVE|LATERAL|BREADTH)_?\d*\b/gi, (m, k) => `${{ elective: 'an elective', lateral: 'a lateral', breadth: 'a breadth' }[k.toLowerCase()]} slot`)
@@ -105,6 +106,59 @@ export const needStudent = (container) => {
 export const link = (url, label) => url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)} ↗</a>` : `<span class="text-muted">${esc(label)} (no link in knowledge base)</span>`;
 export const errorBox = (err) => `<div class="alert alert-error"><p>${esc(err.message || err)}</p></div>`;
 export const md = (text) => esc(text).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br/>');
+
+function inlineMarkdown(rawLine) {
+  let s = esc(rawLine);
+  s = s.replace(/`([^`\n]+?)`/g, '<code>$1</code>');
+  s = s.replace(/\*\*([^\n]+?)\*\*/g, '<strong>$1</strong>');
+  s = s.replace(/(^|[\s(>])\*([^*\n]+?)\*(?=[\s.,;:!?)]|$)/g, '$1<em>$2</em>');
+  return s;
+}
+
+/**
+ * XSS-safe Markdown renderer for chat bubbles: escapes HTML first, then renders
+ * headings, bullet/numbered lists, paragraphs, line breaks, **bold**, *italic*, and `code`.
+ */
+export function renderMarkdown(text) {
+  const lines = String(text ?? '').replace(/\r\n?/g, '\n').split('\n');
+  const out = [];
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    if (!line.trim()) { i += 1; continue; }
+    if (/^\s*[-*•]\s+/.test(line)) {
+      const items = [];
+      while (i < lines.length && /^\s*[-*•]\s+/.test(lines[i])) {
+        items.push(`<li>${inlineMarkdown(lines[i].replace(/^\s*[-*•]\s+/, ''))}</li>`);
+        i += 1;
+      }
+      out.push(`<ul>${items.join('')}</ul>`);
+      continue;
+    }
+    if (/^\s*\d+\.\s+/.test(line)) {
+      const items = [];
+      while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
+        items.push(`<li>${inlineMarkdown(lines[i].replace(/^\s*\d+\.\s+/, ''))}</li>`);
+        i += 1;
+      }
+      out.push(`<ol>${items.join('')}</ol>`);
+      continue;
+    }
+    const para = [];
+    while (
+      i < lines.length &&
+      lines[i].trim() &&
+      !/^\s*[-*•]\s+/.test(lines[i]) &&
+      !/^\s*\d+\.\s+/.test(lines[i])
+    ) {
+      const cur = lines[i].replace(/^#{1,3}\s+/, '');
+      para.push(inlineMarkdown(cur));
+      i += 1;
+    }
+    out.push(`<p>${para.join('<br/>')}</p>`);
+  }
+  return out.join('') || '<p></p>';
+}
 // Notes from the official sources (course_note.csv). The duplicate-code warning is shown on the visible line;
 // codeWarning() returns just that warning, courseNotes() renders every note for a course's details.
 export const codeWarning = (notes) => (notes || []).filter((n) => n.type === 'code_conflict')
@@ -280,7 +334,7 @@ export function downloadCsv(filename, text) {
 
 // ------------------------------------------------------------------ SDE adaptive routing UI helpers
 export function renderAdaptiveTierBadge(adaptiveState) {
-  if (!adaptiveState || !adaptiveState.tier) return '';
+  if (!adaptiveState || adaptiveState.is_tiered === false || !adaptiveState.tier) return '';
   const tier = adaptiveState.tier;
   const kind = tier === 'A' ? 'info' : (tier === 'B' ? 'warning' : 'success');
   return badge(adaptiveState.tier_label || `Tier ${tier}`, kind);
@@ -309,7 +363,10 @@ export function renderAdaptiveOfferCard(offer) {
     acceptLabel = 'Go back to Tier A';
     alertCls = 'alert-success';
     if (!whyLine) {
-      whyLine = `Your last ${p.streak_count || 2} tests scored 60%+ on Tier ${p.from_tier || 'B'}. Tier A resumes the standard intro track.`;
+      const retMark = Math.round(Number(p.return_at_or_above || 60));
+      whyLine = p.streak_count
+        ? `Your last ${p.streak_count} tests scored ${retMark}%+ on Tier ${p.from_tier || 'B'}. Tier A resumes the standard intro track.`
+        : `Your recent tests scored ${retMark}%+ on Tier ${p.from_tier || 'B'}. Tier A resumes the standard intro track.`;
     }
   } else if (offer.kind === 'relearn') {
     title = `Relearn weak topics${offer.step_number ? ` · Step ${offer.step_number}` : ''}`;
@@ -336,17 +393,18 @@ export function renderAdaptiveOfferCard(offer) {
 export function renderActiveRevisionBanner(rev) {
   if (!rev || rev.status !== 'active') return '';
   const weak = Array.isArray(rev.weak_subtopics) ? rev.weak_subtopics : [];
-  return `<div class="alert alert-warning adaptive-revision-banner" data-revision-box="${esc(rev.step_number)}" style="margin-top:10px;">
+  const revTrack = rev.track_id || rev.domain || '';
+  return `<div class="alert alert-warning adaptive-revision-banner" data-revision-box="${esc(rev.step_number)}" data-rev-domain="${esc(revTrack)}" style="margin-top:10px;">
     <div class="pill-row">${badge('Revision', 'warning')}<strong>Step ${esc(rev.step_number)} is under revision, so later steps are on hold</strong></div>
     ${weak.length ? `<div class="pill-row small" style="margin-top:6px;"><span class="muted">Focus on:</span>${weak.map((w) => `<span class="chip">${esc(w)}</span>`).join('')}</div>` : ''}
     <div class="filters" style="margin-top:8px;">
-      <button type="button" class="btn btn-primary btn-sm" data-rev-complete="done_revising" data-rev-step="${esc(rev.step_number)}">Done revising, continue</button>
-      <button type="button" class="btn btn-outline btn-sm" data-rev-complete="move_ahead" data-rev-step="${esc(rev.step_number)}">Move ahead</button>
+      <button type="button" class="btn btn-primary btn-sm" data-rev-complete="done_revising" data-rev-step="${esc(rev.step_number)}" data-rev-track="${esc(revTrack)}">Done revising, continue</button>
+      <button type="button" class="btn btn-outline btn-sm" data-rev-complete="move_ahead" data-rev-step="${esc(rev.step_number)}" data-rev-track="${esc(revTrack)}">Move ahead</button>
     </div>
   </div>`;
 }
 
-export function wireAdaptiveActions(rootEl, api, studentId, onUpdated) {
+export function wireAdaptiveActions(rootEl, api, studentId, onUpdated, domain = null) {
   if (!rootEl) return;
   rootEl.querySelectorAll('[data-offer-accept], [data-offer-decline]').forEach((btn) => {
     btn.addEventListener('click', async () => {
@@ -371,10 +429,12 @@ export function wireAdaptiveActions(rootEl, api, studentId, onUpdated) {
     btn.addEventListener('click', async () => {
       const action = btn.dataset.revComplete;
       const stepNum = btn.dataset.revStep ? Number(btn.dataset.revStep) : null;
+      const trackId = btn.dataset.revTrack || null;
       const box = btn.closest('.adaptive-revision-banner');
+      const revDomain = (box && box.dataset.revDomain) || domain || null;
       if (box) box.querySelectorAll('button').forEach((b) => { b.disabled = true; });
       try {
-        const res = await api.completeRevision(studentId, stepNum, action);
+        const res = await api.completeRevision(studentId, stepNum, action, trackId || revDomain);
         if (typeof onUpdated === 'function') onUpdated(res);
       } catch (err) {
         if (box) {

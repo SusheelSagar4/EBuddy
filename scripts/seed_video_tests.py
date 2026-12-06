@@ -265,7 +265,7 @@ def load_video_tests(conn, base_dir: str = BASE_DIR, seed_dir: Optional[str] = N
             loaded += 1
 
         # 4. Per-step / per-video tests & test-question pools
-        cur.execute("DELETE FROM kb.video_test WHERE domain = 'sde'")
+        cur.execute("DELETE FROM kb.video_test WHERE video_source = 'track_resource'")
         for t in tests:
             vsrc = t.get("video_source", "track_resource")
             vid = t["video_id"]

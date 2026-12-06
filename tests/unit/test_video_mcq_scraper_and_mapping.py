@@ -97,20 +97,55 @@ def test_classify_concepts_matches_sde_topics():
 def test_generated_sde_seed_files_are_valid_and_complete():
     import json
     from scripts.mcq_cleaner import has_cross_domain_marker
-    from scripts.sde_concepts import CONCEPT_BY_ID, DSA_EXCLUSIONS
+    from scripts.da_concepts import DA_STEP_SUBTOPICS
+    from scripts.map_videos_to_concepts import _resolve_q_subtopic
+    from scripts.sde_concepts import CONCEPT_BY_ID, DSA_EXCLUSIONS, STEP_SUBTOPICS
     from scripts.seed_video_tests import validate_video_test_seed
 
     seed_dir = os.path.join("data", "seed", "video_tests")
     summary = validate_video_test_seed(seed_dir)
     assert summary["valid"] is True, summary["errors"]
     counts = summary["counts"]
-    assert counts["concepts"] == 35
-    assert counts["questions"] >= 450
-    assert counts["mappings"] == 102  # Steps 1..34 x 3 playlists (Step 35 unmapped)
-    assert counts["tests"] == 35  # STEST_SDE_01 .. STEST_SDE_35
+    assert counts["concepts"] == 123  # 35 SDE + 20 DA + 21 AI/ML + 20 UPSC + 14 HS_EE + 13 HS_MME
+    assert counts["questions"] >= 1000
+    assert counts["mappings"] == 305  # (SDE 34 + DA 18 + AI/ML 16 + HS_EE 14 + HS_MME 13) x 3 playlists + UPSC 20
+    assert counts["tests"] == 123  # 35 SDE + 20 DA + 21 AI/ML + 20 UPSC + 14 HS_EE + 13 HS_MME
 
+    with open(os.path.join(seed_dir, "concepts.json"), "r", encoding="utf-8") as f:
+        concepts = json.load(f)
+    assert sum(1 for c in concepts if c.get("domain") == "sde") == 35
+    assert sum(1 for c in concepts if c.get("domain") == "da") == 20
+
+    with open(os.path.join(seed_dir, "video_concept_map.json"), "r", encoding="utf-8") as f:
+        mappings = json.load(f)
+    assert sum(1 for m in mappings if str(m.get("video_id", "")).startswith("SDE-")) == 102
+    assert sum(1 for m in mappings if str(m.get("video_id", "")).startswith("DA-")) == 54
+    assert sum(1 for m in mappings if str(m.get("video_id", "")).startswith("AIML-R")) == 48
+
+    with open(os.path.join(seed_dir, "concepts.json"), "r", encoding="utf-8") as f:
+        all_concepts = json.load(f)
     with open(os.path.join(seed_dir, "questions.json"), "r", encoding="utf-8") as f:
         qs = json.load(f)
+    with open(os.path.join(seed_dir, "video_concept_map.json"), "r", encoding="utf-8") as f:
+        all_maps = json.load(f)
+    with open(os.path.join(seed_dir, "video_tests.json"), "r", encoding="utf-8") as f:
+        all_tests = json.load(f)
+
+    sde_concepts = [c for c in all_concepts if c.get("domain", "sde") == "sde"]
+    aiml_concepts = [c for c in all_concepts if c.get("domain") == "aiml"]
+    sde_qs = [q for q in qs if q.get("domain", "sde") == "sde"]
+    sde_maps = [m for m in all_maps if str(m.get("video_id", "")).startswith("SDE-")]
+    sde_tests = [t for t in all_tests if t.get("domain", "sde") == "sde"]
+    da_tests = [t for t in all_tests if t.get("domain") == "da"]
+    aiml_tests = [t for t in all_tests if t.get("domain") == "aiml"]
+
+    assert len(sde_concepts) == 35
+    assert len(aiml_concepts) == 21
+    assert len(sde_qs) >= 450
+    assert len(sde_maps) == 102  # SDE Steps 1..34 x 3 playlists (Step 35 unmapped)
+    assert len(sde_tests) == 35  # STEST_SDE_01 .. STEST_SDE_35
+    assert len(aiml_tests) == 21  # STEST_AIML_01 .. STEST_AIML_21
+
     hashes = [q["content_hash"] for q in qs]
     assert len(hashes) == len(set(hashes)), "Duplicate content_hash found in questions.json"
     for q in qs:
@@ -120,7 +155,12 @@ def test_generated_sde_seed_files_are_valid_and_complete():
         assert q.get("explanation", "").strip()
         assert q.get("source_name", "").strip()
         assert q.get("source_url", "").startswith(("http", "ebuddy://"))
-        assert q.get("licence") in {"MIT", "Apache-2.0", "CC0", "CC BY 4.0", "CC BY 4.0 (Generated)"}
+        if q.get("source_name") == "legacy project data (origin not recorded)":
+            assert q.get("licence") == "origin not recorded"
+        elif q.get("source_name") == "user-provided":
+            assert q.get("licence") == "user-provided"
+        else:
+            assert q.get("licence") in {"MIT", "Apache-2.0", "CC0", "CC BY 4.0", "CC BY 4.0 (Generated)"}
         if q.get("licence") == "MIT":
             assert q.get("copyright_holder", "").strip(), f"Missing copyright_holder on MIT item {q['question_id']}"
         assert os.path.exists(os.path.join(seed_dir, "NOTICE.md"))
@@ -138,25 +178,53 @@ def test_generated_sde_seed_files_are_valid_and_complete():
     if "MCQ_SDE_0099" in by_id:
         assert "CONCEPT_SDE_PROGRAMMING_BASICS" not in by_id["MCQ_SDE_0099"]["concept_ids"]
 
-    with open(os.path.join(seed_dir, "video_tests.json"), "r", encoding="utf-8") as f:
-        tests = json.load(f)
-    published = [t for t in tests if t.get("is_published")]
-    assert len(published) >= 30  # Strictly min_per_subtopic=2 & pool>=12
-    all_pvids = {v for t in tests for v in (t.get("playlist_video_ids") or [t["video_id"]])}
-    assert len(all_pvids) == 105
-    step35 = next(t for t in tests if t.get("step_number") == 35)
+    assert len(sde_tests) == 35 and len(da_tests) == 20
+
+    sde_published = [t for t in sde_tests if t.get("is_published")]
+    assert len(sde_published) >= 30  # Strictly min_per_subtopic=2 & pool>=12
+    assert len({v for t in sde_tests for v in (t.get("playlist_video_ids") or [t["video_id"]])}) == 105
+    step35 = next(t for t in sde_tests if t.get("step_number") == 35)
     assert step35["is_published"] is False
-    step27 = next(t for t in tests if t.get("step_number") == 27)
+    step27 = next(t for t in sde_tests if t.get("step_number") == 27)
     assert step27["test_mode"] == "mixed" and len(step27["question_ids"]) >= 12
-    for t in published:
+    for t in sde_published:
         assert 12 <= len(t["question_ids"]) <= 22
         assert t.get("draw_count") == 10
         if t.get("test_mode") == "step":
             cov = t.get("subtopic_coverage") or {}
             assert cov and all(cnt >= 2 for cnt in cov.values()), f"Sub-topic < 2 Qs in {t['test_id']}: {cov}"
-            from scripts.sde_concepts import STEP_SUBTOPICS
             for qid in t["question_ids"]:
-                assert by_id[qid].get("sub_topic") in STEP_SUBTOPICS[t["step_number"]]
+                assert _resolve_q_subtopic(by_id[qid], STEP_SUBTOPICS[t["step_number"]]) in STEP_SUBTOPICS[t["step_number"]]
+
+    da_published = [t for t in da_tests if t.get("is_published")]
+    assert len(da_published) == 18
+    assert len({v for t in da_tests for v in (t.get("playlist_video_ids") or [t["video_id"]])}) == 60
+    assert all(not t["is_published"] for t in da_tests if t["step_number"] in (19, 20))
+    for t in da_published:
+        assert 12 <= len(t["question_ids"]) <= 22
+        assert t.get("draw_count") == 10
+        cov = t.get("subtopic_coverage") or {}
+        assert cov and all(cnt >= 2 for cnt in cov.values()), f"Sub-topic < 2 Qs in {t['test_id']}: {cov}"
+        for qid in t["question_ids"]:
+            assert _resolve_q_subtopic(by_id[qid], DA_STEP_SUBTOPICS[t["step_number"]]) in DA_STEP_SUBTOPICS[t["step_number"]]
+
+    # Verify AI/ML seed invariants & strict publish gate without mutating SDE
+    from scripts.aiml_concepts import NO_TEST_STEPS, STEP_SUBTOPICS as AIML_SUBTOPICS
+    aiml_pvids = {v for t in aiml_tests for v in (t.get("playlist_video_ids") or [t["video_id"]])}
+    assert len(aiml_pvids) == 63
+    for ns in NO_TEST_STEPS:
+        st_no = next(t for t in aiml_tests if t.get("step_number") == ns)
+        assert st_no["is_published"] is False and st_no["question_ids"] == []
+    aiml_pub = [t for t in aiml_tests if t.get("is_published")]
+    assert len(aiml_pub) >= 16
+    for t in aiml_pub:
+        assert 12 <= len(t["question_ids"]) <= 20
+        assert t.get("draw_count") == 10
+        cov = t.get("subtopic_coverage") or {}
+        assert cov and all(cnt >= 2 for cnt in cov.values()), f"Sub-topic < 2 Qs in {t['test_id']}: {cov}"
+        for qid in t["question_ids"]:
+            assert by_id[qid].get("domain") == "aiml"
+            assert by_id[qid].get("sub_topic") in AIML_SUBTOPICS[t["step_number"]]
 
 
 def test_publish_gate_rejects_single_question_subtopic(tmp_path):
@@ -207,48 +275,40 @@ def test_publish_gate_rejects_single_question_subtopic(tmp_path):
     assert "< 2" in (step2.get("unpublished_reason") or "")
 
 
-def test_haiku_model_guard_and_model_agnostic_cache(tmp_path, monkeypatch):
+def test_script_llm_guard_and_model_agnostic_cache(tmp_path, monkeypatch):
     import hashlib
     import json
     import pytest
-    from app.llm.client import llm_client, validate_haiku_model
+    from app.llm.client import llm_client
     import scripts.mcq_llm_pipeline as mlp
 
-    assert validate_haiku_model("anthropic/claude-haiku-4-5-20251001") == "anthropic/claude-haiku-4-5-20251001"
-    for bad in ("", "fake", "claude-opus-4-1", "anthropic/claude-3-5-sonnet-latest", "gemini/gemini-3.5-flash-lite", "openai/gpt-4o"):
-        with pytest.raises(RuntimeError):
-            validate_haiku_model(bad)
-
-    monkeypatch.delenv("MCQ_ALLOW_NON_HAIKU", raising=False)
-    monkeypatch.setenv("MCQ_LLM_MODEL", "anthropic/claude-haiku-4-5-20251001")
-    monkeypatch.setenv("MCQ_LLM_API_KEY", "AQ.Ab8NonAnthropicKey")
-    with pytest.raises(RuntimeError):
-        llm_client.script_haiku_config()
-
-    monkeypatch.delenv("MCQ_LLM_API_KEY", raising=False)
-    monkeypatch.setenv("LLM_MODEL", "gemini/gemini-3.5-flash-lite")
-    monkeypatch.setenv("LLM_API_KEY", "AQ.Ab8GeminiKey")
-    with pytest.raises(RuntimeError):
-        llm_client.script_haiku_config()
-
-    monkeypatch.setenv("MCQ_LLM_API_KEY", "sk-ant-test-valid-placeholder")
-    assert llm_client.script_haiku_config()[0] == "anthropic/claude-haiku-4-5-20251001"
-
-    # When MCQ_ALLOW_NON_HAIKU=true, allow configured LLM_MODEL / LLM_API_KEY, still reject fake/missing key
-    monkeypatch.delenv("MCQ_LLM_API_KEY", raising=False)
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-    monkeypatch.setenv("MCQ_ALLOW_NON_HAIKU", "true")
-    model_cfg, key_cfg = llm_client.script_haiku_config()
-    assert model_cfg == "gemini/gemini-3.5-flash-lite" and key_cfg == "AQ.Ab8GeminiKey"
-
+    # Without a live model or credentials, script_llm_config must fail loudly (never fall back to FakeLLM)
     monkeypatch.setenv("LLM_MODEL", "fake")
+    monkeypatch.setenv("LLM_API_KEY", "sk-test-key")
     with pytest.raises(RuntimeError):
-        llm_client.script_haiku_config()
+        llm_client.script_llm_config()
 
-    monkeypatch.setenv("LLM_MODEL", "gemini/gemini-3.5-flash-lite")
-    monkeypatch.setenv("LLM_API_KEY", "")
+    monkeypatch.setenv("LLM_MODEL", "")
     with pytest.raises(RuntimeError):
-        llm_client.script_haiku_config()
+        llm_client.script_llm_config()
+
+    monkeypatch.setenv("LLM_MODEL", "openai/gpt-5.4-mini")
+    monkeypatch.setenv("LLM_API_KEY", "")
+    monkeypatch.delenv("LLM_API_BASE", raising=False)
+    with pytest.raises(RuntimeError):
+        llm_client.script_llm_config()
+
+    # Valid LLM_MODEL + LLM_API_KEY succeeds regardless of provider
+    monkeypatch.setenv("LLM_API_KEY", "sk-test-valid-placeholder")
+    model_cfg, key_cfg, base_cfg = llm_client.script_llm_config()
+    assert model_cfg == "openai/gpt-5.4-mini" and key_cfg == "sk-test-valid-placeholder" and base_cfg is None
+
+    # Local endpoint via LLM_API_BASE works without an API key
+    monkeypatch.setenv("LLM_MODEL", "ollama/qwen2.5")
+    monkeypatch.setenv("LLM_API_KEY", "")
+    monkeypatch.setenv("LLM_API_BASE", "http://localhost:11434")
+    model_cfg, key_cfg, base_cfg = llm_client.script_llm_config()
+    assert model_cfg == "ollama/qwen2.5" and base_cfg == "http://localhost:11434"
 
     monkeypatch.setattr(mlp, "LLM_CACHE_DIR", str(tmp_path))
     mlp._cache_put("rel", "sample_payload", {"relevant": True, "score": 0.95})
@@ -256,7 +316,7 @@ def test_haiku_model_guard_and_model_agnostic_cache(tmp_path, monkeypatch):
     assert expected_agnostic.exists()
     assert mlp._cache_get("rel", "sample_payload")["score"] == 0.95
 
-    # Legacy cache entry keyed with gemini/gemini-3.5-flash-lite stays readable after switching to Haiku
+    # Legacy cache entry keyed with gemini/gemini-3.5-flash-lite stays readable across model switches
     leg_hash = hashlib.sha256(b"rel:gemini/gemini-3.5-flash-lite:legacy_payload").hexdigest()
     (tmp_path / f"rel_{leg_hash}.json").write_text(json.dumps({"relevant": True, "score": 0.91}), encoding="utf-8")
     assert mlp._cache_get("rel", "legacy_payload")["score"] == 0.91
