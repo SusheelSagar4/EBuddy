@@ -99,7 +99,7 @@
   <p class="lead">Sections follow the order of the end-term brief (section 1.4). The table at the end of section 1 maps every required aspect and every evaluation criterion to the section that answers it.</p>
   <ol class="toc">
     <li>1. Summary<span>What Ebuddy is, results at a glance, where each requirement is answered</span></li>
-    <li>2. Users, problem and survey<span>Target users, the problem, survey status, personas</span></li>
+    <li>2. Users, problem and survey<span>Target users, the problem, survey findings, personas</span></li>
     <li>3. Requirements<span>Prioritised list with acceptance criteria and status</span></li>
     <li>4. Learning design<span>Objectives, journey, personalisation, conflicting signals, mastery criteria</span></li>
     <li>5. Architecture<span>Components, the four agents, core models, data flow</span></li>
@@ -170,7 +170,17 @@
     <tr><td class="k">Generic chatbots invent facts</td><td>Course codes, cut-offs and dates that do not exist</td><td>Course choice is never generated; answers are built from the plan and catalogue, unknown codes are stripped, unconfirmed rules are labelled</td></tr>
   </table>
   <h3>Survey</h3>
-  <div class="note"><p><b>No survey responses were collected before submission.</b> The instrument is ready (<code>data/seed/survey/survey_instrument.md</code>): programme and year, CGPA band, goals and how settled they are, planning friction, how electives are discovered, weekly time available, learning preferences and trust in AI advice. The response file (<code>data/raw/higher_studies/survey_responses.csv</code>) has a header and no rows, so <code>data/survey_summary.pdf</code> reports the instrument and this status rather than findings. The personas and defaults below are design hypotheses taken from the problem statement's Appendix A and the two curricula. Section 15 lists the survey and a five-student usability test as the first evaluation steps.</p></div>
+  <p>The team ran a campus career survey among B.Tech and Dual Degree students from 12 to 15 November 2026: <b>41 responses, 35 with consent</b> (the 6 without consent are excluded from every count). The form asked only year, career choice, target role and consent; no names, roll numbers or contact details were collected. It was complemented by consultations with faculty (course structure, prerequisites, research reading), a course teaching assistant (quiz content and assessment practice) and informal conversations with batchmates, seniors and juniors. Full results are in <code>data/survey_summary.pdf</code>.</p>
+  <table>
+    <tr><th>Finding</th><th>Evidence</th><th>What the buddy does</th></tr>
+    <tr><td class="k">Software / IT leads, but half want something else</td><td>18 of 35 (51%) Software / IT; core 9 (26%); civil services, entrepreneurship and higher studies 8 (23%)</td><td>Nine personas across every goal family, not one track</td></tr>
+    <tr><td class="k">Goals are vague early</td><td>6 of 10 year-1–2 Software / IT respondents named no specific role; 0 of 8 in year 3</td><td>Asks clarifying questions and offers concrete roles when a goal is vague (P1-1)</td></tr>
+    <tr><td class="k">Students hold parallel goals</td><td>3 Software / IT respondents also considered the IAS; 6 of 35 interested in civil services</td><td>A primary goal with other goals recorded (P1-2)</td></tr>
+    <tr><td class="k">Core ambitions are specific</td><td>5 of 9 core students target embedded systems or VLSI</td><td>Elective order and prerequisite chains explained per course</td></tr>
+    <tr><td class="k">First year is the most open</td><td>First-year respondents chose 5 different paths</td><td>Every goal family offered at sign-up regardless of branch</td></tr>
+    <tr><td class="k">Rules break plans silently</td><td>Backlogs, credit caps and CGPA cut-offs raised repeatedly by seniors</td><td>Hard-constraint checks on every plan; backlogs first (P0-2)</td></tr>
+  </table>
+  <p><b>Limits of the survey.</b> Fourth-year students are not represented, branch was not recorded and management was not offered as an option (the MBA persona came from conversations with seniors). Academic standing, weekly time and learning preferences were therefore modelled in the 75-profile panel rather than measured; the 12-question planning instrument (<code>data/seed/survey/survey_instrument.md</code>) is the next round.</p>
   <h3>Personas</h3>
   <p>Nine persona plug-ins (<code>app/personas/&lt;id&gt;/</code>, each with its own mastery criteria) cover the Appendix A personas plus the goals the team added. Each is represented in the 75 synthetic profiles, which vary year (1–4), branch, CGPA, completed courses, goals, weekly hours, credit caps and learning preferences.</p>
   <table>
@@ -193,21 +203,22 @@
   <p class="lead">P0 is needed for the buddy to be trustworthy at all; P1 makes it useful week to week; P2 improves reach. Status is what the current build does, checked by the tests or the verifier named in the last column.</p>
   <table>
     <tr><th>#</th><th>Requirement</th><th>Acceptance criterion</th><th>Status · evidence</th></tr>
-    <tr><td class="k">P0-1</td><td>Plans only use real courses</td><td>Every course code in every plan exists in <code>kb.course</code>; every resource id exists</td><td><span class="tag ok">met</span> verifier C02, C03: 75/75</td></tr>
-    <tr><td class="k">P0-2</td><td>Hard limits are never broken</td><td>Prerequisites, no repeated passed course, student credit cap and weekly-hours cap hold in every semester; institute baselines produce labelled warnings only</td><td><span class="tag ok">met</span> verifier C04, C05, C07, C08, C09</td></tr>
-    <tr><td class="k">P0-3</td><td>Evidence is weighted by reliability</td><td>A self-rating alone is capped at level 40 and never skips content or proves a skill</td><td><span class="tag ok">met</span> <code>test_skill_state</code>, mastery tests</td></tr>
-    <tr><td class="k">P0-4</td><td>Every recommendation and change is explained</td><td>Each plan item carries a structured reason; each new version carries a diff with reasons</td><td><span class="tag ok">met</span> plan and diff tests</td></tr>
-    <tr><td class="k">P0-5</td><td>The LLM never decides courses or verdicts</td><td>No LLM import in the engine; plans identical with the model on or off</td><td><span class="tag ok">met</span> import-boundary test, verifier C10</td></tr>
+    <tr><td class="k">P0-1</td><td>Plans use only real courses and resources</td><td>Every course code and resource in every plan exists in the knowledge base</td><td><span class="tag ok">met</span> verifier C02, C03: 75/75</td></tr>
+    <tr><td class="k">P0-2</td><td>Hard limits are never broken</td><td>Prerequisites, no repeated passed course, credit cap and weekly-hours cap hold in every semester; institute baselines produce labelled warnings only</td><td><span class="tag ok">met</span> verifier C04, C05, C07, C08, C09</td></tr>
+    <tr><td class="k">P0-3</td><td>Evidence weighted by reliability</td><td>A self-rating alone is capped at level 40 and never skips content or proves a skill</td><td><span class="tag ok">met</span> <code>test_skill_state</code>, mastery tests</td></tr>
+    <tr><td class="k">P0-4</td><td>Every recommendation and change explained</td><td>Each plan item carries a structured reason; each new version carries a diff with reasons</td><td><span class="tag ok">met</span> plan and diff tests</td></tr>
+    <tr><td class="k">P0-5</td><td>Language model proposes, deterministic code validates</td><td>No LLM import in the engine; no model call decides courses or verdicts; plans identical with the model on or off</td><td><span class="tag ok">met</span> import-boundary test, verifier C10</td></tr>
     <tr><td class="k">P0-6</td><td>Safe conversation</td><td>Injection, off-topic and integrity requests are refused before any model call</td><td><span class="tag ok">met</span> guardrail tests</td></tr>
-    <tr><td class="k">P1-1</td><td>Short adaptive diagnostic</td><td>At most 8 items; starts from tested evidence; asks every candidate skill before stopping early</td><td><span class="tag ok">met</span> diagnostic tests</td></tr>
-    <tr><td class="k">P1-2</td><td>Adaptation to events</td><td>Strong and weak quiz, course rejection, goal switch, edits in app or database each give a new validated version within seconds</td><td><span class="tag ok">met</span> simulator and re-processing tests</td></tr>
-    <tr><td class="k">P1-3</td><td>Student stays in control</td><td>Agent suggestions change nothing until approved; one open suggestion per skill</td><td><span class="tag ok">met</span> four-agent and dedupe tests</td></tr>
-    <tr><td class="k">P1-4</td><td>Remembers across sessions</td><td>Preferences, last course discussed and open questions survive a restart</td><td><span class="tag ok">met</span> chat-memory tests</td></tr>
-    <tr><td class="k">P1-5</td><td>Honest about what does not fit</td><td>When a goal cannot be reached at the stated hours, the plan says how many hours it would need</td><td><span class="tag ok">met</span> verifier C15</td></tr>
-    <tr><td class="k">P1-6</td><td>New course processed on its own</td><td>A course added in Admin is tagged, linked and embedded alone; an unfit course is stored as unmapped and never recommended</td><td><span class="tag ok">met</span> course-intake tests</td></tr>
+    <tr><td class="k">P1-1</td><td>Clarify vague goals</td><td>When no specific role or goal is given, the buddy asks a clarifying question and offers concrete options</td><td><span class="tag ok">met</span> chat clarifier tests (10-case chat suite)</td></tr>
+    <tr><td class="k">P1-2</td><td>Support parallel goals</td><td>A primary goal can be held with secondary goals, with the hours each requires shown</td><td><span class="tag no">partial</span> other active and previous goals are stored per profile; the plan follows the primary goal and the hours slider shows what fits</td></tr>
+    <tr><td class="k">P1-3</td><td>Short adaptive diagnostic</td><td>At most 8 items; starts from tested evidence; asks every candidate skill before stopping early</td><td><span class="tag ok">met</span> diagnostic tests</td></tr>
+    <tr><td class="k">P1-4</td><td>Adapts to events and data edits</td><td>Strong and weak quiz, course rejection, goal switch, edits in app or database each give a new validated version within seconds</td><td><span class="tag ok">met</span> simulator and re-processing tests</td></tr>
+    <tr><td class="k">P1-5</td><td>Student stays in control</td><td>Agent suggestions change nothing until approved, with the differences shown; one open suggestion per skill</td><td><span class="tag ok">met</span> four-agent and dedupe tests</td></tr>
+    <tr><td class="k">P1-6</td><td>Remembers across sessions</td><td>Profile, evidence history, plan versions and past decisions survive a restart</td><td><span class="tag ok">met</span> chat-memory tests</td></tr>
+    <tr><td class="k">P1-7</td><td>New course processed on its own</td><td>A course added in Admin is tagged, linked and embedded alone; an unfit course is stored as unmapped and never recommended</td><td><span class="tag ok">met</span> course-intake tests</td></tr>
+    <tr><td class="k">P1-8</td><td>States what does not fit</td><td>When a goal cannot be reached at the stated hours, the plan says how many hours it would need</td><td><span class="tag ok">met</span> verifier C15</td></tr>
     <tr><td class="k">P2-1</td><td>Works on phones and in dark mode</td><td>All screens usable at 390 px; both themes</td><td><span class="tag ok">met</span> UX document §13</td></tr>
-    <tr><td class="k">P2-2</td><td>Semantic search with evaluation embeddings</td><td>768-dimension <code>text-embedding-3</code> vectors shipped and used when key is set; keyword fallback offline</td><td><span class="tag ok">met</span> 521 vectors shipped</td></tr>
-    <tr><td class="k">P2-3</td><td>Validated with real students</td><td>Survey responses and a usability test feed the defaults</td><td><span class="tag no">not done</span> §15</td></tr>
+    <tr><td class="k">P2-2</td><td>Planning survey round</td><td>The 12-question planning instrument is run and its results recalibrate the defaults</td><td><span class="tag no">not done</span> §15</td></tr>
   </table>
 </section>
 
@@ -344,7 +355,7 @@ self-declared only  →  level ≤ 40, confidence 0.20</div>
     <li><b>Latest tested score</b> is kept beside the level; the planner uses both (catch-up when either is below 40; test-out only when the latest is ≥ 85 <i>and</i> the level ≥ 70).</li>
     <li><b>Provenance.</b> Every row keeps its source type, tier and note ("Adaptive item EX_…", "Simulated quiz result"), and the progress screen lists every result.</li>
   </ul>
-  <p>The sample profiles carry 1,081 evidence rows across the three tiers; each profile's split is in <code>data/student_profiles.csv</code> (<code>evidence_strong</code>, <code>evidence_medium</code>, <code>evidence_weak</code>).</p>
+  <p>The sample profiles carry 1,096 evidence rows across the three tiers; each profile's split is in <code>data/student_profiles.csv</code> (<code>evidence_strong</code>, <code>evidence_medium</code>, <code>evidence_weak</code>).</p>
 </section>
 
 <!-- ============================================================ 7 PLAN -->
@@ -598,7 +609,7 @@ self-declared only  →  level ≤ 40, confidence 0.20</div>
   <h3>New content and data control</h3>
   <p>A course added in Admin (<code>POST /api/admin/courses</code>) is processed on its own: tagged against the skill list from its title and syllabus (keyword overlap, with an optional LLM suggestion that code checks), linked to prerequisites, an elective slot and goal relevance, embedded, and only affected students are re-planned. A course that fits no skill is stored as <b>unmapped</b>, listed for review and never recommended; the administrator can extend the skill list instead. Profile, score, course and rule edits in Admin, or directly in Adminer, re-plan the affected students within about two seconds. <code>make reset</code> or the Admin button restores the original seed.</p>
   <h3>Data ethics</h3>
-  <p>Only public institute information and openly accessible content are used. All 75 student profiles are synthetic; no real grades or personal records are used. Survey responses, when collected, will be anonymised before analysis.</p>
+  <p>Only public institute information and openly accessible content are used. All 75 student profiles are synthetic; no real grades or personal records are used. The campus survey collected no names, roll numbers or contact details, and the 6 responses without consent are excluded.</p>
 </section>
 
 <!-- ============================================================ 14 ENGINEERING -->
@@ -663,7 +674,8 @@ self-declared only  →  level ≤ 40, confidence 0.20</div>
   </table>
   <h3>To be measured with students (evaluation process)</h3>
   <ol>
-    <li><b>Survey (week 1).</b> Run the ready instrument across both branches and all years; target 60+ anonymised responses. Use it to check the personas, the default weekly hours and the goals offered first.</li>
+    <li><b>Campus career survey (done, 12–15 November 2026).</b> 35 consented responses set the goal mix, the personas and the clarify-vague-goals behaviour (section 2).</li>
+    <li><b>Planning survey (next round).</b> Run the 12-question planning instrument across both branches and all four years; target 60+ anonymised responses to measure CGPA bands, weekly time and learning preferences, which are modelled today.</li>
     <li><b>Hallway usability test (week 1).</b> Five students do sign-up → diagnostic → plan → one what-if → progress. Measure task completion, time on task, and where they hesitate; ask them to explain back why one course is in their plan.</li>
     <li><b>Pilot (one semester, 30–50 students).</b> Weekly use, with the metrics below read from the database.</li>
   </ol>
@@ -704,7 +716,7 @@ self-declared only  →  level ≤ 40, confidence 0.20</div>
   </table>
   <h3>Known limits</h3>
   <ul>
-    <li>No survey responses or usability test yet (section 15).</li>
+    <li>The career survey has 35 responses from years 1–3 only, without branch; weekly time, CGPA and learning preferences are modelled, not measured. No usability test yet (section 15).</li>
     <li>Course syllabus text and learning objectives are missing from the source sheets; skills are mapped from titles and track data and marked draft.</li>
     <li>Goals, goal–skill requirements and course–skill links are team drafts (<code>draft_for_review</code>), not reviewed by faculty.</li>
     <li>Institute credit and eligibility rules are unsourced baselines; no sourced NPTEL or SWAYAM credit rule.</li>
@@ -713,7 +725,7 @@ self-declared only  →  level ≤ 40, confidence 0.20</div>
   </ul>
   <h3>Next steps</h3>
   <ol>
-    <li>Run the survey and the five-student usability test; adjust default hours, goal order and wording.</li>
+    <li>Run the planning survey and the five-student usability test; replace the modelled default hours and preferences with measured ones.</li>
     <li>Get syllabi and the official academic regulations; replace baselines with sourced rules and add online-credit rules.</li>
     <li>Faculty review of the goal–skill and course–skill drafts.</li>
     <li>Student login and per-student access before any real deployment.</li>
