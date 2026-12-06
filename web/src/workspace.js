@@ -122,7 +122,7 @@ function drawAside(hash, state) {
     </div>
     <nav class="ws-links" aria-label="${esc(GROUPS.find((g) => g.id === v).label)} sections"><div class="ws-links-head small muted">In this view</div><ul id="ws-link-list"><li class="small muted">Loading…</li></ul></nav>
     <div class="ws-foot small"><div class="ws-links-head muted">Other pages</div>
-      <a href="#diagnostic">Check my level</a><a href="#progress">My progress</a><a href="#chat">Ask the buddy</a><a href="#pathways">Career pathways</a></div>`;
+      <a href="#diagnostic">Check my level</a><a href="#progress">My progress</a><a href="#chat">Ask the buddy</a><a href="#pathways">Career pathways</a><a href="#update-profile">Update profile</a></div>`;
 }
 
 let slug = 0;

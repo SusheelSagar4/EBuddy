@@ -22,7 +22,8 @@ from app.services.resource_done_service import resource_done_service
 from app.services.video_test_service import video_test_service
 from app.engine.skill_state import reliability_tier_for, TIER_WEIGHTS, SOURCE_WEIGHTS
 from app.db import persistence
-from app.api.validation import validate_new_profile, resolve_course_codes
+from app.api.validation import validate_new_profile, resolve_course_codes, PROGRAMMES
+from app.contracts.student import StudentProfile
 from app.kb.course_notes import course_notes
 
 router = APIRouter(prefix="/api/v2", tags=["Learning Buddy v2"])
@@ -57,6 +58,25 @@ class NewStudentRequest(BaseModel):
 
 LEARNING_STYLES = {"video": "prefers video lectures", "reading": "prefers reading (books, notes)",
                    "practice": "prefers hands-on practice and projects"}
+
+
+class UpdateStudentRequest(BaseModel):
+    name: Optional[str] = None
+    programme_id: Optional[str] = None
+    current_semester: Optional[int] = None
+    cgpa: Optional[float] = None
+    clear_cgpa: bool = False
+    backlogs: Optional[int] = None
+    goal_id: Optional[str] = None
+    aims: Optional[str] = None
+    clear_aims: bool = False
+    weekly_hours_cap: Optional[float] = None
+    credit_cap: Optional[float] = None
+    clear_credit_cap: bool = False
+    completed_course_ids: Optional[List[str]] = None
+    not_passed_course_ids: Optional[List[str]] = None
+    interests: Optional[List[str]] = None
+    learning_style: Optional[str] = None  # "video" | "reading" | "practice" | ""
 
 
 class PracticeRequest(BaseModel):
@@ -111,7 +131,7 @@ def _persona_resources(persona_id: str) -> List[Dict[str, Any]]:
 
 @router.get("/students")
 def list_students():
-    rows = onboarding_service.get_all_synthetic_students()
+    rows = onboarding_service.list_students_live(plan_service)
     for r in rows:
         g = onboarding_service.goal_repo.get_by_id(r.get("goal_id") or "")
         r["goal_name"] = g.name if g else r.get("goal_id")
@@ -248,6 +268,41 @@ def student_id_available(student_id: str):
     return {"student_id": student_id, "available": not onboarding_service.student_exists(student_id)}
 
 
+def _build_transcript_rows(
+    programme_id: str,
+    current_semester: int,
+    completed_ids: List[str],
+    not_passed_ids: List[str],
+    prev_meta: Optional[Dict[str, Dict[str, Any]]] = None,
+    first_year_track: str = "A",
+) -> List[Dict[str, Any]]:
+    meta = prev_meta or {}
+    course_sem: Dict[str, int] = {}
+    for s in range(1, 9):
+        for r in plan_service.planner.requirement_rows(programme_id, s, first_year_track or "A"):
+            cid = (r.get("course_id") or "").strip()
+            if cid and cid not in course_sem:
+                course_sem[cid] = s
+    fallback_sem = max(1, current_semester - 1)
+    return [
+        {
+            "course_id": cid,
+            "grade": (meta.get(cid) or {}).get("grade") or "B",
+            "semester": (meta.get(cid) or {}).get("semester") or course_sem.get(cid, fallback_sem),
+            "is_backlog": False,
+        }
+        for cid in completed_ids
+    ] + [
+        {
+            "course_id": cid,
+            "grade": "F",
+            "semester": (meta.get(cid) or {}).get("semester") or course_sem.get(cid, fallback_sem),
+            "is_backlog": True,
+        }
+        for cid in not_passed_ids
+    ]
+
+
 @router.post("/students")
 def create_student(req: NewStudentRequest):
     sid = validate_new_profile(req.student_id, req.name, req.programme_id, req.current_semester, req.cgpa, req.backlogs,
@@ -260,15 +315,36 @@ def create_student(req: NewStudentRequest):
         cons.append({"constraint_type": "weekly_hours", "parameters": {"max_hours": req.weekly_hours_cap}})
     if req.credit_cap:
         cons.append({"constraint_type": "credit_cap", "parameters": {"max_credits": req.credit_cap}})
+    interests_rows = [{"topic": t, "weight": 1.0, "declared_strength": "moderate", "reliability_tier": "weak"} for t in (req.interests or []) if t and t.strip()]
     onboarding_service.onboard_student(
         student_id=req.student_id, name=req.name, programme_id=req.programme_id, current_semester=req.current_semester,
         cgpa=req.cgpa, backlogs=req.backlogs, goal_id=req.goal_id, aims_and_aspirations=req.aims,
         completed_course_ids=req.completed_course_ids, constraints=cons,
-        interests=[{"topic": t, "weight": 1.0, "reliability_tier": "weak"} for t in (req.interests or [])])
+        interests=interests_rows)
+    not_passed: List[str] = []
+    if req.backlogs > 0 and req.current_semester > 1:
+        done_set = set(completed)
+        for s in range(1, req.current_semester):
+            for r in plan_service.planner.requirement_rows(req.programme_id, s, "A"):
+                cid = (r.get("course_id") or "").strip()
+                if cid and cid not in done_set and cid not in not_passed:
+                    not_passed.append(cid)
+    parsed_transcript = _build_transcript_rows(req.programme_id, req.current_semester, completed, not_passed)
+    onboarding_service.transcripts[req.student_id] = parsed_transcript
+    onboarding_service.backlog_courses[req.student_id] = not_passed
     diagnostic_service.set_ledger(req.student_id, [])
     persistence.upsert_student(dict(student_id=req.student_id, programme_id=req.programme_id, year=(req.current_semester + 1) // 2,
-                                    current_semester=req.current_semester, cgpa=req.cgpa or 0.0, persona_tag="manual", name=req.name,
+                                    current_semester=req.current_semester, cgpa=req.cgpa, persona_tag="manual", name=req.name,
                                     backlogs=req.backlogs, first_year_track="A", edge_case_tags="", aims=req.aims))
+    persistence.set_active_goal(req.student_id, req.goal_id, req.current_semester)
+    if req.weekly_hours_cap:
+        persistence.replace_constraint(req.student_id, "weekly_hours", {"max_hours": float(req.weekly_hours_cap)})
+    if req.credit_cap:
+        persistence.replace_constraint(req.student_id, "credit_cap", {"max_credits": float(req.credit_cap)})
+    if interests_rows:
+        persistence.replace_interests(req.student_id, interests_rows)
+    if parsed_transcript:
+        persistence.replace_completed_courses(req.student_id, parsed_transcript)
     plan_service.create_or_update_plan(req.student_id, trigger="initial")
     if req.learning_style in LEARNING_STYLES:  # the chat buddy remembers how this student likes to learn
         from app.services.roadmap_orchestrator import roadmap_orchestrator
@@ -278,6 +354,35 @@ def create_student(req: NewStudentRequest):
                                              "said": "Chosen at sign-up", "at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
         roadmap_orchestrator._save_memory_summary(req.student_id, mem.dump())
     return overview(req.student_id)
+
+
+def _get_learning_style(student_id: str) -> Optional[str]:
+    from app.services.roadmap_orchestrator import roadmap_orchestrator
+    from app.services.chat_memory import StudentMemory
+    mem = StudentMemory.parse(roadmap_orchestrator._load_memory_summary(student_id))
+    val = (mem.preferences.get("learning_style") or {}).get("value")
+    return val if val in LEARNING_STYLES else None
+
+
+def _set_learning_style(student_id: str, learning_style: Optional[str]) -> bool:
+    from app.services.roadmap_orchestrator import roadmap_orchestrator
+    from app.services.chat_memory import StudentMemory
+    mem = StudentMemory.parse(roadmap_orchestrator._load_memory_summary(student_id))
+    old_val = (mem.preferences.get("learning_style") or {}).get("value")
+    new_val = learning_style if learning_style in LEARNING_STYLES else None
+    if old_val == new_val:
+        return False
+    if new_val:
+        mem.preferences["learning_style"] = {
+            "value": new_val,
+            "label": LEARNING_STYLES[new_val],
+            "said": "Updated in profile",
+            "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        }
+    else:
+        mem.preferences.pop("learning_style", None)
+    roadmap_orchestrator._save_memory_summary(student_id, mem.dump())
+    return True
 
 
 @router.get("/students/{student_id}/overview")
@@ -294,6 +399,7 @@ def overview(student_id: str):
     return {
         "student_id": student_id, "name": st.name, "programme_id": st.programme_id, "year": st.year or (st.current_semester + 1) // 2,
         "current_semester": st.current_semester, "cgpa": st.cgpa, "backlogs": st.backlogs,
+        "completed_courses": onboarding_service.completed_courses.get(student_id, []),
         "backlog_courses": onboarding_service.backlog_courses.get(student_id, []),
         "completed_count": len(onboarding_service.completed_courses.get(student_id, [])),
         "edge_case_tags": st.edge_case_tags, "aims": onboarding_service.aims_and_aspirations.get(student_id),
@@ -302,7 +408,191 @@ def overview(student_id: str):
         "persona_id": pkg.spec.persona_id if pkg else None, "track_id": track_repo.track_id_for_goal(goal.goal_id),
         "weekly_hours_cap": cons["weekly_hours"], "credit_cap": cons["credit_cap"], "avoid_courses": sorted(cons["avoid"]),
         "interests": onboarding_service.interests.get(student_id, []),
+        "learning_style": _get_learning_style(student_id),
         "evidence_by_tier": tiers, "plan_version": plan.version if plan else None, "is_synthetic": True,
+    }
+
+
+@router.patch("/students/{student_id}")
+def update_student_profile(student_id: str, req: UpdateStudentRequest):
+    """Updates any profile fields entered during onboarding and rebuilds the student's plan if planning inputs changed."""
+    st = _need(student_id)
+
+    clean_name = None
+    if req.name is not None:
+        clean_name = req.name.strip()
+        if len(clean_name) < 2 or len(clean_name) > 120:
+            raise HTTPException(status_code=400, detail="name must be 2 to 120 characters.")
+    if req.programme_id is not None and req.programme_id not in PROGRAMMES:
+        raise HTTPException(status_code=400, detail=f"programme_id must be one of {sorted(PROGRAMMES)}")
+    if req.current_semester is not None and not 1 <= req.current_semester <= 8:
+        raise HTTPException(status_code=400, detail="current_semester must be between 1 and 8")
+    if req.cgpa is not None and not 0 <= req.cgpa <= 10:
+        raise HTTPException(status_code=400, detail="cgpa must be between 0 and 10")
+    if req.backlogs is not None and req.backlogs < 0:
+        raise HTTPException(status_code=400, detail="backlogs cannot be negative")
+    if req.weekly_hours_cap is not None and not 1 <= req.weekly_hours_cap <= 80:
+        raise HTTPException(status_code=400, detail="weekly_hours_cap must be between 1 and 80")
+    if req.credit_cap is not None and not 0 < req.credit_cap <= 40:
+        raise HTTPException(status_code=400, detail="credit_cap must be between 0 and 40")
+    if req.goal_id is not None and onboarding_service.goal_repo.get_by_id(req.goal_id) is None:
+        raise HTTPException(status_code=400, detail=f"Unknown goal {req.goal_id}")
+    if req.learning_style is not None and req.learning_style != "" and req.learning_style not in LEARNING_STYLES:
+        raise HTTPException(status_code=400, detail=f"learning_style must be one of {sorted(LEARNING_STYLES)} or empty")
+
+    target_prog = req.programme_id or st.programme_id
+    target_goal = req.goal_id or onboarding_service.goals[student_id].goal_id
+    if target_prog == "BTECH_EE" and target_goal.startswith("GOAL_MM_"):
+        raise HTTPException(status_code=400, detail="Please choose a goal compatible with B.Tech EE.")
+    if target_prog != "BTECH_EE" and target_goal.startswith("GOAL_EE_"):
+        raise HTTPException(status_code=400, detail="Please choose a goal compatible with B.Tech MME.")
+
+    known_courses = plan_service.planner.course_info
+    resolved_completed = resolve_course_codes(req.completed_course_ids, known_courses) if req.completed_course_ids is not None else None
+    resolved_not_passed = resolve_course_codes(req.not_passed_course_ids, known_courses) if req.not_passed_course_ids is not None else None
+
+    plan_service.get_or_create(student_id)
+
+    d = st.model_dump()
+    profile_fields: Dict[str, Any] = {}
+    changed: List[str] = []
+    plan_reasons: List[str] = []
+
+    if clean_name is not None and clean_name != d.get("name"):
+        d["name"] = clean_name
+        profile_fields["name"] = clean_name
+        changed.append("name")
+
+    if req.programme_id is not None and req.programme_id != d.get("programme_id"):
+        old_prog = d.get("programme_id")
+        d["programme_id"] = req.programme_id
+        profile_fields["programme_id"] = req.programme_id
+        changed.append("programme_id")
+        plan_reasons.append(f"Branch changed from {old_prog} to {req.programme_id}.")
+
+    if req.current_semester is not None and req.current_semester != d.get("current_semester"):
+        d["current_semester"] = req.current_semester
+        d["year"] = (req.current_semester + 1) // 2
+        profile_fields["current_semester"] = req.current_semester
+        profile_fields["year"] = d["year"]
+        changed.append("current_semester")
+
+    if req.clear_cgpa:
+        if d.get("cgpa") is not None:
+            d["cgpa"] = None
+            profile_fields["cgpa"] = None
+            changed.append("cgpa")
+    elif req.cgpa is not None and req.cgpa != d.get("cgpa"):
+        d["cgpa"] = float(req.cgpa)
+        profile_fields["cgpa"] = float(req.cgpa)
+        changed.append("cgpa")
+
+    if resolved_completed is not None or resolved_not_passed is not None:
+        new_not_passed = list(resolved_not_passed or [])
+        not_passed_set = set(new_not_passed)
+        base_completed = resolved_completed if resolved_completed is not None else onboarding_service.completed_courses.get(student_id, [])
+        new_completed = [c for c in base_completed if c not in not_passed_set]
+        new_backlogs = req.backlogs if req.backlogs is not None else len(new_not_passed)
+        old_completed = onboarding_service.completed_courses.get(student_id, [])
+        old_not_passed = onboarding_service.backlog_courses.get(student_id, [])
+        if set(new_completed) != set(old_completed) or set(new_not_passed) != set(old_not_passed) or new_backlogs != d.get("backlogs", 0):
+            prev_meta = {c["course_id"]: c for c in onboarding_service.transcripts.get(student_id, [])}
+            parsed_transcript = _build_transcript_rows(
+                d["programme_id"],
+                d["current_semester"],
+                new_completed,
+                new_not_passed,
+                prev_meta=prev_meta,
+                first_year_track=d.get("first_year_track") or "A",
+            )
+            onboarding_service.transcripts[student_id] = parsed_transcript
+            onboarding_service.completed_courses[student_id] = new_completed
+            onboarding_service.backlog_courses[student_id] = new_not_passed
+            persistence.replace_completed_courses(student_id, parsed_transcript)
+            d["backlogs"] = new_backlogs
+            profile_fields["backlogs"] = new_backlogs
+            changed.append("completed_courses")
+    elif req.backlogs is not None and req.backlogs != d.get("backlogs", 0):
+        d["backlogs"] = req.backlogs
+        profile_fields["backlogs"] = req.backlogs
+        changed.append("backlogs")
+
+    if req.clear_aims:
+        if d.get("aims") is not None or onboarding_service.aims_and_aspirations.get(student_id):
+            d["aims"] = None
+            profile_fields["aims"] = None
+            onboarding_service.aims_and_aspirations.pop(student_id, None)
+            changed.append("aims")
+    elif req.aims is not None:
+        aims_val = req.aims.strip() or None
+        if aims_val != (d.get("aims") or None):
+            d["aims"] = aims_val
+            profile_fields["aims"] = aims_val
+            if aims_val:
+                onboarding_service.aims_and_aspirations[student_id] = aims_val
+            else:
+                onboarding_service.aims_and_aspirations.pop(student_id, None)
+            changed.append("aims")
+
+    onboarding_service.students[student_id] = StudentProfile(**d)
+    if profile_fields:
+        persistence.write_student_profile(student_id, profile_fields)
+
+    cons = plan_service.planner.parse_constraints(onboarding_service.constraints.get(student_id, []))
+    if req.weekly_hours_cap is not None and float(req.weekly_hours_cap) != cons["weekly_hours"]:
+        onboarding_service.set_constraint(student_id, "weekly_hours", {"max_hours": float(req.weekly_hours_cap)})
+        changed.append("weekly_hours_cap")
+
+    if req.clear_credit_cap:
+        if cons["credit_cap"] is not None:
+            onboarding_service.set_constraint(student_id, "credit_cap", None)
+            changed.append("credit_cap")
+    elif req.credit_cap is not None and float(req.credit_cap) != cons["credit_cap"]:
+        onboarding_service.set_constraint(student_id, "credit_cap", {"max_credits": float(req.credit_cap)})
+        changed.append("credit_cap")
+
+    if req.goal_id is not None and req.goal_id != onboarding_service.goals[student_id].goal_id:
+        onboarding_service.switch_goal(student_id, req.goal_id)
+        changed.append("goal_id")
+
+    if req.interests is not None:
+        topics = [t.strip() for t in req.interests if t and t.strip()]
+        old_topics = [i.get("topic") for i in onboarding_service.interests.get(student_id, [])]
+        if topics != old_topics:
+            new_int = [{"topic": t, "weight": 1.0, "declared_strength": "moderate", "reliability_tier": "weak"} for t in topics]
+            onboarding_service.interests[student_id] = new_int
+            persistence.replace_interests(student_id, new_int)
+            changed.append("interests")
+
+    if req.learning_style is not None:
+        if _set_learning_style(student_id, req.learning_style):
+            changed.append("learning_style")
+
+    planning_fields = set(changed) - {"name", "learning_style"}
+    if planning_fields:
+        from app.services.reprocess_service import reprocess_service
+        reason = " ".join(plan_reasons) if plan_reasons else f"Student updated profile ({', '.join(changed)})."
+        rp = reprocess_service.reprocess_student(student_id, reason, trigger="profile_update")
+        plan_res = {
+            "version": rp["new_version"],
+            "what_changed_and_why": rp["what_changed_and_why"],
+            "validation": rp["validation"],
+        }
+    else:
+        cur_plan = plan_service.get_or_create(student_id)
+        plan_res = {
+            "version": cur_plan.version,
+            "what_changed_and_why": cur_plan.what_changed_and_why,
+            "validation": cur_plan.validation_report.model_dump() if cur_plan.validation_report else {"passed": True, "checks": []},
+        }
+
+    return {
+        "status": "updated" if changed else "unchanged",
+        "changed_fields": changed,
+        "overview": overview(student_id),
+        "plan_version": plan_res["version"],
+        "what_changed_and_why": plan_res["what_changed_and_why"],
+        "validation": plan_res["validation"],
     }
 
 
@@ -831,7 +1121,7 @@ def list_resources_done(student_id: str, track_id: Optional[str] = None):
 
 @router.post("/students/{student_id}/resources/{resource_id}/done")
 def set_resource_done(student_id: str, resource_id: str, req: ResourceDoneRequest = ResourceDoneRequest()):
-    """Mark or unmark a track resource as done without creating skill evidence or affecting adaptation."""
+    """Mark or unmark a track resource as done; completes an active step revision when all step resources are done."""
     _need(student_id)
     res_obj = track_repo.resource(resource_id)
     if not res_obj:
@@ -839,6 +1129,37 @@ def set_resource_done(student_id: str, resource_id: str, req: ResourceDoneReques
     goal = onboarding_service.goals.get(student_id)
     tid = (req.track_id or res_obj.get("track_id") or (track_repo.track_id_for_goal(goal.goal_id) if goal else "") or "").lower()
     done_ids = resource_done_service.set_done(student_id, resource_id, tid, done=req.done)
+    revision_completed = False
+    rev_msg = None
+    if req.done and tid in ("sde", "da", "upsc", "hs_ee", "hs_mme"):
+        active_rev = adaptive_routing_service.get_active_revision(student_id, track_id=tid)
+        if active_rev and active_rev.get("step_number") is not None:
+            rev_step = int(active_rev["step_number"])
+            tr = track_repo.get(tid) or {}
+            active_tier = adaptive_routing_service.get_tier(student_id, track_id=tid)
+            tests = video_test_service.list_tests_for_student(student_id, domain=tid)
+            completed_map = {
+                int(t["step_number"]): (t.get("latest_submitted_tier") or "A")
+                for t in tests
+                if t.get("step_number") is not None and (t.get("attempt_count") or 0) > 0
+            }
+            step_rids = [
+                r["resource_id"]
+                for ph in tr.get("phases", [])
+                for r in _select_phase_resources_per_step(
+                    ph.get("resources", []), tid, tier=active_tier,
+                    completed_tiers_by_step=completed_map, active_revision=active_rev,
+                )
+                if r.get("step_number") == rev_step and r.get("resource_id")
+            ]
+            if step_rids and all(rid in done_ids for rid in step_rids):
+                atts = video_test_service.get_student_attempts_snapshot(student_id)
+                rev_res = adaptive_routing_service.complete_revision(
+                    student_id, step_number=rev_step, action="done_revising",
+                    submitted_attempts=atts, track_id=tid,
+                )
+                revision_completed = True
+                rev_msg = rev_res.get("message")
     action_label = "marked done" if req.done else "unmarked"
     plan_res = plan_service.create_or_update_plan(
         student_id,
@@ -852,6 +1173,8 @@ def set_resource_done(student_id: str, resource_id: str, req: ResourceDoneReques
         "done": req.done,
         "done_resource_ids": done_ids,
         "plan_version": plan_res.get("version"),
+        "revision_completed": revision_completed,
+        "message": rev_msg,
     }
 
 

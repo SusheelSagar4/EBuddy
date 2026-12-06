@@ -158,6 +158,70 @@ class OnboardingService:
             })
         return out
 
+    def list_students_live(self, plan_svc=None) -> List[Dict[str, Any]]:
+        """All profiles (seed + DB + newly created in-memory), overlaid with live in-memory and DB edits."""
+        rows = self.get_all_synthetic_students()
+        by_id = {r["student_id"]: r for r in rows}
+
+        db_rows = persistence.fetch_all_students_summary()
+        if db_rows:
+            for sid, db_r in db_rows.items():
+                if sid in by_id:
+                    by_id[sid].update(db_r)
+                else:
+                    rows.append(db_r)
+                    by_id[sid] = db_r
+
+        def _overlay(row: Dict[str, Any], sid: str) -> None:
+            live = self.students.get(sid)
+            if live:
+                cons = (
+                    plan_svc.planner.parse_constraints(self.constraints.get(sid, []))
+                    if plan_svc else {"weekly_hours": row.get("weekly_hours_cap"), "credit_cap": row.get("credit_cap")}
+                )
+                goal = self.goals.get(sid)
+                row.update({
+                    "name": live.name,
+                    "programme_id": live.programme_id,
+                    "year": live.year or (live.current_semester + 1) // 2,
+                    "current_semester": live.current_semester,
+                    "cgpa": live.cgpa,
+                    "backlogs": live.backlogs,
+                    "completed_courses": list(self.completed_courses.get(sid, [])),
+                    "backlog_courses": list(self.backlog_courses.get(sid, [])),
+                    "goal_id": goal.goal_id if goal else row.get("goal_id"),
+                    "previous_goal_ids": list(self.previous_goals.get(sid, row.get("previous_goal_ids") or [])),
+                    "weekly_hours_cap": cons["weekly_hours"],
+                    "credit_cap": cons["credit_cap"],
+                    "interests": [i.get("topic") for i in self.interests.get(sid, []) if i.get("topic")],
+                    "edge_case_tags": list(live.edge_case_tags),
+                })
+            row["loaded"] = sid in self.students
+            if plan_svc:
+                plan = plan_svc.get_plan(sid)
+                if plan:
+                    row["plan_version"] = plan.version
+                else:
+                    row.setdefault("plan_version", None)
+
+        for r in rows:
+            _overlay(r, r["student_id"])
+
+        for sid, st in self.students.items():
+            if sid not in by_id:
+                extra_row = {
+                    "student_id": sid, "name": st.name, "programme_id": st.programme_id,
+                    "year": st.year or (st.current_semester + 1) // 2, "current_semester": st.current_semester,
+                    "cgpa": st.cgpa, "backlogs": st.backlogs, "completed_courses": [], "backlog_courses": [],
+                    "goal_id": None, "previous_goal_ids": [], "persona_id": None, "edge_case_tags": [],
+                    "weekly_hours_cap": None, "credit_cap": None, "interests": [], "is_synthetic": True,
+                }
+                _overlay(extra_row, sid)
+                rows.append(extra_row)
+                by_id[sid] = extra_row
+
+        return rows
+
     # ------------------------------------------------------------------ onboarding
     def _resolve_goal(self, goal_id: str) -> Goal:
         goal = self.goal_repo.get_by_id(goal_id)

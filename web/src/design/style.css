@@ -704,6 +704,10 @@ details.sem-block[open] > summary .chev { transform: rotate(180deg); }
 .choice-row .choice { flex: 1 1 200px; }
 .choice-row.compact .choice.sem { flex: 0 0 48px; text-align: center; justify-items: center; font-weight: 600; }
 .su-family { margin-bottom: var(--space-md); }
+.up-families { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 14px; margin-bottom: var(--space-md); align-items: stretch; }
+.up-families .su-family { margin-bottom: 0; display: flex; flex-direction: column; }
+.up-families .su-family .goal-grid { flex: 1; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); }
+@media (min-width: 720px) { .up-families .su-family.is-multi { grid-column: span 2; } }
 .su-family-name { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-faint); margin-bottom: 8px; }
 .goal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
 .choice.goal strong { overflow-wrap: anywhere; }

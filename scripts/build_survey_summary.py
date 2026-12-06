@@ -257,8 +257,8 @@ def tag(status):
 def build_html(rows, qa, qb, today=None, source=RESPONSES):
     today = today or date.today().isoformat()
     n = len(rows)
-    parts = [f"<!doctype html><html lang='en'><head><meta charset='utf-8'><title>Survey summary · Team 0000</title><style>{CSS}</style></head><body>"]
-    parts.append('<div class="eyebrow">Inter IIT Tech Meet 15.0 · Adobe · Team 0000 · Data</div>')
+    parts = [f"<!doctype html><html lang='en'><head><meta charset='utf-8'><title>Survey summary · Team 7114</title><style>{CSS}</style></head><body>"]
+    parts.append('<div class="eyebrow">Inter IIT Tech Meet 15.0 · Adobe · Team 7114 · Data</div>')
     parts.append("<h1>Student survey summary</h1>")
     parts.append(f'<p class="lead">Ebuddy, the personalised learning buddy for B.Tech Electrical Engineering and Metallurgical and Materials Engineering students at the Institute. Built on {e(today)} by <code>scripts/build_survey_summary.py</code> from <code>{e(os.path.relpath(source, ROOT).replace(os.sep, '/'))}</code>.</p>')
 
@@ -374,7 +374,7 @@ def render_pdf(html_text, out_pdf):
         pg.pdf(path=out_pdf, format="A4", print_background=True, prefer_css_page_size=True,
                display_header_footer=True, header_template="<span></span>",
                footer_template='<div style="width:100%;font:8px Segoe UI,Arial;color:#8a929c;padding:0 15mm;display:flex;justify-content:space-between;">'
-                               '<span>Ebuddy · Survey summary · Team 0000</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>')
+                               '<span>Ebuddy · Survey summary · Team 7114</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>')
         b.close()
 
 

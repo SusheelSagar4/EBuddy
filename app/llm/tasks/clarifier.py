@@ -10,7 +10,7 @@ class Clarifier:
             f"Context: Student in Sem {card.current_semester}, Goal: {card.goal_name}\n"
             f"Return JSON with 'clarifying_question' and 'options'."
         )
-        res = llm_client.generate(prompt, schema={"type": "object"})
+        res = llm_client.generate(prompt, schema={"type": "object"}, purpose="clarifier", student_id=card.student_id)
         return {
             "clarifying_question": res.get("clarifying_question", "Could you clarify which elective area you prefer?"),
             "options": res.get("options", ["Option A", "Option B"])

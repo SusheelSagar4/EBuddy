@@ -381,7 +381,7 @@ CREATE TABLE IF NOT EXISTS student.student (
     programme_id VARCHAR(50) REFERENCES kb.programme(programme_id),
     year INT NOT NULL,
     current_semester INT NOT NULL,
-    cgpa NUMERIC(4, 2) NOT NULL DEFAULT 8.00,
+    cgpa NUMERIC(4, 2) NULL DEFAULT 8.00,
     is_synthetic BOOLEAN NOT NULL DEFAULT TRUE,
     persona_tag VARCHAR(100),
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
@@ -465,6 +465,7 @@ CREATE TABLE IF NOT EXISTS plan.plan (
     status VARCHAR(20) NOT NULL DEFAULT 'draft', -- draft, active, archived
     trigger VARCHAR(50) NOT NULL CHECK (
         trigger IN ('initial','manual_regen','admin_edit','course_edit','course_added','rule_edit','db_edit','goal_switch',
+                    'profile_update','weekly_hours_change','student_opt_in','resource_done','resource_undone',
                     'practice_answer','diagnostic_complete','proposal_commit')
         OR trigger LIKE 'simulator:%' OR trigger LIKE 'evidence:%' OR trigger LIKE 'proposal:%'),
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
@@ -504,6 +505,7 @@ CREATE TABLE IF NOT EXISTS plan.plan_diff (
     new_plan_id VARCHAR(100) REFERENCES plan.plan(plan_id),
     trigger VARCHAR(50) NOT NULL CHECK (
         trigger IN ('initial','manual_regen','admin_edit','course_edit','course_added','rule_edit','db_edit','goal_switch',
+                    'profile_update','weekly_hours_change','student_opt_in','resource_done','resource_undone',
                     'practice_answer','diagnostic_complete','proposal_commit')
         OR trigger LIKE 'simulator:%' OR trigger LIKE 'evidence:%' OR trigger LIKE 'proposal:%'),
     changes JSONB NOT NULL,
