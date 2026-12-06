@@ -71,12 +71,49 @@ class QueryAdaptationAgent:
         r"\b(resource\w*|textbook\w*|book\w*|nptel|video\w*|playlist\w*|lecture\w*|material\w*|reference\w*)\b"
     )
 
+    _LESS_TIME = re.compile(
+        r"\b(reduce|cut|lower|decrease|shorten|trim)\b[^.?!]{0,20}\b(my|the)\s+(study\s+|weekly\s+|daily\s+|prep\s+)?(time|hours|load|workload)\b|"
+        r"\b(reduce|cut|lower|decrease|shorten|trim)\b[^.?!]{0,12}\b(time|hours)\b[^.?!]{0,12}\b(of|for|on)\b[^.?!]{0,16}\b(career|plan|prep|roadmap|study|path)\b")
+    _MIN_PER_DAY = re.compile(r"(\d+(?:\.\d+)?)\s*(?:min|mins|minutes)\s*(?:a|per|each|/)\s*day")
+    _HOURS_PER_WEEK = re.compile(r"(\d+(?:\.\d+)?)\s*(?:h|hr|hrs|hours?)\s*(?:a|per|each|/)\s*week")
+    _RECORD_EDIT = re.compile(
+        r"\b(update|change|set|edit|correct|fix|modify)\s+(my|the)\s+(cg|cgpa|gpa|sgpa|grades?|marks?|backlogs?|current\s+semester)\b")
+    WEEKLY_HOURS_FLOOR = 3.5  # 30 minutes a day
+
     def wants_workload_reduction(self, message: str) -> bool:
         """True only when the student asks for less work; mentioning an exam alone ("when is the GATE exam?") is not a request."""
         m = message.lower()
-        if any(k in m for k in self.WORKLOAD_REQUESTS):
+        if any(k in m for k in self.WORKLOAD_REQUESTS) or self._LESS_TIME.search(m):
             return True
         return any(e in m for e in self.WORKLOAD_EVENTS) and any(k in m for k in self.WORKLOAD_SOFT_REQUESTS)
+
+    def _weekly_hours_now(self, student_id: str) -> Optional[float]:
+        """The weekly study hours the plan really uses now: the smaller of the student's cap and the planned hours."""
+        try:
+            from app.services.plan_service import plan_service
+            from app.services.onboarding_service import onboarding_service
+            cons = plan_service.planner.parse_constraints(onboarding_service.constraints.get(student_id, []))
+            plan = plan_service.get_plan(student_id)
+            planned = ((plan.horizon or {}).get("weekly_budget") or {}).get("allocated_hours") if plan else None
+            values = [float(v) for v in (cons.get("weekly_hours"), planned) if v]
+            return min(values) if values else None
+        except Exception:
+            logging.getLogger("ebuddy.agent4").exception("Could not read the weekly hours for %s", student_id)
+            return None
+
+    def _lighter_week(self, student_id: str, message: str) -> Dict[str, Any]:
+        """New weekly cap for a 'reduce my workload' request: what the student named, else half of the current hours."""
+        m = message.lower()
+        now = self._weekly_hours_now(student_id)
+        per_day, per_week = self._MIN_PER_DAY.search(m), self._HOURS_PER_WEEK.search(m)
+        if per_day:
+            asked = float(per_day.group(1)) / 60.0 * 7
+        elif per_week:
+            asked = float(per_week.group(1))
+        else:
+            asked = (now * 0.5) if now else 6.0
+        new = round(max(self.WEEKLY_HOURS_FLOOR, asked), 1)
+        return {"now": now, "new": None if (now is not None and new >= now - 0.05) else new}
 
     @staticmethod
     def _credit_cap_rules() -> tuple[float, float, float]:
@@ -429,10 +466,15 @@ class QueryAdaptationAgent:
 
         # An open clarifying question: the next message is read as its answer unless it clearly asks something else.
         if (memory.pending or {}).get("type") == "goal_clarify":
+            options = (memory.pending or {}).get("options") or []
+            answers_it = bool(conversation.pick_option(message, options) or self.detect_target_goal(message, card.programme_id))
+            short_reply = len(m.split()) <= 5 and "?" not in m and det is None and not self.wants_workload_reduction(message)
             asks_else = (
                 bool(codes) or det in (Intent.DIAGNOSTIC_REQUEST, Intent.PROGRESS_CHECK)
                 or conversation.is_focus_query(message) or self._is_plan_change_query(m)
                 or self._is_credit_cap_query(m) or self._is_skills_query(m)
+                or self.wants_workload_reduction(message)
+                or not (answers_it or short_reply)  # a long, unrelated message is a new question, not an answer
             )
             if asks_else:
                 memory.pending = None
@@ -1034,6 +1076,25 @@ class QueryAdaptationAgent:
                 "disclaimer": context_card.disclaimer
             }
 
+        # An open goal question stays open only for a real answer; anything else handled below closes it.
+        if memory is not None and (memory.pending or {}).get("type") == "goal_clarify":
+            options = memory.pending.get("options") or []
+            from app.agents.conversation import conversation
+            m_low = message.lower().strip()
+            answers_it = bool(conversation.pick_option(message, options) or self.detect_target_goal(message, context_card.programme_id))
+            short_reply = len(m_low.split()) <= 5 and "?" not in m_low and self.router.deterministic_intent(message) is None
+            if not (answers_it or short_reply) or self.wants_workload_reduction(message) or self._RECORD_EDIT.search(m_low):
+                memory.pending = None
+
+        # 1a. "update my CGPA to 8.4": records come from the Institute, so say what can be done instead
+        if self._RECORD_EDIT.search(message.lower()):
+            return self._reply(context_card, Intent.CLARIFICATION,
+                               "I can't change your CGPA, grades, backlogs or semester from chat: they come from the Institute's records "
+                               "and I only read them. If one is wrong, ask the Academic Section to correct it. Once the record is corrected, "
+                               "an admin can update your profile on the **Admin** screen and your plan is rebuilt straight away.\n\n"
+                               f"Right now I have you in Semester {context_card.current_semester} with a CGPA of {context_card.cgpa}.",
+                               guardrail={"blocked": False, "category": "record_edit"})
+
         # 1b. Stress / failed quiz / serious distress handling
         stress_reply = self._handle_stress_or_distress(student_id, message, context_card)
         if stress_reply is not None:
@@ -1061,31 +1122,45 @@ class QueryAdaptationAgent:
 
         # 2. Workload / Exam Week Reduction Request -> Propose Schedule Adjustment
         if self.wants_workload_reduction(message):
-            intent = Intent.PLAN_QUERY
+            lighter = self._lighter_week(student_id, message)
+            if lighter["new"] is None:
+                return self._reply(context_card, Intent.PLAN_QUERY,
+                                   f"Your plan already uses about {lighter['now']:g} hours a week, which is close to the lowest I can set "
+                                   f"({self.WEEKLY_HOURS_FLOOR:g} h, 30 minutes a day). I can't lower it further without dropping courses, and "
+                                   "only the Academic Section can drop or audit a registered course. If a backlog is the problem, ask me what to "
+                                   "revise first and I will use your weakest skills.")
+            now_txt = f"{lighter['now']:g} h" if lighter["now"] else "its current level"
+            why_txt = ("so you have room to clear your backlog" if "backlog" in message.lower()
+                       else "for your exam week" if any(e in message.lower() for e in self.WORKLOAD_EVENTS)
+                       else "as you asked")
             proposal = ChangeProposal(
                 proposal_id=f"PROP_WORKLOAD_{uuid.uuid4().hex[:8]}",
                 student_id=student_id,
                 proposer_agent="agent_4_query",
                 proposal_type="workload_reduction",
                 status="pending_student_approval",
-                reasoning=f"Student requested workload reduction due to examination/time constraints ('{message}').",
+                reasoning=f"Student asked for a lighter workload ('{message}').",
                 target_week=1,
                 proposed_modifications={
-                    "daily_hours_target": 0.5,
-                    "action": "defer_heavy_assignments_to_buffer_week",
-                    "mode": "light_revision"
+                    "weekly_hours_cap": lighter["new"],
+                    "previous_weekly_hours": lighter["now"],
+                    "daily_hours_target": round(lighter["new"] / 7, 2),
+                    "action": "lower_weekly_study_cap_and_replan",
+                    "mode": "light_revision",
                 },
-                impact_summary="Reduces daily study workload to 30 mins/day this week and defers heavy project milestones to the post-exam buffer week.",
+                impact_summary=(f"Lowers your weekly study cap from {now_txt} to {lighter['new']:g} h and rebuilds the plan: your "
+                                "core courses and credits stay; practice, extra items and optional electives may shrink or move until there is room."),
                 created_at=datetime.now(timezone.utc)
             )
             resp_text = (
-                "I understand you have examinations/time constraints this week! "
-                "I have prepared a **Workload Reduction Proposal** to adjust your weekly schedule to 30 minutes of light review per day, "
-                "deferring major project exercises to your post-exam buffer period.\n\n"
-                "👉 *Please review the proposed adjustment above and confirm if you'd like me to apply this to your roadmap.*"
+                f"Here is a **Workload Reduction Proposal**: I would lower your weekly study cap from {now_txt} to **{lighter['new']:g} hours** "
+                f"{why_txt}, then rebuild your plan with that limit.\n\n"
+                "- **Stays the same:** your core courses and credits (only the Academic Section can drop or audit a registered course).\n"
+                "- **Changes:** practice sets, extra items and optional electives may shrink or move to later weeks, so each week has less to do.\n\n"
+                "👉 *Review the proposal above and confirm if you want me to apply it. You can raise the cap again later.*"
             )
             return {
-                "inferred_intent": intent.value,
+                "inferred_intent": Intent.PLAN_QUERY.value,
                 "response": resp_text,
                 "proposal": proposal.model_dump(),
                 "disclaimer": context_card.disclaimer
@@ -1153,6 +1228,9 @@ class QueryAdaptationAgent:
 
         # 4. Standard Educational / Planning Router
         intent = self.router.classify_intent(routing_message, context_card)
+        if intent == Intent.GOAL_CHANGE and self.router.deterministic_intent(routing_message) != Intent.GOAL_CHANGE \
+                and self.detect_target_goal(message, context_card.programme_id) is None:
+            intent = Intent.DOMAIN_CONCEPT  # the model guessed a goal change; the student only asked something
         llm_used = False
 
         # Check if student has interest-vs-evidence conflict in their profile/plan
