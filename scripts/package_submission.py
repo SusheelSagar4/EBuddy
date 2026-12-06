@@ -1,19 +1,19 @@
-"""Build the end-term submission archive: 0000_endterm_submission.zip (AES-256, password-protected).
+"""Build the end-term submission archive: 7114_endterm_submission.zip (AES-256, password-protected).
 
 Exact ZIP root layout required by the End-Term Submission Guidelines:
   prototype/docker-compose.yml   (with full source code and Dockerfile; loads prototype/seed_data/)
   prototype/.env.example         (tested models as defaults, no secrets)
   prototype/README.md            (run steps, data guide, reset command, tested LLM/embedding models)
   prototype/seed_data/           (seed data as plain CSV/JSON, embeddings, and generator scripts)
-  demo/0000_demo.mp4             (3-5 min demo video; checked with --require-demo)
+  demo/7114_demo.mp4             (3-5 min demo video; checked with --require-demo)
   data/knowledge_base/           (collected course catalogue, academic rules, learning resources)
   data/schema.md
   data/sources.csv
   data/data_quality_report.md
   data/student_profiles.csv
   data/survey_summary.pdf
-  product/0000_ux_design.pdf
-  report/0000_endterm_report.pdf
+  product/7114_ux_design.pdf
+  report/7114_endterm_report.pdf
 
 Checks before anything is written (archive is not built if any check fails):
   - no excluded path slipped in (.env, *.env, _plan/, backups/, .claude/, .git/, caches)
@@ -46,7 +46,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-TEAM = "0000"
+TEAM = "7114"
 ARCHIVE_NAME = f"{TEAM}_endterm_submission.zip"
 DEFAULT_OUT = ROOT.parent / ARCHIVE_NAME  # outside the repo, so the archive never packs itself
 DEMO = f"demo/{TEAM}_demo.mp4"

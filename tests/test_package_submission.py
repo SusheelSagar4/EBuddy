@@ -80,7 +80,7 @@ def test_never_writes_without_encryption(tmp_path, monkeypatch):
 
 
 def test_repository_produces_exact_required_layout():
-    if not (ROOT / "report" / "0000_endterm_report.pdf").is_file():
+    if not (ROOT / "report" / "7114_endterm_report.pdf").is_file():
         pytest.skip("Submission PDFs excluded from runtime Docker image.")
     entries, _ = pkg.collect(ROOT)
     assert pkg.check(entries, require_demo=False) == []

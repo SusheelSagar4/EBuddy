@@ -294,17 +294,17 @@ Admin-console, embedding, chat, and packaging tests pass inside the Docker image
 
 ---
 
-## 9. End-term submission (team 0000)
+## 9. End-term submission (team 7114)
 
 | File | What it is | Built by |
 |---|---|---|
-| `report/0000_endterm_report.pdf` | End-term report | |
-| `product/0000_ux_design.pdf` | UX design document (source in `product/ux_design_source/`) | |
+| `report/7114_endterm_report.pdf` | End-term report | |
+| `product/7114_ux_design.pdf` | UX design document (source in `product/ux_design_source/`) | |
 | `data/survey_summary.pdf` | Summary of the team's campus career survey (12–15 Nov 2026, 35 consented responses), faculty, TA and peer input, personas and requirements | prepared by the team; `scripts/build_survey_summary.py` summarises the next-round planning instrument |
 | `data/student_profiles.csv`, `data/sources.csv`, `data/schema.md`, `data/data_quality_report.md` | Data package: the 75 profiles, 525 sources with access dates, all database tables, a computed data-quality report | `scripts/build_data_package.py` (kept in step by `tests/test_data_package.py`) |
-| `demo/0000_demo.mp4` | Demo video (not in git: too large) | recorded separately |
+| `demo/7114_demo.mp4` | Demo video (not in git: too large) | recorded separately |
 
-Build the password-protected archive `0000_endterm_submission.zip` (AES-256) one folder above the repository:
+Build the password-protected archive `7114_endterm_submission.zip` (AES-256) one folder above the repository:
 
 ```bash
 python scripts/package_submission.py --dry-run
@@ -313,7 +313,7 @@ python scripts/package_submission.py --dry-run
 python scripts/package_submission.py --require-demo
 ```
 
-It builds the exact required ZIP root layout (`prototype/` with `docker-compose.yml`, `.env.example`, `README.md`, and `seed_data/` loaded by `prototype/docker/Dockerfile`; `demo/0000_demo.mp4`; `data/knowledge_base/`; `data/schema.md`, `sources.csv`, `data_quality_report.md`, `student_profiles.csv`, `survey_summary.pdf`; `product/0000_ux_design.pdf`; `report/0000_endterm_report.pdf`), and refuses to write anything if `.env`, `*.env`, `_plan/`, `backups/`, `.claude/` or `.git/` would be packed, if a file names the institute, holds an API key or personal user path, or if a required file is missing. The password comes from `EBUDDY_ZIP_PASSWORD` or is asked for twice; it is never printed or stored. Encryption uses pyzipper (`requirements-dev.txt`) or 7-Zip, and the script never writes an unencrypted archive. Share the password separately from the file.
+It builds the exact required ZIP root layout (`prototype/` with `docker-compose.yml`, `.env.example`, `README.md`, and `seed_data/` loaded by `prototype/docker/Dockerfile`; `demo/7114_demo.mp4`; `data/knowledge_base/`; `data/schema.md`, `sources.csv`, `data_quality_report.md`, `student_profiles.csv`, `survey_summary.pdf`; `product/7114_ux_design.pdf`; `report/7114_endterm_report.pdf`), and refuses to write anything if `.env`, `*.env`, `_plan/`, `backups/`, `.claude/` or `.git/` would be packed, if a file names the institute, holds an API key or personal user path, or if a required file is missing. The password comes from `EBUDDY_ZIP_PASSWORD` or is asked for twice; it is never printed or stored. Encryption uses pyzipper (`requirements-dev.txt`) or 7-Zip, and the script never writes an unencrypted archive. Share the password separately from the file.
 
 ---
 
