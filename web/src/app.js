@@ -188,6 +188,7 @@ async function handleRoute() {
   renderJourney(null);
   document.body.classList.toggle('landing-mode', !!route.bare);
   document.body.dataset.stage = stageOf(route, hash);
+  document.body.dataset.page = String(hash || "").replace(/^#/, "").split(/[?&]/)[0];   // lets a page own a colour (colour.css)
   if (state.studentId && !state.profile) {
     try { state.profile = await api.selectStudent(state.studentId); }
     catch (e) { state.studentId = null; store.remove('ebuddy_student_id'); }
