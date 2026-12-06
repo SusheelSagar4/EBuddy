@@ -7,6 +7,7 @@
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{float}
 \usepackage{tabularx}
 \usepackage{array}
 \usepackage{enumitem}
@@ -215,7 +216,7 @@ Figures~\ref{fig:journey} and~\ref{fig:plan} show the journey for Farhan, a synt
 \item \textbf{Fixed where the degree is fixed.} Mandatory branch courses come from the programme requirements and are never dropped or swapped.
 \item \textbf{Ranked where there is choice.} Each elective, lateral or breadth slot gets one option, scored by course--goal relevance (0--3), plus up to $+1.0$ for skills where tested evidence shows a gap, plus at most $+0.2$ for declared interest. The alternatives stay visible.
 \item \textbf{Paced by the student's time.} Self-study is budgeted per credit and per course; track phases fill what is left of the weekly cap, semester by semester.
-\item \textbf{Shaped by tested results.} A latest tested score below 40\% (or a tested level below 40) adds a catch-up block before dependent work; a latest score of 85\% or more with a level of at least 70 skips that skill's practice.
+\item \textbf{Shaped by tested results.} A latest tested score below 40\% (or a tested level below 40) adds a catch-up block before dependent work; a latest score of 85\% or more with a level of at least 70 tests the skill out, and a practice set is dropped once all its skills are tested out (Section~8).
 \item \textbf{Styled by preference.} Learning mode (video, reading, practice) and remembered chat preferences order resources; they never change which courses are taken.
 \end{itemize}
 
@@ -223,12 +224,38 @@ Figures~\ref{fig:journey} and~\ref{fig:plan} show the journey for Farhan, a synt
 Declared interest is weak evidence (weight 0.2); grades, quizzes and diagnostics are strong (0.7 to 1.0, Table~\ref{tab:weights}). When a student declares interest in a goal whose prerequisite skill is weak in tested evidence, the planner keeps the goal, puts a catch-up block for the missing prerequisite first, and paces advanced items after it. Interest still nudges elective ranking, but its $+0.2$ ceiling means it can never outrank an assessed gap or skip content. All 8 clash profiles are flagged with a catch-up block (verifier C13).
 
 \subsection{Mastery Criteria}
+Mastery is computed by \code{app/engine/mastery.py} from the evidence ledger, with thresholds from the persona's \code{mastery.yaml} (defaults in \code{app/services/mastery\_service.py} for goals without a persona).
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\columnwidth}{Yrrrr}
+\toprule
+Persona & Projects & Tests & Interviews & Average \\
+\midrule
+AI/ML & 2 ($\geq$70) & 2 & 1 & 75 \\
+SDE, data analyst & 1 ($\geq$70) & 2 & 1 & 75 \\
+Core higher studies & 1 ($\geq$70) & 3 & 1 & 75 \\
+Core to MBA & 1 ($\geq$65) & 3 & 1 & 75 \\
+EE power, MME materials core & 1 ($\geq$70) & 2 & 0 & 75 \\
+UPSC & 2 ($\geq$70) & 3 & 0 & 70 \\
+Startup & 2 ($\geq$70) & 2 & 0 & 70 \\
+No persona (default) & 1 ($\geq$70) & 2 & 0 & 75 \\
+\bottomrule
+\end{tabularx}
+\caption{Goal-level mastery numbers per persona (\code{mastery.yaml}). Every persona uses a 70\% test threshold and a 65\% mock-interview threshold.}
+\label{tab:mastery}
+\end{table}
+
 \begin{itemize}
-\item \textbf{Skill:} a timed assessment (timed quiz, quiz, topic test, mock or diagnostic) scores at least 70\%, and the evidence-weighted level reaches the goal's required level. Single diagnostic answers count only as an average of at least three.
-\item \textbf{Goal:} every required skill is proven, plus the persona's rubric-scored projects ($\geq$70\%) and mock interviews ($\geq$65\%) in the numbers set in its \code{mastery.yaml} (for example AI/ML: 2 projects, 2 timed assessments, 1 mock interview, minimum skill level 75).
-\item \textbf{Never} from self-declaration, from a passed course alone (shown as ``course completed, not yet demonstrated''), or from one lucky answer.
+\item \textbf{A skill is demonstrated} when both hold: (1) its best \emph{test result} is at least the timed-assessment threshold (70\% for every persona); test results are timed quizzes, quizzes, topic tests, full mocks, official GATE scores and diagnostics; and (2) its evidence-weighted level (Section~6) reaches the level the goal requires for that skill (\code{kb.goal\_skill\_requirement}).
+\item \textbf{Single answers are pooled.} One-question answers (level-check items, track questions, Learn quick checks) are folded into one averaged result, and only once the skill has at least three of them, so one lucky answer cannot read as ``best test 100\%''.
+\item \textbf{Every goal skill gets a status:} demonstrated; course completed, not yet demonstrated (a passed course but no qualifying test); in progress; self-declared only; or no evidence.
+\item \textbf{The goal is reached} (``My progress'') when every required skill is demonstrated, the persona's number of projects is met (a mentor rubric score at or above its project threshold, or an exercise scored at 70\% or more), and its number of mock interviews scoring at least 65\% is met.
+\item \textbf{Overall proficiency status} additionally needs the average of all scored results (tests and exercises) to reach the persona's minimum skill level, and at least the required number of test results (Table~\ref{tab:mastery}).
+\item \textbf{Never a test result:} self-declarations and course grades. A grade moves the evidence-weighted level like any evidence, but it never counts as a test. Passed courses are listed in a separate course-completion ledger that is never merged with proficiency.
 \end{itemize}
-These thresholds are product defaults, not institute rules.
+
+
+These thresholds are product defaults marked \code{draft\_for\_review}, not institute rules.
 
 % =====================================================================
 \section{Architecture}
@@ -365,22 +392,28 @@ The validator (\code{app/engine/validator.py}) fails a plan on: a course code no
 \centering\small
 \begin{tabularx}{\columnwidth}{>{\raggedright\arraybackslash}p{2.2cm}Y}
 \toprule
-Trigger & What changes \\
+Trigger & What the code does \\
 \midrule
-Strong quiz ($\geq$85\%) & practice for that skill is skipped once the level is $\geq$70 \\
-Weak quiz ($<$40\%) & a catch-up block comes first; dependent items are paced after it \\
-Answer below 75\% & a suggestion for 2\,h of extra practice (one open per skill) \\
-``I don't want this course'' & next-best option of the same slot; a mandatory course cannot be rejected and the buddy says so \\
-Goal switch & track phases and goal electives rebuilt; all evidence kept \\
-Admin or Adminer edit & triggers queue the student; re-planned within about 2\,s \\
-Chat request & a proposal with its impact; an impossible request is refused with the reason and the best valid option \\
+Test result $\geq$85\% & the skill is \emph{tested out} only if the overall level is also $\geq$70; a practice set is dropped once all its skills are tested out, and track phases already shown are skipped \\
+Test result $<$40\% (or level $<$40) & a 2\,h/week catch-up block for that skill is added in the current semester, before the work that builds on it \\
+Test result 40--85\% & level updated; pace unchanged \\
+Catch-up no longer needed & the block is removed once neither the level nor the latest result is below 40, with that reason \\
+Learn answer below 75\% & Agent~3 proposes 2\,h of extra practice; one open proposal per skill (a further weak answer refreshes it); nothing changes until approved; approved practice leaves the plan at level 75 \\
+Elective rejected & the course becomes a hard ``avoid'' constraint for all future versions; the next-best option of the same slot replaces it, or the slot is left open if none is eligible; mandatory courses cannot be rejected \\
+Goal switch & electives re-ranked and goal preparation rebuilt; all completed courses and evidence kept; mandatory courses unchanged \\
+Admin edit / Adminer edit & Admin re-plans at once; 20 database triggers on student and knowledge-base tables queue the affected students, picked up every 2\,s \\
+Chat request & becomes a proposal with its impact; an impossible request is refused with the rule and the best valid option \\
 \bottomrule
 \end{tabularx}
-\caption{Adaptation triggers.}
+\caption{Adaptation triggers (\code{app/engine/planner.py}, \code{app/services/adapt\_service.py}, \code{app/services/roadmap\_orchestrator.py}).}
 \label{tab:adapt}
 \end{table}
 
-Every new version stores a \code{PlanDiff}: items added, removed and re-timed, the trigger, and one reason per change, written by code from the rule that fired and the numbers involved. Figure~\ref{fig:diag} shows a real case: after Farhan's level check, the plan moved from version~1 to~2, a catch-up block for Database Systems \& SQL was added, and the reason names each skill's old and new level. ``What if\ldots?'' previews a strong (92\%) and a weak (28\%) mid-semester quiz side by side for the same student and skill without storing anything. Trade-offs are stated with numbers, for example ``with the minor, self-study would need about 10.5\,h/week, more than the 6.0\,h you have''. A request that cannot be met, such as 30 credits below CGPA 8.50, is refused with the rule and the best valid alternative.
+\textbf{What counts as a test here.} The 40 and 85 rules read the skill's \emph{latest assessed score} and its evidence-weighted level, ignoring skills backed only by self-declaration (confidence $\leq$0.2). Requiring both a score of at least 85\% and a level of at least 70 to test out means one lucky result is not enough; a single weak result is enough to add catch-up. A quiz never changes degree courses or their credits; only practice, catch-up and track pacing move.
+
+\textbf{Every change is explained.} Each new version stores a \code{PlanDiff}: items added, removed and moved, the trigger, and one reason per change, written by code from the rule that fired and the numbers involved (for example, ``Below 40\% means a catch-up block for \ldots comes first''). Figure~\ref{fig:diag} shows a real case: after Farhan's level check the plan moved from version~1 to~2, a catch-up block for Database Systems \& SQL was added, and the reason names each skill's old and new level.
+
+\textbf{Previews before commitment.} On ``My plan'', ``If your next quiz goes well, or badly'' builds the same plan twice, for a strong (85--100\%, default 92\%) and a weak ($<$40\%, default 28\%) result in one skill, and shows both without saving anything. Admin can then apply one, which stores a timed-quiz result and creates a new version. Trade-offs are stated with numbers, for example ``with the minor, self-study would need about 10.5\,h/week, more than the 6.0\,h you have''. A request such as 30 credits below CGPA 8.50 is refused with the rule and the best valid alternative. None of these paths calls the LLM.
 
 \begin{figure*}[t]
 \centering
