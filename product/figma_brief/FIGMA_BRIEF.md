@@ -15,7 +15,7 @@ Do not add credits, watermarks, "made with" notes or any comment about how the f
 
 | File | Use it for |
 |---|---|
-| `frames/Dxx_*.png` (1440 wide, one whole-page PNG per screen, named by frame id; current UI) | What each frame must look like and say. `OLD_screens/` and `older_captures/` hold earlier versions: use them only for frames that have no PNG in `frames/` |
+| `frames/Dxx_*.png` (1440 wide, one whole-page PNG per screen), `frames/Mxx_*.png` (phone, 390×844) and `frames/Kxx_*.png` (dark, 1440×900); named by frame id; current UI, recaptured with `product/ux_design_source/frames.py` | What each frame must look like and say. `OLD_screens/` and `older_captures/` hold earlier versions: use them only for frames that have no PNG in `frames/` |
 | `Ebuddy-Final-Design.md` + `renders/1.png … 13.png` | The original design spec: intent, the "one question per screen" idea, motion and accessibility rules. Use for structure and annotations, not for features the screenshots don't show |
 | `older_captures/OLD_*.jpg` (`OLD_04_signup_about … OLD_08_signup_review`, `OLD_10_diagnostic_question`, `OLD_11_diagnostic_feedback`, `OLD_12_diagnostic_result`, `OLD_14_plan_item_why`, `OLD_15_plan_suggestions`, `OLD_21_adapt_compare`, `OLD_22_adapt_struggled`, `OLD_25_chat_answers`) | **Out of date: do not copy their look.** States that need a click to reach, captured before the current UI (old red logo, older layout). Take only the **content and state** from them and draw it in the current style. Where the brief says "older `10`" it means `OLD_10_…` |
 | `logo-mark.svg` | The logo mark (yellow speech bubble with a black E and a blue dot). Import as a vector component |
@@ -178,8 +178,8 @@ Phone page: M01 landing → M02 home → M03 plan → M04 chat, with the loop di
 
 ## 7. Phone and dark frames
 
-- Phone (390×844): `M01 · Landing`, `M02 · Home`, `M03 · My plan`, `M04 · Ask the buddy` from `21_phone_landing … 24_phone_chat`. The sidebar collapses; navigation is the loop dial.
-- Dark (1440×900): `K01 · Landing`, `K02 · Home`, `K03 · My plan` from `25_dark_landing … 27_dark_plan`. Use the dark neutrals from section 3; stage colours stay the same.
+- Phone (390×844): `M01 · Landing`, `M02 · Home`, `M03 · My plan`, `M04 · Ask the buddy` from `frames/M01_phone_landing … M04_phone_chat`. The sidebar collapses; navigation is the loop dial. On My plan and Learn & practise the workspace panel is a short strip above the top bar.
+- Dark (1440×900): `K01 · Landing`, `K02 · Home`, `K03 · My plan` from `frames/K01_dark_landing … K03_dark_plan`. Use the dark neutrals from section 3; stage colours stay the same.
 
 ---
 
