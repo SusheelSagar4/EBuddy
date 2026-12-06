@@ -377,19 +377,19 @@ def _password() -> str:
 
 
 def verify(out: Path, entries: list[Entry], password: str, use: str) -> None:
-    """Re-open the archive: every entry encrypted, names match exact layout, and password opens one entry."""
+    """Re-open the archive: every file entry encrypted, names match exact layout, and password opens one entry."""
     if use == "pyzipper":
         import pyzipper
         with pyzipper.AESZipFile(out) as z:
-            infos = z.infolist()
-            assert all(i.flag_bits & 0x1 for i in infos), "an entry is not encrypted"
+            infos = [i for i in z.infolist() if not i.filename.endswith("/")]
+            assert infos and all(i.flag_bits & 0x1 for i in infos), "an entry is not encrypted"
             z.setpassword(password.encode("utf-8"))
             z.read(infos[0])
     else:
         with zipfile.ZipFile(out) as z:
-            infos = z.infolist()
-            assert all(i.flag_bits & 0x1 for i in infos), "an entry is not encrypted"
-    names = {i.filename for i in infos if not i.filename.endswith("/")}
+            infos = [i for i in z.infolist() if not i.filename.endswith("/")]
+            assert infos and all(i.flag_bits & 0x1 for i in infos), "an entry is not encrypted"
+    names = {i.filename for i in infos}
     expected = {e.arc_path for e in entries}
     assert names == expected, f"archive contents differ: missing {sorted(expected - names)[:5]}, extra {sorted(names - expected)[:5]}"
 
