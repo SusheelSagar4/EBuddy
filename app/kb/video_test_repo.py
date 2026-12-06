@@ -9,13 +9,15 @@ from __future__ import annotations
 import csv
 import json
 import os
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 
 BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 DEFAULT_SEED_DIR = os.path.join(BASE_DIR, "data", "seed", "video_tests")
 DEFAULT_SDE_CSV = os.path.join(BASE_DIR, "sde", "output", "curriculum", "02_phase_learning_content.csv")
+DEFAULT_DA_CSV = os.path.join(BASE_DIR, "da", "output", "curriculum", "02_phase_learning_content.csv")
 DEFAULT_AIML_CSV = os.path.join(BASE_DIR, "aiml", "output", "curriculum", "02_phase_resources.csv")
+DEFAULT_UPSC_CSV = os.path.join(BASE_DIR, "upsc", "output", "curriculum", "02_phase_learning_content.csv")
 
 
 def _read_json(path: str) -> Any:
@@ -32,14 +34,16 @@ class VideoTestRepository:
         self,
         seed_dir: str = DEFAULT_SEED_DIR,
         sde_csv: str = DEFAULT_SDE_CSV,
+        da_csv: Optional[str] = None,
         aiml_csv: Optional[str] = None,
+        upsc_csv: Optional[str] = None,
     ) -> None:
         self.seed_dir = seed_dir
         self.sde_csv = sde_csv
-        if aiml_csv is not None:
-            self.aiml_csv = aiml_csv
-        else:
-            self.aiml_csv = DEFAULT_AIML_CSV if os.path.abspath(seed_dir) == os.path.abspath(DEFAULT_SEED_DIR) else ""
+        is_default_seed = os.path.abspath(seed_dir) == os.path.abspath(DEFAULT_SEED_DIR)
+        self.da_csv = da_csv if da_csv is not None else (DEFAULT_DA_CSV if is_default_seed else "")
+        self.aiml_csv = aiml_csv if aiml_csv is not None else (DEFAULT_AIML_CSV if is_default_seed else "")
+        self.upsc_csv = upsc_csv if upsc_csv is not None else (DEFAULT_UPSC_CSV if is_default_seed else "")
         self.concepts_by_id: Dict[str, Dict[str, Any]] = {}
         self.questions_by_id: Dict[str, Dict[str, Any]] = {}
         self.options_by_id: Dict[str, Dict[str, Any]] = {}
@@ -87,28 +91,29 @@ class VideoTestRepository:
 
         self.tests_by_video = {}
         self.tests_by_id = {}
-        self.tests_by_step: Dict[int, Dict[str, Any]] = {}
-        self.tests_by_domain_step: Dict[tuple[str, int], Dict[str, Any]] = {}
+        self.tests_by_step: Dict[Tuple[str, int], Dict[str, Any]] = {}
+        self.tests_by_domain_step: Dict[Tuple[str, int], Dict[str, Any]] = {}
         for t in tests:
             if not isinstance(t, dict) or not t.get("test_id") or not t.get("video_id"):
                 continue
             self.tests_by_id[t["test_id"]] = t
-            tdom = (t.get("domain") or "sde").lower()
             if t.get("step_number") is not None:
+                dom = (t.get("domain") or "sde").strip().lower()
                 sn = int(t["step_number"])
-                self.tests_by_domain_step[(tdom, sn)] = t
-                if tdom == "sde" or sn not in self.tests_by_step:
-                    self.tests_by_step[sn] = t
+                self.tests_by_step[(dom, sn)] = t
+                self.tests_by_domain_step[(dom, sn)] = t
             pvids = t.get("playlist_video_ids") or [t["video_id"]]
             for pvid in pvids:
                 self.tests_by_video[pvid] = t
 
         self.videos_by_id = {}
         self.videos_by_phase = {}
-        self._load_track_playlists(self.sde_csv, domain="sde", prefix="SDE-R")
-        self._load_track_playlists(self.aiml_csv, domain="aiml", prefix="AIML-R")
+        self._load_track_videos(self.sde_csv, "SDE", "sde")
+        self._load_track_videos(self.da_csv, "DA", "da")
+        self._load_track_videos(self.aiml_csv, "AIML", "aiml")
+        self._load_track_videos(self.upsc_csv, "UPSC", "upsc")
 
-    def _load_track_playlists(self, csv_path: str, domain: str, prefix: str) -> None:
+    def _load_track_videos(self, csv_path: str, prefix: str, domain: str) -> None:
         if not csv_path or not os.path.exists(csv_path):
             return
         with open(csv_path, "r", encoding="utf-8-sig", newline="") as f:
@@ -118,7 +123,7 @@ class VideoTestRepository:
                     continue
                 step = int(float(row["step_number"]))
                 tier = (row.get("tier") or "A").strip()
-                vid = (row.get("resource_id") or "").strip() or f"{prefix}{step:02d}{tier}"
+                vid = (row.get("resource_id") or "").strip() or f"{prefix}-R{step:02d}{tier}"
                 phase_id = (row.get("phase_id") or "").strip()
                 meta = {
                     "video_id": vid,
@@ -146,9 +151,7 @@ class VideoTestRepository:
         return self.tests_by_video.get(video_id)
 
     def get_test_by_step(self, step_number: int, domain: str = "sde") -> Optional[Dict[str, Any]]:
-        return self.tests_by_domain_step.get((domain.lower(), int(step_number))) or (
-            self.tests_by_step.get(int(step_number)) if domain.lower() == "sde" else None
-        )
+        return self.tests_by_step.get(((domain or "sde").strip().lower(), int(step_number)))
 
     def get_test_by_id(self, test_id: str) -> Optional[Dict[str, Any]]:
         return self.tests_by_id.get(test_id)
@@ -161,6 +164,21 @@ class VideoTestRepository:
 
     def get_question(self, question_id: str) -> Optional[Dict[str, Any]]:
         return self.questions_by_id.get(question_id)
+
+    @staticmethod
+    def resolve_subtopic(q: Optional[Dict[str, Any]], valid_subtopics: Optional[List[str]] = None) -> str:
+        """Resolve a question's sub-topic for the target test (supporting multi-track reused items)."""
+        if not q:
+            return "General"
+        st = q.get("sub_topic") or ""
+        if valid_subtopics:
+            if st in valid_subtopics:
+                return st
+            by_c = q.get("sub_topics_by_concept") or {}
+            for cand in by_c.values():
+                if cand in valid_subtopics:
+                    return cand
+        return st or "General"
 
     def get_questions_for_test(self, test_id: str) -> List[Dict[str, Any]]:
         test = self.tests_by_id.get(test_id)

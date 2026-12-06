@@ -4,7 +4,7 @@ An adaptive academic buddy for the Institute undergraduates in **B.Tech Electric
 
 A deterministic engine (Python) decides every course, credit load, schedule and mastery verdict. The LLM, reached only through LiteLLM, explains and converses; it never chooses courses. With no API key the app runs fully in an offline deterministic mode.
 
-Submission overview: [`docs/INTER_IIT_MASTER_SUBMISSION.md`](docs/INTER_IIT_MASTER_SUBMISSION.md). Change history of the latest upgrade: [`docs/CHANGELOG_CLAUDE_RUN.md`](docs/CHANGELOG_CLAUDE_RUN.md). How this branch combines `ebuddy-full-upgrade` and `updating-model`: [`docs/MERGE_NOTES.md`](docs/MERGE_NOTES.md).
+Submission overview: [`docs/INTER_IIT_MASTER_SUBMISSION.md`](docs/INTER_IIT_MASTER_SUBMISSION.md). Change history of the latest upgrade: [`docs/CHANGELOG_RUN.md`](docs/CHANGELOG_RUN.md). How this branch combines `ebuddy-full-upgrade` and `updating-model`: [`docs/MERGE_NOTES.md`](docs/MERGE_NOTES.md).
 
 ---
 
@@ -90,7 +90,7 @@ A local PostgreSQL 16 with the user and database from `.env.example` is needed f
 |---|---|
 | Landing page (`#welcome`) | 3D eBuddy mascot (drag to spin, tap to say hi, double-tap or the colour button for a new colour), eight career paths, and the way into the app. The background follows the mascot's colour and the pointer |
 | Get started (`#start`) | Sign-up: a new student fills in branch, semester, CGPA, backlogs, earlier courses (the common first year is marked as assumed) and goal before entering the app |
-| Home | For the selected student: a waving eBuddy greeting, how many things are marked done, one clear next step and three cards (this semester, study time per week, skills proven). Without a student it offers one-click sample students. The six-minute walkthrough for reviewers is under **For reviewers** |
+| Home | For the selected student: a waving eBuddy greeting, how many things are marked done, one clear next step and three cards (this semester, study time per week, skills proven). Without a student it offers one-click sample students |
 | Switch student | Pick one of 75 sample students (filters for branch, year, goal, edge case), switch goal, or add a new student. Also in the top bar (Ctrl+K) |
 | Check my level | Adaptive test, one question at a time; the start comes from past results, self-ratings carry no weight. Ends with before/after bars for the skills that moved and a celebration |
 | My plan | Every remaining semester (current one open): courses with the reason for each, catch-up blocks, career-track steps, each with "Mark as done"; the "What if I had more time?" hours slider; notes and "what changed" in dropdowns; rule checks, evidence and past versions under "Show details" |
@@ -103,9 +103,8 @@ A local PostgreSQL 16 with the user and database from `.env.example` is needed f
 | Career pathways | All six pathways (Core to Core, Core to Non-core, Higher Studies / M.Tech, MBA, UPSC, Startup): who each is for, what the buddy does, its goals, and a one-click goal switch that keeps all evidence |
 | Core to Core | Research route: readiness gate per research area, deterministic faculty ranking, taster tasks and paper summaries scored by a named mentor (only reviewed scores count), guided paper reader with a self-check. Each professor card has a **Projects** dropdown listing their research projects (title, role, funder, grant, years) from the institute project lists, each labelled "institute list" or "compiled, not verified". Industry route: GATE phases, design tools, core internships and PSUs. This week: budget and focus from the official calendar, CGPA protection in exam weeks |
 | Core to M.Tech | Computed from the student's profile: GATE eligibility and five post-degree routes, weeks to the exam from the published dates, phased plan and topic priorities, this week's guidance with CGPA protection, mock logging with a score band (2+ mocks) and an honest readiness checklist, a tiered shortlist with excluded programmes explained, milestones, branch-specific interview practice and the after-result re-plan. All M.Tech seed data is SAMPLE and labelled |
-| Core to MBA | Five steps: where you stand (from your semester and today's date), exams, colleges (your CAT percentiles against published minimums), prepare (aptitude check, weekly guidance, mocks), interview. Exam and college facts were collected from official sites on 2026-12-03; none is checked by a person yet |
+| Core to MBA | Five steps: where you stand (from your semester and today's date), exams, colleges (your CAT percentiles against published minimums), prepare (aptitude check, **6 practice quizzes with 60 AI-drafted questions whose answers and solutions appear after submit**, weekly guidance, mocks), interview. Exam and college facts were collected from official sites on 2026-12-03; none is checked by a person yet |
 | Admin | Tabbed console (see **Admin console** below). Edit profiles, scores, course data and rules with immediate re-processing; **add a new course** (`POST /api/admin/courses`): only that course is processed: tagged against the skill list from its title and syllabus (keyword overlap; an LLM, if configured, may only suggest skills that code then checks), linked to prerequisites, an elective slot and goal relevance, embedded, and only affected students are re-planned. A course that fits no skill is stored as **unmapped**, listed, and never recommended; the admin can extend the skill list instead; reset; re-processing log; link to Adminer; mentor reviews of Core-to-Core work |
-| For reviewers | Six-minute walkthrough, how the buddy decides, and the data caveats |
 
 Every to-do has **Mark as done** (a celebration with confetti; tap again to undo), long text sits behind small dropdowns, and the Ebuddy logo goes back to the landing page.
 
@@ -129,7 +128,7 @@ Open http://localhost:8000/app/#admin (Admin link in the sidebar footer). Each t
 - **Reset undoes:** database and in-memory profiles, scores and plans; added courses; course and rule edits; faculty, MBA and M.Tech edits (including verifications); Core-to-Core submissions and reviews; M.Tech mock results and pending proposals. The re-processing log is kept until restart, with a reset entry added.
 - Faculty, MBA and M.Tech rows live only in memory (loaded from `data/seed/core_to_core`, `mba`, `core_to_mba`, `core_to_mtech`); their edits are not written to PostgreSQL.
 
-Navigation is a short sidebar in learning order (Home, Check my level, My plan, Learn & practise, My progress, What if…?, Ask the buddy, Career pathways) with Switch student, Admin and For reviewers in its footer. Screens use plain language and keep technical detail (rule checks, evidence weights, past versions) behind "Show details". There is a student quick-switcher in the top bar (Ctrl+K), light and dark themes (follows the system, toggle in the top bar) and a mobile navigation drawer. The UI uses no CDN, web font or external script.
+Navigation is a short sidebar in learning order (Home, Check my level, My plan, Learn & practise, My progress, What if…?, Ask the buddy, Career pathways) with New profile, Switch student and Admin in its footer. Screens use plain language and keep technical detail (rule checks, evidence weights, past versions) behind "Show details". There is a student quick-switcher in the top bar (Ctrl+K), light and dark themes (follows the system, toggle in the top bar) and a mobile navigation drawer. The UI uses no CDN, web font or external script.
 
 ---
 
@@ -163,11 +162,12 @@ All settings come from environment variables; see [`.env.example`](.env.example)
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `LLM_MODEL` | `openai/gpt-5-mini` | Model string for LiteLLM (default in `.env.example` and `docker-compose.yml`); `fake` means offline deterministic mode. With no `LLM_API_KEY` the app runs offline |
+| `LLM_MODEL` | `openai/gpt-5.4-mini` | Model string for LiteLLM (default in `.env.example` and `docker-compose.yml`); `fake` means offline deterministic mode. With no `LLM_API_KEY` the app runs offline |
 | `LLM_API_KEY` | empty | Provider key |
 | `LLM_API_BASE` | empty | Optional custom endpoint |
+| `LLM_REASONING_EFFORT` | `none` | Reasoning effort for GPT-5 / reasoning models (`none`, `low`, `medium`, `high`); omit when empty |
 | `EMBEDDING_MODEL`, `EMBEDDING_DIMENSIONS` | `openai/text-embedding-3-small`, 768 | Embedding model for LiteLLM and its vector size |
-| `LLM_TIMEOUT_SECONDS`, `LLM_MAX_RETRIES` | 12, 2 | Per-call timeout and retries before the deterministic fallback |
+| `LLM_TIMEOUT_SECONDS`, `LLM_MAX_RETRIES` | 30, 2 | Per-call timeout and retries before the deterministic fallback |
 | `LLM_BREAKER_THRESHOLD`, `LLM_BREAKER_COOLDOWN_SECONDS` | 3, 60 | Circuit breaker |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST_PORT` | see file | Database container |
 | `DATABASE_URL`, `LOCAL_DATABASE_URL` | see file | Connection strings outside Compose |
@@ -194,20 +194,20 @@ Behaviour API clients should know:
 |---|---|
 | `data/raw/` | Source material: EE and MME curricula, playlists, research projects, library publications, higher-studies, UPSC and startup tables |
 | `data/seed/kb/` | Knowledge base seeds: 136 courses, 65 prerequisite edges, 319 resources, 60 exercises (plus 42 CAT items mapped from `data/seed/mba/` at seed time), 66 skills, 17 goals, 2,312 relevance tags, 46 logged data issues |
-| `data/seed/embeddings/kb_embeddings.jsonl` | Precomputed embeddings for every course, skill and learning resource (521 items), built by `scripts/build_embeddings.py` through LiteLLM with `EMBEDDING_MODEL` (default `openai/text-embedding-3-small`, 768 dimensions). **Not shipped yet:** it needs an OpenAI key; until it exists, search and course tagging use keyword overlap (Admin shows which) |
+| `data/seed/embeddings/kb_embeddings.jsonl` | Precomputed embeddings for every course, skill and learning resource (521/521 items embedded via `openai/text-embedding-3-small`, 768 dims), built by `scripts/build_embeddings.py` through LiteLLM (`EMBEDDING_MODEL`). **Shipped:** semantic search and course tagging use these precomputed 768-d vectors (Admin shows status) |
 | `data/seed/student/` | 75 synthetic profiles: transcript with grades, goals, declared interests, evidence with reliability tier, constraints |
 | `data/seed/personas/<id>/students.csv` | Per-persona rosters used by the conformance tests |
 | `data/seed/core_to_core`, `mba`, `core_to_mba`, `core_to_mtech` | Feature-module seeds from earlier work |
-| `data/seed/video_tests/` | Canonical SDE (35) & AI/ML (21) concepts, verified 4-option MCQs (823 total: 517 SDE + 306 AI/ML, MIT + CC BY 4.0, `NOTICE.md`), `video_concept_map.json` (150 Excel-step links), and `video_tests.json` (56 step pools across SDE Steps 1–35 & AI/ML Steps 1–21) |
+| `data/seed/video_tests/` | Canonical concepts (96: 35 SDE + 20 DA + 21 AI/ML + 20 UPSC), verified 4-option MCQs (1,260: MIT + `CC BY 4.0` + `CC BY 4.0 (Generated)` + 28 legacy DA items with `origin not recorded` + 200 user-provided UPSC items, `NOTICE.md`), `video_concept_map.json` (224 step links), and `video_tests.json` (96 step pools; 34/35 SDE, 18/20 DA, 16/21 AI/ML, 20/20 UPSC published) |
 | `sde/`, `da/`, `aiml/` | Career tracks: `data/` (source workbooks), `scripts/` (pipelines), `output/{curriculum,events,quiz}/` (generated CSVs read by the app) |
 
 Career tracks as loaded by `app/kb/track_repo.py`:
 
 | Track | Phases | Resources | Events | Assessment material |
 |---|---|---|---|---|
-| SDE | 8 | 105 | 41 | 1,193 unique practice problems (links) |
-| Data Analyst | 5 | 23 | 35 | 47-question bank |
-| AI/ML | 6 | 63 (21 steps × 3 tiers) | 62 | 306-question step bank (`STEST_AIML_01`..`21`, plus legacy `/api/v2/quizzes`) |
+| SDE | 8 | 105 | 41 | 1,193 unique practice problems (links) + 34 published step MCQ pools |
+| Data Analyst | 5 | 60 (20 steps × A/B/C) | 35 | 47-question bank + 18 published step MCQ pools |
+| AI/ML | 6 | 63 (21 steps × 3 tiers) | 62 | 302-question step bank (`STEST_AIML_01`..`21`, 16 published, plus legacy `/api/v2/quizzes`) |
 
 Regenerate the track CSVs from their workbooks, or the profiles:
 
@@ -218,7 +218,7 @@ make tracks
 make profiles
 ```
 
-Known data limits are listed in `docs/DATA_GAPS.md` and in section 10 of `docs/CHANGELOG_CLAUDE_RUN.md`.
+Known data limits are listed in `docs/DATA_GAPS.md` and in section 10 of `docs/CHANGELOG_RUN.md`.
 
 ### Embeddings
 
@@ -287,7 +287,7 @@ Run the suite inside the Docker image (it uses `ebuddy_test` on the compose data
 docker exec ebuddy_app python -m pytest tests -q
 ```
 
-Admin-console and embedding tests (`tests/api/test_admin_*.py`, `tests/unit/test_embeddings.py`) pass inside the Docker image. Last results: 491 tests passed (765 subtests) locally on 3 Dec 2026 (356 also passed inside the Docker image at an earlier commit); `scripts/ci.sh` passed at an earlier commit; 75/75 profiles passed all 16 checks (`docs/evaluation/verify_75_profiles_report.md`); `scripts/check_data.py` reports 56 logged issues, 3 of them acknowledged high-severity (the ML4L001-ML4L003 code clash, the EE3L002 orphan module, the removed MBA reviewer attributions).
+Admin-console and embedding tests (`tests/api/test_admin_*.py`, `tests/unit/test_embeddings.py`) pass inside the Docker image. Last results (6 Dec 2026): 732 passed, 1 skipped (765 subtests) inside Docker (`ebuddy_app`) and 12 passed on host, with live end-to-end verification completed on `openai/gpt-5.4-mini` (`LLM_REASONING_EFFORT=none`) and `openai/text-embedding-3-small` (768 dims); `scripts/ci.sh` passed at an earlier commit; 75/75 profiles passed all 16 checks (`docs/evaluation/verify_75_profiles_report.md`); `scripts/check_data.py` reports 56 logged issues, 3 of them acknowledged high-severity (the ML4L001-ML4L003 code clash, the EE3L002 orphan module, the removed MBA reviewer attributions).
 
 ---
 
@@ -342,7 +342,7 @@ flowchart TD
 #### A. Non-Negotiable Rules & Hard Constraints
 - **Zero Rigid Timetables:** The buddy **NEVER** generates day-by-day or hour-by-hour timetables. It outputs weekly focus goals, an hours budget, suggested activities, and study approaches. The student decides when to execute.
 - **Never Contact on Student's Behalf:** Draft emails, CV bullets, and interview questions are generated for the student to review, personalize, and send themselves. The buddy never communicates with faculty.
-- **Air-Gapped LiteLLM Gateway:** All LLM completions and embeddings route through LiteLLM reading `LLM_MODEL`, `LLM_API_KEY`, `LLM_API_BASE`, and `EMBEDDING_MODEL` from environment variables. Local cost map is locked (`True`) and telemetry is disabled (`False`). Default model: `openai/gpt-5-mini` (GPT 5.x, as the evaluation uses) with `openai/text-embedding-3-small` at 768 dimensions.
+- **Air-Gapped LiteLLM Gateway:** All LLM completions and embeddings route through LiteLLM reading `LLM_MODEL`, `LLM_API_KEY`, `LLM_API_BASE`, and `EMBEDDING_MODEL` from environment variables. Local cost map is locked (`True`) and telemetry is disabled (`False`). Default model: `openai/gpt-5.4-mini` (GPT 5.x, as the evaluation uses) with `openai/text-embedding-3-small` at 768 dimensions.
 - **Zero Hallucination Grounding:** Every claim about a professor or paper is strictly grounded in rows stored in `data/seed/core_to_core/`. Unknown fields are rendered as `"not available"`.
 - **Data Ethics & Open Access Compliance:** Full text chunks are provided only for open-access publications (`open_access = True`). Non-open-access publications strictly display public metadata, abstracts, and DOI links.
 - **Data Quality & No SAMPLE- Mix:** The 44 faculty and 120 publications were taken from the Institute institutional pages in earlier work. Their `verified` flags were set then and have not been re-checked (see the note at the top of this section), so treat them as sourced but unconfirmed. Mixing `SAMPLE-` rows with these rows is not allowed.
@@ -350,7 +350,7 @@ flowchart TD
 
 #### B. LLM vs. Deterministic Split
 
-| Component | Deterministic Core (Python / SQL) | LiteLLM Model (`gpt-5-mini` @ Temp 0.0) |
+| Component | Deterministic Core (Python / SQL) | LiteLLM Model (`gpt-5.4-mini` @ Temp 0.0) |
 |---|---|---|
 | **Free-Hours Budget** | Computes contact hours $\sum(L+T+P)$ and calendar factor adjustments. | Writes weekly study advice grounded in retrieved courses. |
 | **Prerequisites & Rules** | Validates course eligibility, credit caps, and DAG sequencing. | Explains reason for prerequisite gating in human language. |
@@ -407,7 +407,7 @@ The **Core to MBA** feature guides core engineering students (**B.Tech EE & B.Te
 
 #### C. Deterministic Split & Tested Models
 - **Deterministic Split:** All hours budgets, IRT skill estimations, rubric benchmarks, percentile bands, shortlist tiers, clashes, and version diffs are computed by 100% deterministic Python/SQL engines.
-- **Models:** default `openai/gpt-5-mini` and `openai/text-embedding-3-small` (768 dimensions), set in `.env.example`; any LiteLLM model (`azure/...`, `gemini/...`, local `ollama/...`) works through `LLM_MODEL`. Earlier development runs used `gemini/gemini-3.5-flash-lite`; a full live run on GPT 5.x is still to be recorded.
+- **Models:** default `openai/gpt-5.4-mini` (`LLM_REASONING_EFFORT=none`) and `openai/text-embedding-3-small` (768 dims), set in `.env.example`; any LiteLLM model (`azure/...`, `gemini/...`, local `ollama/...`) works through `LLM_MODEL`. Live end-to-end verification completed on `openai/gpt-5.4-mini` (`LLM_REASONING_EFFORT=none`) and `openai/text-embedding-3-small` (768 dims) (earlier development runs used `gemini/gemini-3.5-flash-lite`).
 
 #### D. Verification & Scorecard
 - **Comprehensive Test Suite:** `tests/test_core_to_mba.py` (15/15 tests passing).
@@ -443,13 +443,13 @@ flowchart TD
 - **Zero Rigid Timetables:** The buddy **NEVER** outputs hourly schedules or calendar slot bookings. It computes weekly focus goals, recommended activities, and an hours budget scaled by academic calendar phases. The student retains autonomous execution control.
 - **Strictly Grounded Deterministic Core:** All decisions regarding GATE exam year eligibility, paper combinations, syllabus topic priority ($Priority = Weightage \times (1 - Mastery) \times PrerequisiteFactor$), template phase durations, score band estimation, Reach/Target/Safe tiering, and application deadlines are executed in deterministic Python and SQL. LiteLLM is utilized solely for conversational delivery, side-question synthesis, and non-ghostwriting feedback.
 - **Air-Gapped Operation & Zero Outbound Calls:** Zero runtime scraping, zero Google Scholar / GATE portal HTTP calls, and zero external web fonts/scripts. All syllabus topics, exam dates, cut-offs, and PYQ items are loaded from local CSV seed files.
-- **Air-Gapped LiteLLM Gateway:** Configured via `LLM_MODEL`, `LLM_API_KEY`, `LLM_API_BASE` (optional), and `EMBEDDING_MODEL`. Default model `openai/gpt-5-mini` (embeddings `openai/text-embedding-3-small`, 768 dimensions) with `LITELLM_LOCAL_MODEL_COST_MAP=True` and `LITELLM_TELEMETRY=False`.
+- **Air-Gapped LiteLLM Gateway:** Configured via `LLM_MODEL`, `LLM_API_KEY`, `LLM_API_BASE` (optional), and `EMBEDDING_MODEL`. Default model `openai/gpt-5.4-mini` (embeddings `openai/text-embedding-3-small`, 768 dimensions) with `LITELLM_LOCAL_MODEL_COST_MAP=True` and `LITELLM_TELEMETRY=False`.
 - **Data Integrity & Traceability Protocol:** Every fact row stored in `data/seed/core_to_mtech/` carries `source_url, source_type, retrieved_on, cycle, verified, verified_by`. Any row marked `verified=TRUE` without a human verifier name and official source is rejected at startup. Currently, all generated seed rows are explicitly flagged with `verified=FALSE` and prefixed `SAMPLE-`.
 - **CGPA Protection Priority:** When academic stress rises (midsem/endsem exam weeks with calendar factors 0.4 / 0.2, or active backlogs > 0), the buddy curtails pure GATE preparation and reallocates study hours to semester courses, emphasizing "double-benefit" subjects that serve both semester grades and GATE syllabus coverage.
 
 #### B. LLM vs. Deterministic Split
 
-| Component | Deterministic Core (Python / SQL) | LiteLLM Model (`gpt-5-mini` @ Temp 0.0) |
+| Component | Deterministic Core (Python / SQL) | LiteLLM Model (`gpt-5.4-mini` @ Temp 0.0) |
 |---|---|---|
 | **GATE Eligibility & Cycle** | Resolves target cycle (2027 for 3rd year, 2026 for 4th year, `eligible_later` for 2nd year) and validates allowed 2-paper combinations (EE+IN, MT+XE). | Conversational explanation of eligibility rules with source citations. |
 | **Adaptive Diagnostic** | IRT item selection, topic mastery updating ($P(\text{known} \mid \text{score})$), and mapped course grade skipping ($\ge 8.5 \implies$ skip). | Delivers problem statements and structured explanations. |
@@ -518,7 +518,7 @@ Recommends electives for the current semester. Everything that decides is rule-b
 - `GET /api/v2/students/{id}/recommendations?query=...` fills the request from the selected student's profile (branch, semester, CGPA, goal, transcript, backlogs, avoided courses). This is what the **Choose electives** screen uses.
 - `POST /recommend` takes the same fields directly (see `app/recommender/api.py`).
 - Data notes: MME slot IDs carry no semester, so `MME_SLOT_SEMESTER_MAP` in `app/recommender/kb.py` assigns one (to verify against the MME curriculum PDF); 10 wrong course-to-skill links were corrected and 33 missing ones added (`data/seed/kb/data_issue.csv`, `docs/course_skill_corrections.md`). Status and sanity rankings: `docs/RECOMMENDER_STATUS.md`.
-- The explanations were first tuned with `gemini/gemini-3.5-flash-lite`; the project default is now `openai/gpt-5-mini` (set through `LLM_MODEL` / `LLM_API_KEY` in `.env`). With no key the app runs offline with deterministic explanations.
+- The explanations were first tuned with `gemini/gemini-3.5-flash-lite`; the project default is now `openai/gpt-5.4-mini` (set through `LLM_MODEL` / `LLM_API_KEY` in `.env`). With no key the app runs offline with deterministic explanations.
 - Tests: `tests/test_recommender.py` (24) and `tests/api/test_recommendations_endpoint.py`.
 
 ---
@@ -542,7 +542,7 @@ app/
   templates/, static/   older server-rendered pages
 web/           web app (vanilla JS modules, no build step): src/screens/*.js (including video_test.js), src/buddy.js (in-app eBuddy, celebrations),
                src/landing/ (3D mascot), src/design/{tokens,style,theme,landing}.css
-migrations/    reversible SQL migrations (001..003: video_mcq_tests, verification_metadata, step_pool_tests)
+migrations/    reversible SQL migrations (001..005: video_mcq_tests, verification_metadata, step_pool_tests, adaptive_routing, track_adaptive_routing)
 report/ product/ end-term report and UX design document
 demo/          demo video (not tracked)
 data/raw/      source material
@@ -684,9 +684,10 @@ pip install -r requirements.txt
 ```ini
 # LLM Model Configuration
 # Default model (GPT 5.x family, as used in evaluation)
-LLM_MODEL=openai/gpt-5-mini
+LLM_MODEL=openai/gpt-5.4-mini
 LLM_API_KEY=your_api_key_here
 LLM_API_BASE=
+LLM_REASONING_EFFORT=none
 EMBEDDING_MODEL=openai/text-embedding-3-small
 EMBEDDING_DIMENSIONS=768
 
@@ -727,14 +728,14 @@ $response | ConvertTo-Json -Depth 5
 
 ---
 
-## 14. Video-Wise MCQ Tests (`SDE` & `AI/ML` Tracks, Roadmap-Step Driven)
+## 14. Video-Wise MCQ Tests (`SDE`, `Data Analyst`, `AI/ML` & `UPSC`, Roadmap-Step Driven)
 
-Each step in [`data/source/SDE_Prep_Roadmap_with_Playlists.xlsx`](data/source/SDE_Prep_Roadmap_with_Playlists.xlsx) (`35` steps, `105` A/B/C playlists) and [`data/source/AI_ML_Roadmap_with_Playlists.xlsx`](data/source/AI_ML_Roadmap_with_Playlists.xlsx) (`21` steps, `63` A/B/C playlists) maps deterministically (`Step -> Concept -> Verified Step Pool`) to a shared step checkpoint quiz (`kb.video_test`, `STEST_SDE_01`..`STEST_SDE_35` and `STEST_AIML_01`..`STEST_AIML_21`). Playlists `A`, `B`, and `C` of the same step share one pool (`12–20` MCQs) and attempt history, drawing a balanced `10`-question subset across all Excel sub-topics (~40% easy / ~40% medium / ~20% hard) on each attempt. Submitting updates `topic_test` skill evidence and re-plans.
+Each step in [`data/source/SDE_Prep_Roadmap_with_Playlists.xlsx`](data/source/SDE_Prep_Roadmap_with_Playlists.xlsx) (`35` steps, `105` A/B/C playlists), [`data/source/Data_Analyst_Roadmap_with_Playlists.xlsx`](data/source/Data_Analyst_Roadmap_with_Playlists.xlsx) (`20` steps, `60` A/B/C playlists; optional full courses listed in the workbook's `Notes` sheet are not part of the tiered A/B/C pools), [`data/source/AI_ML_Roadmap_with_Playlists.xlsx`](data/source/AI_ML_Roadmap_with_Playlists.xlsx) (`21` steps, `63` A/B/C playlists), and `data/source/upsc/upsc_roadmap_playlists.xlsx` (`20` steps, Tier A) maps deterministically (`Step -> Concept -> Verified Step Pool`) to one shared step checkpoint quiz (`kb.video_test`: `STEST_SDE_01`..`STEST_SDE_35`, `STEST_DA_01`..`STEST_DA_20`, `STEST_AIML_01`..`STEST_AIML_21`, and `STEST_UPSC_01`..`STEST_UPSC_20`). Playlists `A`, `B`, and `C` of the same step share one pool (`12–20` MCQs) and attempt history, drawing a balanced `10`-question subset across all Excel sub-topics (~40% easy / ~40% medium / ~20% hard, with SDE Step 1/Step 28 language filtering) on each attempt. Submitting updates `topic_test` skill evidence and re-plans.
 
 For AI/ML learners looking for optional theory-heavy / full university courses beyond the 3 tiers (`Notes` sheet of the Excel): Stanford CS229 Machine Learning, Cornell CS4780 Machine Learning for Intelligent Systems, and Cornell CS5787 Applied Machine Learning.
 
 ### Schema, Migrations & Seeding
-- Reversible SQL migrations `001`–`005` in `migrations/` (also mirrored in `docker/init.sql`) define `kb.concept`, `kb.mcq_question` (with `sub_topic`, `language_tag`, `question_type`, and provenance columns), `kb.mcq_option`, `kb.mcq_question_concept`, `kb.video_concept_map`, `kb.video_test`, `kb.video_test_question`, `student.video_test_attempt`, `student.video_test_attempt_answer`, and track/domain-scoped `(student_id, domain)` adaptive routing tables (`student.student_tier`, `student.student_offer`, `student.student_revision`).
+- Reversible SQL migrations `001`–`008` in `migrations/` (also mirrored in `docker/init.sql`) define `kb.concept`, `kb.mcq_question` (with `sub_topic`, `language_tag`, `question_type`, and provenance/verification columns), `kb.mcq_option` (single-correct partial unique index `uq_mcq_one_correct_option`), `kb.mcq_question_concept`, `kb.video_concept_map`, `kb.video_test` (`step_number`, `subtopics`, `draw_count`, `test_mode`), `kb.video_test_question`, `student.video_test_attempt`, `student.video_test_attempt_answer`, and track-partitioned (`track_id IN ('sde', 'da', 'aiml', 'upsc')`) `student.student_tier`, `student.student_offer`, and `student.student_revision`.
 - Apply migrations or validate seed files:
 
 ```bash
@@ -743,11 +744,17 @@ python scripts/migrate_video_tests.py --up
 python scripts/seed_video_tests.py --validate-only
 ```
 
-### Question Sourcing, Haiku Guard, Cache & Publish Gate
-- Permissive & attribution-documented question sources (`322` open-repo MCQs carrying `source_name`, `source_url`, `licence`, `copyright_holder`, plus `data/seed/video_tests/NOTICE.md`; zero `CC BY-NC` / `CC BY-SA` items remain): `OpenDSA (Virginia Tech)` (`MIT`), `tuandunghcmut/coding-mcq-reasoning` (`mit` metadata / upstream CodeMMLU provenance noted in `NOTICE.md`), `anu1436/Python_MCQ_Quiz` (`MIT`), plus verified original concept/sub-topic MCQs (`EBuddy Concept Assessment Bank`, `195` `CC BY 4.0 (Generated)` — code/trace questions executed in isolated Python and conceptual items verified by independent blind-solver consensus).
-- **Configurable Claude Haiku script guard (`MCQ_ALLOW_NON_HAIKU`):** By default (`MCQ_ALLOW_NON_HAIKU=false`), all uncached LLM calls made by curation scripts (`scripts/mcq_llm_pipeline.py`, `scripts/fill_step_pools.py`, `scripts/scrape_sde_mcqs.py`) must use Claude Haiku (`MCQ_LLM_MODEL=anthropic/claude-haiku-4-5-20251001`) with a valid `ANTHROPIC_API_KEY` (or `MCQ_LLM_API_KEY`), failing immediately with `RuntimeError` if another model or non-Anthropic key is configured. Setting `MCQ_ALLOW_NON_HAIKU=true` permits the scripts to use the configured `LLM_MODEL` / `LLM_API_KEY` (still rejecting `fake` or missing credentials).
-- **LLM cache behaviour (`.cache/mcq_llm/`):** Cache writes use model-agnostic SHA-256 keys (`namespace:payload`). Cache reads check the model-agnostic hash first and fall back read-only to legacy `gemini/gemini-3.5-flash-lite` / Gemini-keyed hashes so previously verified entries remain reusable without triggering mass re-verification across model changes (delete legacy cache entries explicitly if fresh Haiku re-verification is desired).
-- To edit a step's curriculum or playlists, update `data/source/SDE_Prep_Roadmap_with_Playlists.xlsx` (or add step-keyed overrides in `data/seed/video_tests/video_concept_overrides.json`), then run:
+### Question Sourcing, DA Quiz Bank Build, Strict LLM Guard, Cache & Publish Gate
+- **Sources & licences (`758` active MCQs across SDE + DA, see [`data/seed/video_tests/NOTICE.md`](data/seed/video_tests/NOTICE.md); zero `CC BY-NC` / `CC BY-SA` items):**
+  - Open-repo SDE/shared items (`322` items, `MIT` / `MIT` metadata): `OpenDSA (Virginia Tech)` (`99`), `tuandunghcmut/coding-mcq-reasoning` (`218`, upstream CodeMMLU provenance noted in `NOTICE.md`), `anu1436/Python_MCQ_Quiz` (`5`).
+  - Verified generated concept/sub-topic gap items (`EBuddy Concept Assessment Bank`, `408` `CC BY 4.0 (Generated)`: `195` SDE + `213` DA).
+  - Imported legacy DA items (`28` `MCQ_DA_L_*` items from `da/archive/legacy_roadmap/data/Data_Analyst_Questions.xlsx`, blind-verified via `dual_llm_consensus`): stored with `source_name="legacy project data (origin not recorded)"` and `licence="origin not recorded"` because the archived workbook does not record an author or licence.
+- **Verification methods recorded per question:** SQL items are verified via SQLite execution + blind consensus (`sql_sqlite_exec+dual_llm_consensus`), Python/NumPy/Pandas code-trace items via isolated Python execution + blind consensus (`python_exec+dual_llm_consensus`), and conceptual / BI-tool items (Excel, Power Query, Power BI, DAX, Tableau, statistics, storytelling, metrics, career overview) via second-pass independent blind-solver consensus (`dual_llm_consensus`).
+- **Strict script LLM guard:** All uncached LLM calls made by curation scripts (`scripts/mcq_llm_pipeline.py`, `scripts/fill_step_pools.py`, `scripts/build_da_step_pools.py`, `scripts/scrape_sde_mcqs.py`) use the same `LLM_MODEL` / `LLM_API_KEY` / `LLM_API_BASE` configuration as the app and fail loudly with `RuntimeError` if `LLM_MODEL` is `fake`/empty or credentials are missing (never falling back silently to `FakeLLM`).
+- **LLM cache behaviour (`.cache/mcq_llm/`):** Cache writes use model-agnostic SHA-256 keys (`namespace:payload`). Cache reads check the model-agnostic hash first and fall back read-only to legacy cache hashes so previously verified entries remain reusable without triggering mass re-verification across model changes.
+- **Updating SDE or DA from the Excel workbooks:**
+  - For **DA**, edit `data/source/Data_Analyst_Roadmap_with_Playlists.xlsx`, then regenerate the DA curriculum CSVs (`python da/scripts/build_da_csvs.py`; legacy pre-rebuild assets remain archived in `da/archive/legacy_roadmap/`) and rebuild the DA step pools (`python scripts/build_da_step_pools.py --target-per-step 16 --min-per-subtopic 2` — reuses verified matching SDE SQL/Python/Git items, blind-verifies legacy DA MCQs, fills remaining sub-topic gaps, syncs `da/output/quiz/01_question_bank.csv`, and regenerates reports).
+  - For **SDE**, edit `data/source/SDE_Prep_Roadmap_with_Playlists.xlsx` (or `data/seed/video_tests/video_concept_overrides.json`), then run:
 
 ```bash
 python scripts/curate_open_sources.py
@@ -755,7 +762,7 @@ python scripts/fill_step_pools.py --target-per-step 16 --min-per-subtopic 2
 python scripts/map_videos_to_concepts.py --min-pool 12 --target-pool 20 --draw-count 10
 ```
 
-- **Publish gate (`pool >= 12` and `min_per_subtopic >= 2`):** A technical step publishes (`is_published=true`) only when its verified pool has `>= 12` questions AND every sub-topic in `what_to_cover` has `>= 2` verified questions. For SDE, all `34` technical steps (`STEST_SDE_01`..`STEST_SDE_34`) are published (`1` intentionally unpublished: Step 35 `Mock interviews & behavioural prep`). For AI/ML, `16` technical steps (`pool >= 12` and `>= 2` per sub-topic) are published, while Steps `20` & `21` (capstone projects / interview prep) are intentionally unpublished and Steps `6`, `14`, `18` remain unpublished without an LLM key for niche sub-topic gaps. Reports are written to `docs/video_mcq_ingestion_report.md` and `docs/video_concept_mapping_report.md`.
+- **Publish gate (`pool >= 12` and `min_per_subtopic >= 2`):** A technical step publishes (`is_published=true`) only when its verified pool has `>= 12` questions AND every sub-topic in `what_to_cover` has `>= 2` verified questions. All `34` technical SDE steps (`STEST_SDE_01`..`STEST_SDE_34`; Step `35` intentionally unpublished) and all `18` technical DA steps (`STEST_DA_01`..`STEST_DA_18`; Steps `19` Portfolio projects and `20` Interview preparation intentionally unpublished with `"No test for this step"`) are published. For AI/ML, `16` technical steps are published (`pool >= 12` and `>= 2` per sub-topic), while Steps `20` & `21` (capstone projects / interview prep) are intentionally unpublished and Steps `6`, `14`, `18` remain unpublished without an LLM key for niche sub-topic gaps. Reports are written to `docs/video_mcq_ingestion_report.md` and `docs/video_concept_mapping_report.md`.
 
 ### Backend API & Verification
 - Endpoints under `app/api/video_tests.py` (ownership checked, no pre-submission answer/explanation leakage, seed-reproducible sub-topic balanced draws, idempotent re-submission, 30 submits/min sliding-window rate limit):
@@ -766,25 +773,35 @@ python scripts/map_videos_to_concepts.py --min-pool 12 --target-pool 20 --draw-c
   - `PUT /api/v2/students/{student_id}/video-test-attempts/{attempt_id}/answer`
   - `POST /api/v2/students/{student_id}/video-test-attempts/{attempt_id}/submit`
   - `GET /api/v2/students/{student_id}/video-test-attempts/{attempt_id}/review`
-  - `GET /api/v2/students/{student_id}/adaptive-state`
-  - `GET /api/v2/students/{student_id}/offers`
+  - `GET /api/v2/students/{student_id}/adaptive-state` (accepts optional `?track_id=sde|da`)
+  - `GET /api/v2/students/{student_id}/offers` (accepts optional `?track_id=sde|da`)
   - `POST /api/v2/students/{student_id}/offers/{offer_id}/accept`
   - `POST /api/v2/students/{student_id}/offers/{offer_id}/decline`
-  - `POST /api/v2/students/{student_id}/revision/complete`
+  - `POST /api/v2/students/{student_id}/revision/complete` (accepts `track_id`)
 
-### Adaptive Routing Flow (`SDE` & `AI/ML`, track-isolated)
+### Adaptive Routing Flow (`SDE`, `Data Analyst`, `AI/ML` & `UPSC`, partitioned per track)
 - Each MCQ in `data/seed/video_tests/questions.json` is rule-tagged via `scripts/audit_items.py` (`conceptual`, `applied`, or `unknown`), stored in `kb.mcq_question.question_type` (Migration `004`). `_draw_balanced_from_pool` draws up to `4` conceptual and `4` applied items per test alongside sub-topic and difficulty balance, falling back cleanly on pools with fewer items of a type.
-- Submitted attempts store `conceptual_pct`, `applied_pct` (`NULL` when `< MIN_TYPE_QUESTIONS`), `conceptual_n`, and `applied_n`. Student tier (`A` | `B` | `C`, default `A`), pending/resolved offers (`student.student_offer`), and active step revisions (`student.student_revision`) persist in PostgreSQL keyed independently by `(student_id, domain)` (`'sde'` or `'aiml'`, Migration `005`).
-- Post-submit offer rules (strictly excluding SDE Steps `27`/`35` and AI/ML Steps `20`/`21`) evaluate per track in priority order **`SWITCH -> RETURN -> RELEARN`** (at most one active pending offer, no duplicate `(student, domain, kind)`, higher priority expires older lower-priority pending offers; resolving any offer resets that track's streak):
-  - **SWITCH:** `STREAK_LEN` consecutive qualifying step tests below `SWITCH_BELOW` (`conceptual_pct < SWITCH_BELOW` -> Tier `B` *Conceptual / alternative explanation*, `applied_pct < SWITCH_BELOW` -> Tier `C` *Practice-oriented*, or overall `< SWITCH_BELOW` fallback if a type has `< MIN_TYPE_QUESTIONS` questions; never offers the active tier).
-  - **RETURN:** On Tier `B` or `C` with `STREAK_LEN` consecutive qualifying step tests `>= RETURN_AT_OR_ABOVE` since the last offer resolution -> Tier `A`.
-  - **RELEARN:** Overall score strictly below `RELEARN_BELOW` -> marks that step for `Revision` with weak sub-topics and places later steps `On hold` until re-attempt or `Done revising, continue` / `Move ahead`.
+- Submitted attempts store `conceptual_pct`, `applied_pct` (`NULL` when `< MIN_TYPE_QUESTIONS`), `conceptual_n`, and `applied_n`. Student tier (`A` | `B` | `C`, default `A`), pending/resolved offers (`student.student_offer`), and active step revisions (`student.student_revision`) are partitioned by `(student_id, track_id)` via Migration `005`/`007`/`008`, so SDE, DA, AI/ML, and UPSC adaptive states are completely independent for the same student.
+- Post-submit offer rules (strictly excluding SDE Step `27` mixed / Step `35` no-test, DA Steps `19` / `20`, and AI/ML Steps `20` / `21`) evaluate per track in priority order **`SWITCH -> RETURN -> RELEARN`** (at most one active pending offer per track, no duplicate `(student, track, kind)`, higher priority expires older lower-priority pending offers on that track; resolving any offer resets that track's streak):
+  - **SWITCH:** `STREAK_LEN` (`2`) consecutive qualifying step tests below `SWITCH_BELOW` (`50%`) — weighted `conceptual_pct < SWITCH_BELOW` -> Tier `B` *Conceptual / alternative explanation* (also when both are weak, unless already on `B`), weighted `applied_pct < SWITCH_BELOW` -> Tier `C` *Practice-oriented*, or overall `< SWITCH_BELOW` fallback (Tier `B`) when type data is absent (`< MIN_TYPE_QUESTIONS`); never offers the active tier.
+  - **RETURN:** On Tier `B` or `C` with `STREAK_LEN` (`2`) consecutive qualifying step tests `>= RETURN_AT_OR_ABOVE` (`60%`) since the last offer resolution -> Tier `A`.
+  - **RELEARN:** Overall score strictly below `RELEARN_BELOW` (`30%`) -> marks that step for `Revision` with weak sub-topics and places later steps `On hold` until re-attempt or `Done revising, continue` / `Move ahead`.
 - Central thresholds configured in `app/config.py`: `RELEARN_BELOW=30`, `SWITCH_BELOW=50`, `STREAK_LEN=2`, `RETURN_AT_OR_ABOVE=60`, `MIN_TYPE_QUESTIONS=3`.
+
+### UPSC Track (`GOAL_UPSC_CSE`, Tier A & RELEARN-Only)
+- **Source files & rebuild (A playlist only):** Built deterministically from `data/source/upsc/upsc_roadmap_playlists.xlsx` (20 steps, using only `Tier == 'A'`) and `data/source/upsc/upsc_quizzes.xlsx` (20 topic sheets × 10 MCQs = 200 `unknown`-type items, `source="user-provided"`). Rebuild with:
+  - `python scripts/build_upsc_csvs.py` (writes `upsc/output/curriculum/*.csv`)
+  - `python scripts/build_upsc_quizzes.py` (merges `STEST_UPSC_01..20` into `data/seed/video_tests/`)
+- **RELEARN-only adaptation & config:** Per-track offer kinds live in `app/config.py` (`ENABLED_OFFER_KINDS_BY_TRACK["upsc"] = frozenset({"relearn"})`, using `RELEARN_BELOW = 30`). `SWITCH` and `RETURN` are disabled for UPSC (single standard A playlist, no tier labels or type-score KPIs shown). Migration `007` (`migrations/007_upsc_track_support_{up,down}.sql`) extends `track_id` constraints to include `'upsc'`.
+
+### Startup Track (`GOAL_STARTUP_FOUNDER`, No Quizzes / No Adaptation)
+- **Source & rebuild:** Built deterministically from `data/source/startup/startup_roadmap_playlists.xlsx` (18 steps, 1 playlist per step, `source="user-provided"`) via `python scripts/build_startup_csvs.py` (`startup/output/curriculum/*.csv`).
+- **Behaviour by design:** Startup has **no** quizzes/tests, **no** tiers, and **no** adaptive offers/streaks. `"Mark as done"` (`student.student_resource_done`) and weekly pull-forward (`PULL_FORWARD_ENABLED = True` in `app/config.py`) work identically to other tracks based strictly on done marks.
 
 - Run the feature unit & API test suite:
 
 ```bash
-python -m pytest tests/unit/test_video_mcq_scraper_and_mapping.py tests/unit/test_video_test_scoring.py tests/unit/test_adaptive_routing.py tests/api/test_video_tests_api.py tests/api/test_adaptive_routing_api.py -v
+python -m pytest tests/unit/test_video_mcq_scraper_and_mapping.py tests/unit/test_video_test_scoring.py tests/unit/test_adaptive_routing.py tests/unit/test_da_track_and_adaptive.py tests/api/test_video_tests_api.py tests/api/test_adaptive_routing_api.py tests/api/test_da_adaptive_routing_api.py -v
 ```
 
 

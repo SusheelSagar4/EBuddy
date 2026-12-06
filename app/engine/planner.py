@@ -33,6 +33,7 @@ from app.engine.relevance import CourseRelevanceEngine
 from app.engine.skill_state import reliability_tier_for, TIER_WEIGHTS
 from app.kb.repositories import ResourceRepo
 from app.kb.track_repo import TrackRepo
+from app.config import PULL_FORWARD_DEFAULT_ITEM_HOURS, is_pull_forward_enabled
 
 logger = logging.getLogger(__name__)
 
@@ -131,7 +132,14 @@ class Planner(IPlanner):
         for r in rows("minor_course.csv"):
             self.minor_courses.setdefault(r["minor_id"].strip(), []).append(r["course_id"].strip())
 
-        self._derive_first_year_requirements(rows("course_offering.csv"))
+        offerings = rows("course_offering.csv")
+        self._derive_first_year_requirements(offerings)
+        # odd / even semesters each course runs in (a course is only ever placed in a semester it is offered)
+        self.offering_parity: Dict[str, Set[str]] = {}
+        for o in offerings:
+            parity = (o.get("parity") or "").strip().lower()
+            if parity in ("odd", "even"):
+                self.offering_parity.setdefault((o.get("course_id") or "").strip(), set()).add(parity)
 
     def _derive_first_year_requirements(self, offerings: List[Dict[str, str]]):
         """
@@ -227,6 +235,11 @@ class Planner(IPlanner):
         if status == "verified":
             return True
         return include_assumed and status == "assumed_common_first_year"
+
+    def offered_in(self, course_id: str, sem: int) -> bool:
+        """True if the course runs in this semester's parity; a course with no recorded offering is not restricted."""
+        parity = self.offering_parity.get(course_id)
+        return not parity or ("odd" if sem % 2 else "even") in parity
 
     def mandatory_courses(self, prog_id: str, sem: int, fy_track: str = "A", include_assumed: bool = False) -> List[Dict[str, Any]]:
         return [r for r in self.requirement_rows(prog_id, sem, fy_track) if self._is_mandatory_row(r, include_assumed)]
@@ -678,6 +691,7 @@ class Planner(IPlanner):
         semesters = list(range(current_sem, FINAL_SEMESTER + 1)) if multi else [current_sem]
         sem_credits: Dict[int, float] = {}
         carry_over: List[str] = []          # mandatory courses deferred by the student's hard credit cap
+        term_wait: Dict[str, int] = {}      # backlog courses not offered in the term they fell due: course -> that term
         deferred_log: List[Dict[str, Any]] = []
         prog_ids_all = self.programme_course_ids(prog_id)
         future_mandatory: Set[str] = set()
@@ -746,8 +760,19 @@ class Planner(IPlanner):
             def fits_student_cap(cr: float) -> bool:
                 return student_cap is None or (credits + cr) <= student_cap + 1e-9
 
-            def schedule_missing_prereqs(dependent_cid: str):
-                """Uncleared prerequisites of a mandatory course are cleared first (deepest first)."""
+            def parity_word(cid: str) -> str:
+                return "/".join(sorted(self.offering_parity.get(cid, set()))) or "some"
+
+            def schedule_missing_prereqs(dependent_cid: str) -> List[str]:
+                """Uncleared prerequisites of a mandatory course are cleared first (deepest first).
+
+                If one of them does not run this semester, nothing is scheduled for this course and the
+                prerequisites that must wait are returned: the course cannot be taken ahead of them.
+                """
+                waiting = [pid for pid in self._get_prereq_chain(dependent_cid)
+                           if pid not in assigned and not self.offered_in(pid, sem)]
+                if waiting:
+                    return waiting
                 for pid in self._get_prereq_chain(dependent_cid):
                     if pid in assigned:
                         continue
@@ -756,6 +781,19 @@ class Planner(IPlanner):
                         pid, "PREREQ", f"Prerequisite Clearance for {dependent_cid}",
                         f"PREREQUISITE NOT CLEARED: {pid} ({p_title}) is required before {dependent_cid} and has not been completed. Scheduled ahead of {dependent_cid}.",
                         ["Satisfies prerequisite chain"], ph_core, prereq_for=[dependent_cid])
+                return []
+
+            def wait_for_term(cid: str, waiting: List[str]):
+                """Hold a course (and the prerequisites it is waiting for) until a semester they run in."""
+                for x in waiting + [cid]:
+                    term_wait.setdefault(x, sem)
+                    if multi and sem < FINAL_SEMESTER and x not in carry_over:
+                        carry_over.append(x)
+                if not (multi and sem < FINAL_SEMESTER):
+                    first = waiting[0]
+                    advisories.append(
+                        f"{cid} ({title_of(cid) or cid}) needs {first} ({title_of(first) or first}) first, which runs only in "
+                        f"{parity_word(first)} semesters, so neither is placed in Semester {sem}; clear {first} in Semester {sem + 1}.")
 
             # ---------------- PHASE 0: backlog clearance (current semester only) ----------------
             if is_current and current_sem > 1 and student.backlogs > 0:
@@ -766,7 +804,20 @@ class Planner(IPlanner):
                             continue
                         if any(alt in completed_set for alt in self.first_year_alternates.get(c, ())):
                             continue
-                        schedule_missing_prereqs(c)
+                        if not self.offered_in(c, sem):
+                            nxt = sem + 1
+                            term_wait[c] = sem
+                            if multi and nxt <= FINAL_SEMESTER:
+                                carry_over.append(c)
+                            else:
+                                advisories.append(
+                                    f"Backlog {c} ({title_of(c) or c}) runs only in {'odd' if nxt % 2 else 'even'} semesters, "
+                                    f"so it cannot be cleared in Semester {sem}; register for it in Semester {nxt}.")
+                            continue
+                        waiting = schedule_missing_prereqs(c)
+                        if waiting:
+                            wait_for_term(c, waiting)
+                            continue
                         if c in assigned:
                             continue
                         deps = self._dependents_of(c, future_mandatory)
@@ -781,8 +832,8 @@ class Planner(IPlanner):
 
             # ---------------- PHASE A: mandatory courses (+ carry-over from capped semesters) ----------------
             include_assumed = (sem <= 2)
-            raw_core: List[str] = list(carry_over)
-            carry_over = []
+            raw_core: List[str] = [c for c in carry_over if self.offered_in(c, sem)]
+            carry_over = [c for c in carry_over if not self.offered_in(c, sem)]
             core_rows: Dict[str, Dict[str, Any]] = {}
             for r in self.mandatory_courses(prog_id, sem, fy_track, include_assumed=include_assumed):
                 cid = (r.get("course_id") or "").strip()
@@ -802,9 +853,15 @@ class Planner(IPlanner):
                 if multi and (blocked or not fits_student_cap(cr)) and sem < FINAL_SEMESTER:
                     # Student's own credit cap is HARD: defer the mandatory course instead of breaching it.
                     carry_over.append(cid)
-                    deferred_log.append({"course_id": cid, "from_semester": sem, "credits": cr})
+                    if blocked and any(pq in term_wait for pq in self._get_prereq_chain(cid) if pq in carry_over):
+                        term_wait.setdefault(cid, sem)   # waiting for a prerequisite's term, not for credit room
+                    else:
+                        deferred_log.append({"course_id": cid, "from_semester": sem, "credits": cr})
                     continue
-                schedule_missing_prereqs(cid)
+                waiting = schedule_missing_prereqs(cid)
+                if waiting:
+                    wait_for_term(cid, waiting)
+                    continue
                 if cid in assigned:
                     continue
                 req_row = core_rows.get(cid, {})
@@ -819,14 +876,27 @@ class Planner(IPlanner):
                     why += (" [ASSUMED: institute common first-year core taken from the EE curriculum document; the MME document "
                             "omits Sem I-II - confirm with the Academic Section.]")
                     compliance.append("[WARNING: draft_for_review] First-year common core assumed for MME (source gap)")
-                if any(d["course_id"] == cid for d in deferred_log):
+                if cid in term_wait and cid not in core_rows:
+                    if not self.offered_in(cid, term_wait[cid]):
+                        why = (f"{cid} ({c_title}) runs only in {parity_word(cid)} semesters, so it moved from Semester "
+                               f"{term_wait[cid]} to Semester {sem}, the next semester it is offered.")
+                    else:
+                        why = (f"{cid} ({c_title}) moved from Semester {term_wait[cid]} to Semester {sem}: a course it needs first "
+                               f"was not offered in Semester {term_wait[cid]}, and it is never taken before that course.")
+                    compliance = ["Mandatory course kept in the plan", "Semester offering (odd / even) respected"]
+                elif any(d["course_id"] == cid for d in deferred_log):
                     origin = next(d["from_semester"] for d in deferred_log if d["course_id"] == cid)
                     why += f" Deferred from Semester {origin} to respect your stated credit limit of {student_cap:.1f}."
                     compliance.append("Deferred to honour student-stated credit cap (hard constraint)")
                 c_skills = self.course_skills.get(cid, [])
                 if any(s in conflicted_skills for s in c_skills):
                     why += " [CONFLICT: Interest vs Evidence] Student has high interest/aspiration, but diagnostic evidence indicates foundational gaps (<40). Scheduled foundational bridge before advanced coursework."
-                add_course(cid, "CORE", f"Branch Core Degree Requirement ({prog_id})", why, compliance, ph_core)
+                if cid in term_wait and cid not in core_rows:
+                    # an uncleared earlier course placed in the next semester it runs: still a backlog for the student
+                    add_course(cid, "BACKLOG", "Backlog Core Clearance Prioritized", why, compliance, ph_core,
+                               prereq_for=self._dependents_of(cid, future_mandatory))
+                else:
+                    add_course(cid, "CORE", f"Branch Core Degree Requirement ({prog_id})", why, compliance, ph_core)
 
             # ---------------- PHASE B: elective slots ----------------
             for r in self.slot_rows(prog_id, sem):
@@ -853,6 +923,8 @@ class Planner(IPlanner):
 
                 allowed: List[str] = []
                 for c in candidates:
+                    if not self.offered_in(c, sem):
+                        continue
                     if c in avoid_courses:
                         note_proposal("AVOID", c, "Matches student-stated avoid constraint. Placed in optional proposal requiring student approval.")
                         continue
@@ -929,7 +1001,7 @@ class Planner(IPlanner):
 
             # ---------------- PHASE C: minor (optional, eligibility gated) ----------------
             if sem >= 5:
-                minor_candidates = [c for c in self.minor_courses.get(minor_id, []) if c not in assigned]
+                minor_candidates = [c for c in self.minor_courses.get(minor_id, []) if c not in assigned and self.offered_in(c, sem)]
                 for c in list(minor_candidates):
                     if c in avoid_courses:
                         note_proposal("AVOID", c, "Matches student-stated avoid constraint. Placed in optional proposal requiring student approval.")
@@ -990,11 +1062,13 @@ class Planner(IPlanner):
             sem_credits[sem] = round(credits, 1)
             if multi and sem == FINAL_SEMESTER and carry_over:
                 for cid in carry_over:
-                    note_proposal(
-                        "BEYOND_HORIZON", cid,
-                        (f"Mandatory course {cid} cannot be placed by Semester {FINAL_SEMESTER} within your stated credit limit of {student_cap:.1f}. "
-                         f"Raise the cap for one semester or discuss an extended timeline with your Faculty Advisor."),
-                        status="unachievable_explanation")
+                    if cid in term_wait or student_cap is None:
+                        msg = (f"Mandatory course {cid} runs only in {'/'.join(sorted(self.offering_parity.get(cid, set())))} semesters and "
+                               f"cannot be placed by Semester {FINAL_SEMESTER}. Discuss an extended timeline with your Faculty Advisor.")
+                    else:
+                        msg = (f"Mandatory course {cid} cannot be placed by Semester {FINAL_SEMESTER} within your stated credit limit of {student_cap:.1f}. "
+                               f"Raise the cap for one semester or discuss an extended timeline with your Faculty Advisor.")
+                    note_proposal("BEYOND_HORIZON", cid, msg, status="unachievable_explanation")
 
         # Fallback for programmes with no curriculum rows at all: plan from skill gaps
         if not any(self.prog_requirements.get((prog_id, s)) for s in range(1, FINAL_SEMESTER + 1)):
@@ -1157,21 +1231,21 @@ class Planner(IPlanner):
 
     def _plan_track(self, track, goal, student, items, sem_credits, weekly_cap, state_map, semesters, multi, advisories, gaps, adaptive_state: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         tid = track["track_id"]
-        is_adaptive = tid in ("sde", "aiml")
-        adaptive_tier = ((adaptive_state or {}).get("tier") or "A") if is_adaptive else "A"
-        adaptive_rev = (adaptive_state or {}).get("active_revision") if is_adaptive else None
-        completed_steps = (adaptive_state or {}).get("completed_steps") or {} if is_adaptive else {}
+        is_tiered = tid in ("sde", "da", "aiml")
+        has_adaptive = tid in ("sde", "da", "aiml", "upsc")
+        adaptive_tier = ((adaptive_state or {}).get("tier") or "A") if is_tiered else "A"
+        adaptive_rev = (adaptive_state or {}).get("active_revision") if has_adaptive else None
+        completed_steps = (adaptive_state or {}).get("completed_steps") or {} if has_adaptive else {}
         rev_step = int(adaptive_rev["step_number"]) if adaptive_rev and adaptive_rev.get("step_number") is not None else None
         rev_phase_order = None
         if rev_step is not None:
-            prefix = "SDE-R" if tid == "sde" else "AIML-R"
+            prefix = f"{tid.upper()}-R{rev_step:02d}"
             for p_item in track["phases"]:
-                if any(str(r.get("resource_id") or "").startswith(f"{prefix}{rev_step:02d}") for r in p_item.get("resources", [])):
+                if any(str(r.get("resource_id") or "").startswith(prefix) for r in p_item.get("resources", [])):
                     rev_phase_order = p_item["order"]
                     break
-            dom_name = "SDE" if tid == "sde" else track["name"]
             advisories.append(
-                f"Revision active on Step {rev_step}: later {dom_name} steps are On hold until you retake Step {rev_step} or choose Done revising / Move ahead."
+                f"Revision active on Step {rev_step}: later {track['name']} steps are On hold until you retake Step {rev_step} or choose Done revising / Move ahead."
             )
         statuses = self.track_phase_status(track, state_map)
         status_by_id = {s["phase_id"]: s for s in statuses}
@@ -1243,20 +1317,19 @@ class Planner(IPlanner):
             if beyond or not (is_now or not multi):
                 continue
             # Current phase: one starting resource (KB link) and one active-practice item
-            if tid in ("sde", "aiml"):
+            if tid in ("sde", "da", "aiml", "upsc"):
                 # Pick first step in phase that isn't completed yet (falling back to first step), honoring student tier
                 res = None
                 step_groups: Dict[int, List[Dict[str, Any]]] = {}
                 step_order_list: List[int] = []
-                prefix = "SDE-R" if tid == "sde" else "AIML-R"
+                prefix_r = f"{tid.upper()}-R"
                 for r in ph["resources"]:
                     rid = str(r.get("resource_id") or "")
                     if r.get("step_number") is not None:
                         sn = int(r["step_number"])
-                    elif rid.startswith(prefix) and len(rid) >= len(prefix) + 2 and rid[len(prefix):len(prefix) + 2].isdigit():
-                        sn = int(rid[len(prefix):len(prefix) + 2])
                     else:
-                        sn = 0
+                        tail = rid[len(prefix_r):len(prefix_r) + 2] if rid.startswith(prefix_r) else ""
+                        sn = int(tail) if len(tail) == 2 and tail.isdigit() else 0
                     if sn not in step_groups:
                         step_groups[sn] = []
                         step_order_list.append(sn)
@@ -1308,16 +1381,153 @@ class Planner(IPlanner):
                                             prerequisite_for=[], rule_compliance=[])))
                 covered.add(sid)
 
+        # Weekly resource schedule + early-finish pull-forward (derived from current done marks)
+        from app.services.resource_done_service import resource_done_service
+        raw_done = (adaptive_state or {}).get("done_resource_ids")
+        done_set = set(raw_done) if raw_done is not None else resource_done_service.get_done_set(student.student_id, tid)
+        ordered_res: List[Dict[str, Any]] = []
+        for ph in pending:
+            ph_skills = [s["skill_id"] for s in ph.get("kb_skills", [])]
+            if is_tiered:
+                step_groups_w: Dict[int, List[Dict[str, Any]]] = {}
+                step_order_w: List[int] = []
+                prefix_w = f"{tid.upper()}-R"
+                for r in ph.get("resources", []):
+                    rid = str(r.get("resource_id") or "")
+                    tail = rid[len(prefix_w):len(prefix_w) + 2] if rid.startswith(prefix_w) else ""
+                    sn = int(tail) if len(tail) == 2 and tail.isdigit() else 0
+                    if sn not in step_groups_w:
+                        step_groups_w[sn] = []
+                        step_order_w.append(sn)
+                    step_groups_w[sn].append(r)
+                for sn in step_order_w:
+                    cands = step_groups_w[sn]
+                    desired_tier = completed_steps.get(sn) or adaptive_tier
+                    chosen = (
+                        next((r for r in cands if (r.get("tier") or "") == desired_tier), None)
+                        or next((r for r in cands if (r.get("tier") or "") == "A"), None)
+                        or cands[0]
+                    )
+                    ordered_res.append({
+                        "resource_id": chosen["resource_id"], "title": chosen["title"], "url": chosen.get("url"),
+                        "provider": chosen.get("provider"), "topic": chosen.get("topic"), "tier": chosen.get("tier"),
+                        "step_number": sn, "phase_id": ph["phase_id"], "phase_name": ph["name"],
+                        "phase_order": ph["order"], "skills": ph_skills,
+                        "est_hours": float(chosen.get("est_hours") or PULL_FORWARD_DEFAULT_ITEM_HOURS),
+                    })
+            else:
+                for idx_r, r in enumerate(ph.get("resources", []), start=1):
+                    if not r.get("resource_id"):
+                        continue
+                    ordered_res.append({
+                        "resource_id": r["resource_id"], "title": r["title"], "url": r.get("url"),
+                        "provider": r.get("provider"), "topic": r.get("topic"), "tier": r.get("tier"),
+                        "step_number": idx_r, "phase_id": ph["phase_id"], "phase_name": ph["name"],
+                        "phase_order": ph["order"], "skills": ph_skills,
+                        "est_hours": float(r.get("est_hours") or PULL_FORWARD_DEFAULT_ITEM_HOURS),
+                    })
+
+        week_cap = goal_hours(current_sem)
+        base_week1: List[Dict[str, Any]] = []
+        base_hours = 0.0
+        split_idx = 0
+        for item_r in ordered_res:
+            if base_hours + item_r["est_hours"] <= week_cap + 1e-9:
+                base_week1.append(item_r)
+                base_hours += item_r["est_hours"]
+                split_idx += 1
+            else:
+                break
+        rest_items = ordered_res[split_idx:]
+        pf_enabled = is_pull_forward_enabled(tid)
+        blocked_by_revision = (rev_step is not None)
+        week1_finished = bool(base_week1) and all(x["resource_id"] in done_set for x in base_week1)
+
+        pulled_items: List[Dict[str, Any]] = []
+        if pf_enabled and not blocked_by_revision:
+            # Candidate pull-forward prefix within week_cap
+            pf_hrs = 0.0
+            pf_prefix: List[Dict[str, Any]] = []
+            for cand in rest_items:
+                if pf_hrs + cand["est_hours"] <= week_cap + 1e-9:
+                    pf_prefix.append(cand)
+                    pf_hrs += cand["est_hours"]
+                else:
+                    break
+            if week1_finished:
+                pulled_items = pf_prefix
+            else:
+                # Reversibility: items already marked done never move back; unmarked items return to next week
+                pulled_items = [x for x in pf_prefix if x["resource_id"] in done_set]
+
+        pulled_ids_set = {x["resource_id"] for x in pulled_items}
+        next_week_items: List[Dict[str, Any]] = []
+        nw_hrs = 0.0
+        for cand in rest_items:
+            if cand["resource_id"] in pulled_ids_set:
+                continue
+            if nw_hrs + cand["est_hours"] <= week_cap + 1e-9:
+                next_week_items.append(cand)
+                nw_hrs += cand["est_hours"]
+            else:
+                break
+
+        existing_item_ids = {it.item_id for it in items}
+        for px in pulled_items:
+            pf_item_id = f"ITEM_TRACKRES_PF_{px['resource_id']}"
+            if pf_item_id not in existing_item_ids and f"ITEM_TRACKRES_{px['resource_id']}" not in existing_item_ids:
+                items.append(PlanItem(
+                    item_id=pf_item_id, item_type="resource", resource_id=px["resource_id"],
+                    title=px["title"], url=px.get("url"), track_id=tid, track_phase_id=px["phase_id"],
+                    semester_number=current_sem, estimated_hours=px["est_hours"],
+                    phase=f"Track Phase {px['phase_order']}: {px['phase_name']}",
+                    planning_status="current",
+                    reason=StructuredReason(
+                        intent="Pulled forward from next week",
+                        target_skills=px["skills"],
+                        why_this=f"Moved up from next week ({px['phase_name']}) because you finished this week's videos early.",
+                        prerequisite_for=[], rule_compliance=["Within weekly-hours cap; preserves step order"],
+                    ),
+                ))
+                existing_item_ids.add(pf_item_id)
+
+        pulled_hours = round(sum(x["est_hours"] for x in pulled_items), 1)
+        pf_reason = (
+            f"You finished this week's videos early: added {pulled_hours:.1f} h ({len(pulled_items)} item(s)) from next week."
+            if (week1_finished and pulled_items) else None
+        )
+        if pf_reason:
+            advisories.append(pf_reason)
+
+        weekly_plan = {
+            "week_cap_hours": week_cap,
+            "base_hours": round(base_hours, 1),
+            "this_week": (
+                [{**x, "done": x["resource_id"] in done_set, "pulled_forward": False} for x in base_week1]
+                + [{**x, "done": x["resource_id"] in done_set, "pulled_forward": True} for x in pulled_items]
+            ),
+            "next_week": [{**x, "done": x["resource_id"] in done_set, "pulled_forward": False} for x in next_week_items],
+            "pull_forward": {
+                "enabled": pf_enabled,
+                "active": bool(week1_finished and pulled_items),
+                "blocked_by_revision": blocked_by_revision,
+                "pulled_count": len(pulled_items),
+                "pulled_hours": pulled_hours,
+                "pulled_resource_ids": [x["resource_id"] for x in pulled_items],
+                "reason": pf_reason,
+            },
+        }
+
         return {
             "track_id": tid, "track_name": track["name"],
-            "tier": adaptive_tier if is_adaptive else None,
-            "active_revision": adaptive_rev if is_adaptive else None,
+            "tier": adaptive_tier if is_tiered else None,
+            "active_revision": adaptive_rev if has_adaptive else None,
             "phase_status": [
                 {
                     **s,
                     "adaptive_status": (
-                        "revision" if (is_adaptive and rev_phase_order is not None and s["order"] == rev_phase_order)
-                        else ("on_hold" if (is_adaptive and rev_phase_order is not None and s["order"] > rev_phase_order) else None)
+                        "revision" if (has_adaptive and rev_phase_order is not None and s["order"] == rev_phase_order)
+                        else ("on_hold" if (has_adaptive and rev_phase_order is not None and s["order"] > rev_phase_order) else None)
                     ),
                 }
                 for s in statuses
@@ -1329,13 +1539,14 @@ class Planner(IPlanner):
                     "phase_id": s["phase"]["phase_id"], "name": s["phase"]["name"], "est_hours": s["phase"]["est_hours"],
                     "start_semester": s["start"], "end_semester": s["end"], "status": s["status"],
                     "adaptive_status": (
-                        "revision" if (is_adaptive and rev_phase_order is not None and s["phase"]["order"] == rev_phase_order)
-                        else ("on_hold" if (is_adaptive and rev_phase_order is not None and s["phase"]["order"] > rev_phase_order) else None)
+                        "revision" if (has_adaptive and rev_phase_order is not None and s["phase"]["order"] == rev_phase_order)
+                        else ("on_hold" if (has_adaptive and rev_phase_order is not None and s["phase"]["order"] > rev_phase_order) else None)
                     ),
                 }
                 for s in schedule
             ],
             "weekly_goal_hours_by_semester": {str(s): goal_hours(s) for s in semesters},
+            "weekly_plan": weekly_plan,
         }
 
     # ======================================================================= persona milestones

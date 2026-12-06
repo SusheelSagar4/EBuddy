@@ -93,18 +93,28 @@ export function renderVideoTest(container, state, navigate) {
   async function loadCatalog() {
     teardown();
     try {
-      const learn = await api.getLearnV2(state.studentId).catch(() => null);
-      const trackId = (learn && learn.track && learn.track.track_id) || '';
-      const domain = params.get('domain') || (trackId === 'aiml' ? 'aiml' : 'sde');
-      const trackTitle = domain === 'aiml' ? 'AI & Machine Learning' : 'SDE';
-      const res = await api.listVideoTests(state.studentId, domain);
+      const reqDomain = params.get('domain') || null;
+      const res = await api.listVideoTests(state.studentId, reqDomain);
       const tests = res.tests || [];
+      const activeDomain = res.domain || reqDomain || 'sde';
+      const TITLE_BY_DOMAIN = {
+        da: 'Data Analyst Topic Quizzes',
+        aiml: 'AI & Machine Learning Topic Quizzes',
+        upsc: 'UPSC Topic Quizzes',
+        sde: 'SDE Topic Quizzes',
+      };
+      const SUB_BY_DOMAIN = {
+        da: 'Every Data Analyst step has a reviewable concept-aligned MCQ quiz.',
+        aiml: 'Every AI & Machine Learning step playlist has a reviewable concept-aligned MCQ quiz.',
+        upsc: 'Every UPSC step has a reviewable topic-aligned MCQ quiz.',
+        sde: 'Every SDE video playlist has a reviewable concept-aligned MCQ quiz.',
+      };
       root.className = '';
       root.innerHTML = `
         ${pageHeader({
           eyebrow: 'Video-wise MCQ Tests',
-          title: `${trackTitle} Topic Quizzes`,
-          subtitle: `Every ${trackTitle} step playlist has a reviewable concept-aligned MCQ quiz.`,
+          title: TITLE_BY_DOMAIN[activeDomain] || 'Topic Quizzes',
+          subtitle: SUB_BY_DOMAIN[activeDomain] || 'Every step playlist has a reviewable concept-aligned MCQ quiz.',
           actions: '<a class="btn btn-outline" href="#learn">← Back to Learn</a>',
         })}
         ${tests.length ? `<div class="grid-2">${tests.slice(0, 105).map((t) => `
@@ -197,7 +207,7 @@ export function renderVideoTest(container, state, navigate) {
 
             <div class="vt-concept-tags">
               <span class="small muted" style="font-weight:600;">Concepts covered:</span>
-              ${(data.concepts || []).map((c) => `<span class="chip">${esc(c.name)}</span>`).join('') || '<span class="small muted">General SDE</span>'}
+              ${(data.concepts || []).map((c) => `<span class="chip">${esc(c.name)}</span>`).join('') || `<span class="small muted">${data.domain === 'da' ? 'General Data Analyst' : 'General SDE'}</span>`}
             </div>
 
             <div class="vt-start-bar">
@@ -206,7 +216,7 @@ export function renderVideoTest(container, state, navigate) {
                    <button id="vt-new-btn" class="btn btn-outline">Start Fresh Attempt</button>`
                 : `<button id="vt-start-btn" class="btn btn-primary">${hist.attempt_count ? 'Retake Video Test →' : 'Take Test →'}</button>`}
             </div>
-            <p class="small muted" style="margin-top:10px;">
+            <p class="small muted" style="margin-top:12px;">
               Single-choice MCQs · Shuffled questions &amp; options per attempt · Auto-saved after every click · Full step-by-step review after submission.
             </p>
           </div>
@@ -515,7 +525,7 @@ export function renderVideoTest(container, state, navigate) {
               <div><strong class="vt-st-unans">${c.unanswered}</strong><span>Unanswered</span></div>
               <div><strong class="vt-st-mrk">${c.marked}</strong><span>Marked</span></div>
             </div>
-            ${c.unanswered > 0 ? `<div class="alert alert-warning small" style="margin-top:10px;">You still have <strong>${plural(c.unanswered, 'unanswered question')}</strong>.</div>` : ''}
+            ${c.unanswered > 0 ? `<div class="alert alert-warning small" style="margin-top:12px;">You still have <strong>${plural(c.unanswered, 'unanswered question')}</strong>.</div>` : ''}
             <div id="vt-submit-err" style="margin-top:8px;"></div>
             <div class="vt-modal-actions">
               <button type="button" id="vt-cancel-submit" class="btn btn-outline">Continue Test</button>
@@ -628,10 +638,11 @@ export function renderVideoTest(container, state, navigate) {
     function draw() {
       const filtered = questions.filter((q) => filter === 'all' || q.status === filter);
       const adaptiveState = review.adaptive_state || null;
+      const minTypeQs = (adaptiveState && adaptiveState.thresholds && adaptiveState.thresholds.min_type_questions) || 3;
       const conceptLabel = review.conceptual_pct != null ? `${Math.round(review.conceptual_pct)}%` : 'n/a';
-      const conceptSub = review.conceptual_pct != null ? `${review.conceptual_n || 0} conceptual Qs` : `Fewer than 3 Qs (${review.conceptual_n || 0})`;
+      const conceptSub = review.conceptual_pct != null ? `${review.conceptual_n || 0} conceptual Qs` : `Fewer than ${minTypeQs} Qs (${review.conceptual_n || 0})`;
       const appliedLabel = review.applied_pct != null ? `${Math.round(review.applied_pct)}%` : 'n/a';
-      const appliedSub = review.applied_pct != null ? `${review.applied_n || 0} applied Qs` : `Fewer than 3 Qs (${review.applied_n || 0})`;
+      const appliedSub = review.applied_pct != null ? `${review.applied_n || 0} applied Qs` : `Fewer than ${minTypeQs} Qs (${review.applied_n || 0})`;
       root.innerHTML = `
         ${pageHeader({
           eyebrow: `Test Review · ${esc(review.video_id)}`,
@@ -648,19 +659,18 @@ export function renderVideoTest(container, state, navigate) {
           <div class="vt-result-left">
             ${ring(review.score_percentage, review.passed ? 'Passed' : 'Keep practising', 112)}
             <div>
-              <div class="pill-row" style="margin-bottom:6px;">
+              <div class="pill-row" style="margin-bottom:8px;">
                 ${badge(review.passed ? `Passed (>= ${Math.round(review.pass_percentage)}%)` : `Below ${Math.round(review.pass_percentage)}% target`, review.passed ? 'success' : 'warning')}
                 ${badge('Synced to Progress & Plan', 'info')}
                 ${renderAdaptiveTierBadge(adaptiveState)}
               </div>
-              <h3 style="margin:2px 0;">You scored ${Math.round(review.score_percentage)}% (${review.correct_count} out of ${review.total_questions})</h3>
+              <h3 style="margin:4px 0;">You scored ${Math.round(review.score_percentage)}% (${review.correct_count} out of ${review.total_questions})</h3>
               <p class="small muted">Time taken: ${formatDuration(review.time_taken_seconds || 0)} · <a href="#progress">See skill mastery →</a></p>
             </div>
           </div>
           <div class="vt-result-kpis">
             ${stat('Overall', `${Math.round(review.score_percentage)}%`, `${review.correct_count}/${review.total_questions} correct`)}
-            ${stat('Conceptual', esc(conceptLabel), esc(conceptSub))}
-            ${stat('Applied', esc(appliedLabel), esc(appliedSub))}
+            ${(adaptiveState && adaptiveState.is_tiered === false) || review.domain === 'upsc' ? '' : `${stat('Conceptual', esc(conceptLabel), esc(conceptSub))}${stat('Applied', esc(appliedLabel), esc(appliedSub))}`}
           </div>
         </div>
 
@@ -746,7 +756,7 @@ export function renderVideoTest(container, state, navigate) {
         }
         offerConfirmMsg = (res && res.message) || 'Updated.';
         draw();
-      }, review.domain || (review.adaptive_state && review.adaptive_state.domain) || null);
+      }, review.track_id || review.domain || (review.adaptive_state && (review.adaptive_state.track_id || review.adaptive_state.domain)) || null);
     }
 
     draw();

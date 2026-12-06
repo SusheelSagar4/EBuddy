@@ -54,16 +54,16 @@ _LEGACY_CACHE_MODELS = (
 
 
 def _paced_llm_generate(prompt: str, *, purpose: str, timeout: float = 60.0) -> Dict[str, Any]:
-    """Thread-safe paced wrapper calling strictly Claude Haiku with no silent fallback and no 429 retry loops."""
+    """Thread-safe paced wrapper calling the configured LLM_MODEL strictly with no silent fallback."""
     global _LAST_LLM_CALL_T
-    llm_client.script_haiku_config()  # Fail fast if model is non-Haiku or Anthropic key missing
+    llm_client.script_llm_config()  # Fail fast if LLM_MODEL is fake/empty or credentials missing
     with _RATE_LOCK:
         now = time.monotonic()
         wait = MIN_LLM_INTERVAL_S - (now - _LAST_LLM_CALL_T)
         if wait > 0:
             time.sleep(wait)
         _LAST_LLM_CALL_T = time.monotonic()
-    return llm_client.generate_strict_haiku(prompt, schema={"type": "object"}, purpose=purpose, timeout=timeout)
+    return llm_client.generate_strict(prompt, schema={"type": "object"}, purpose=purpose, timeout=timeout)
 
 
 def _cache_get(namespace: str, payload: str) -> Optional[Dict[str, Any]]:
@@ -115,7 +115,7 @@ def _verify_one_batch(batch_items: List[Dict[str, Any]]) -> Dict[Tuple[int, str]
 
     if not uncached:
         return results
-    llm_client.script_haiku_config()
+    llm_client.script_llm_config()
 
     prompt_rows = []
     for pos, it in enumerate(uncached):
@@ -234,12 +234,35 @@ def _batch_verify_python_snippets(snippets: List[Tuple[int, str]]) -> Dict[int, 
         return outcomes
 
     runner = """
-import builtins, json, math, heapq, bisect, collections, itertools, functools, re, sys
+import builtins, json, math, heapq, bisect, collections, itertools, functools, re, statistics, sqlite3, sys
 
 _SAFE_MODS = {
     "math": math, "heapq": heapq, "bisect": bisect, "collections": collections,
     "itertools": itertools, "functools": functools, "re": re,
+    "statistics": statistics, "sqlite3": sqlite3,
 }
+try:
+    import numpy as np
+    _SAFE_MODS["numpy"] = np
+except ImportError:
+    pass
+try:
+    import pandas as pd
+    _SAFE_MODS["pandas"] = pd
+except ImportError:
+    pass
+try:
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as _plt  # noqa: F401
+    _SAFE_MODS["matplotlib"] = matplotlib
+except ImportError:
+    pass
+try:
+    import seaborn as sns
+    _SAFE_MODS["seaborn"] = sns
+except ImportError:
+    pass
 
 def _safe_import(name, globals=None, locals=None, fromlist=(), level=0):
     root = name.split(".")[0]
@@ -376,7 +399,7 @@ def _generate_raw_batch_for_concept(
     cached = _cache_get("gen", cache_key)
     if cached is not None:
         return cached.get("questions") or []
-    llm_client.script_haiku_config()
+    llm_client.script_llm_config()
 
     avoid_note = ""
     if existing_stems_hint:
@@ -497,7 +520,7 @@ def generate_verified_mcqs_for_concept(
             "explanation": q["explanation"],
             "explanation_generated": False,
             "generated": True,
-            "generation_model": (llm_client.script_haiku_config()[0] if llm_client.is_haiku_ready() else "anthropic/claude-haiku-4-5-20251001"),
+            "generation_model": (llm_client.script_llm_config()[0] if llm_client.is_script_ready() else llm_client.model),
             "generated_at": now_iso,
             "verification_method": vmethod,
             "verified_by": vmethod,
@@ -589,7 +612,7 @@ def tag_subtopics_batched(
 
     if not pending:
         return stats
-    llm_client.script_haiku_config()
+    llm_client.script_llm_config()
 
     for start in range(0, len(pending), batch_size):
         chunk = pending[start : start + batch_size]
@@ -676,7 +699,7 @@ def generate_targeted_gap_mcqs(
     if cached is not None:
         raw_items = cached.get("questions") or []
     else:
-        llm_client.script_haiku_config()
+        llm_client.script_llm_config()
         avoid_note = ""
         if existing_stems_hint:
             avoid_note = "Do NOT duplicate these existing stems:\n- " + "\n- ".join(s[:85] for s in existing_stems_hint[:10]) + "\n"
@@ -687,22 +710,34 @@ def generate_targeted_gap_mcqs(
             for x in subtopic_plan
         )
         prompt = (
-            f"Generate EXACTLY {total} original, high-quality 4-option single-correct CS interview MCQs for Step {step_num}: {concept['name']}.\n"
+            f"Generate EXACTLY {total} original, high-quality 4-option single-correct {'Data Analyst' if concept.get('domain') == 'da' else 'CS interview'} MCQs for Step {step_num}: {concept['name']}.\n"
             f"Overall scope: {concept['description']}\n"
             f"Exact sub-topic & difficulty distribution required:\n{plan_lines}\n"
             f"{style_note}{lang_note}{avoid_note}"
             "Strict rules:\n"
             "1. Every question MUST clearly test the assigned `sub_topic` (copy exact sub_topic string from above).\n"
-            "2. Set `language_tag` to `python`, `cpp`, `java`, or `agnostic`.\n"
+            "2. Set `language_tag` to `python`, `sql`, `cpp`, `java`, or `agnostic`.\n"
             "3. Exactly 4 distinct, shuffle-safe options (NEVER 'All of the above', 'None of the above', 'Both A and B').\n"
             "4. Exactly 1 clearly indisputable correct option (`correct_index` 0..3) and 3 plausible distractors.\n"
-            "5. Include a step-by-step 2-3 sentence `explanation`.\n"
-            "6. If code tracing/output/complexity simulation in Python can be checked programmatically, set `is_code_or_trace`: true and include concise 1-3 line self-contained Python `assert` statements in `verification_code` proving `options[correct_index]`. Else set `is_code_or_trace`: false and `verification_code`: \"\".\n"
+            "5. Include a clear 2-3 sentence `explanation` (NO leading option letter references like 'Option A is correct' — explain why the answer is right and why others fall short so option shuffling stays valid).\n"
+            "6. If SQL/Python/NumPy/Pandas/statistics/complexity output can be verified in Python (using `sqlite3` `:memory:`, `numpy`, `pandas`, `statistics`, or `math`), set `is_code_or_trace`: true and include concise self-contained Python `assert` statements in `verification_code` proving `options[correct_index]`. Else set `is_code_or_trace`: false and `verification_code`: \"\".\n"
             "Do NOT output markdown code fences; return ONLY raw valid single-line escaped JSON: {\"questions\": [{\"stem\": \"...\", \"sub_topic\": \"...\", \"language_tag\": \"agnostic\", "
             "\"options\": [\"...\",\"...\",\"...\",\"...\"], \"correct_index\": 0, \"difficulty\": \"easy|medium|hard\", "
             "\"explanation\": \"...\", \"is_code_or_trace\": false, \"verification_code\": \"\"}]}"
         )
-        resp = _paced_llm_generate(prompt, purpose="mcq_batch_gen", timeout=75.0)
+        try:
+            resp = _paced_llm_generate(prompt, purpose="mcq_batch_gen", timeout=75.0)
+        except json.JSONDecodeError as exc:
+            logger.warning("Retrying step %s (%s) after JSONDecodeError: %s", step_num, cid, exc)
+            try:
+                resp = _paced_llm_generate(
+                    prompt + "\nCRITICAL: Ensure ALL backslashes inside JSON strings are double-escaped (\\\\).",
+                    purpose="mcq_batch_gen",
+                    timeout=75.0,
+                )
+            except Exception as exc2:
+                logger.warning("Gap generation JSON error persisted for step %s (%s): %s", step_num, cid, exc2)
+                return [], stats
         if (resp.get("_meta") or {}).get("fallback_used"):
             logger.warning("Gap generation fell back for step %s (%s): %s", step_num, cid, (resp.get("_meta") or {}).get("reason"))
             return [], stats
@@ -739,7 +774,7 @@ def generate_targeted_gap_mcqs(
 
         st_val = _best_matching_subtopic(str(item.get("sub_topic") or ""), valid_subs)
         lang = str(item.get("language_tag") or "agnostic").lower()
-        if lang not in ("agnostic", "python", "cpp", "java"):
+        if lang not in ("agnostic", "python", "sql", "cpp", "java"):
             lang = "agnostic"
 
         stage_idx = len(cleaned_stage)
@@ -773,12 +808,16 @@ def generate_targeted_gap_mcqs(
     blind_results = _blind_solve_consensus(post_exec)
     now_iso = datetime.now(timezone.utc).isoformat(timespec="seconds")
     verified_out: List[Dict[str, Any]] = []
+    domain_tag = concept.get("domain", "sde")
+    gen_model = (llm_client.script_llm_config()[0] if llm_client.is_script_ready() else llm_client.model)
+    vmethod_prefix = "sql_sqlite_exec" if (concept.get("concept_group") == "da_sql") else "python_exec"
     for idx, q in enumerate(post_exec):
         if not blind_results.get(idx, False):
             stats["rejected_blind"] += 1
             continue
-        vmethod = "python_exec+dual_llm_consensus" if q["exec_verified"] else "dual_llm_consensus"
+        vmethod = f"{vmethod_prefix}+dual_llm_consensus" if q["exec_verified"] else "dual_llm_consensus"
         verified_out.append({
+            "domain": domain_tag,
             "stem": q["stem"],
             "options": q["options"],
             "correct_index": q["correct_index"],
@@ -788,12 +827,12 @@ def generate_targeted_gap_mcqs(
             "sub_topic": q["sub_topic"],
             "language_tag": q["language_tag"],
             "generated": True,
-            "generation_model": (llm_client.script_haiku_config()[0] if llm_client.is_haiku_ready() else "anthropic/claude-haiku-4-5-20251001"),
+            "generation_model": gen_model,
             "generated_at": now_iso,
             "verification_method": vmethod,
             "verified_by": vmethod,
             "source_name": "EBuddy Concept Assessment Bank",
-            "source_url": f"ebuddy://generated/sde/{cid}",
+            "source_url": f"ebuddy://generated/{domain_tag}/{cid}",
             "licence": "CC BY 4.0 (Generated)",
             "concept_ids": [cid],
             "concept_scores": {cid: 1.0},

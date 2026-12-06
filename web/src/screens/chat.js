@@ -1,6 +1,7 @@
 import { api } from '../api/client.js';
 import { esc, needStudent, pageHeader, proposalLabel, proposalWhy } from '../ui.js';
 import { buddy } from '../buddy.js';
+import { renderMarkdown } from '../markdown.js';
 
 const SUGGESTIONS = [
   ['Explain', 'Why is the first course of this semester on my roadmap?'],
@@ -36,7 +37,7 @@ export function renderChat(container, state) {
         <div class="card"><h4>Try asking</h4>
           <div class="suggest" style="margin-top:8px;">${SUGGESTIONS.map(([tag, q]) => `<button data-q="${esc(q)}"><span class="tag">${esc(tag)}</span>${esc(q)}</button>`).join('')}</div></div>
         <div class="card"><h4>What the buddy sees</h4>
-          <div class="small" style="margin-top:6px;display:grid;gap:4px;">
+          <div class="small" style="margin-top:8px;display:grid;gap:4px;">
             <div><span class="muted">Student</span> · ${esc(p.name || state.studentId)}</div>
             <div><span class="muted">Programme</span> · ${esc(p.programme_id === 'BTECH_EE' ? 'B.Tech Electrical Engineering' : p.programme_id === 'BTECH_MM' ? 'B.Tech Metallurgical & Materials Engineering' : (p.programme_id || 'not loaded'))}, Sem ${esc(p.current_semester ?? '?')}</div>
             <div><span class="muted">Goal</span> · ${esc(p.goal_name || '—')}</div>
@@ -49,8 +50,24 @@ export function renderChat(container, state) {
   const feed = document.getElementById('chat-feed');
   const form = document.getElementById('chat-form');
   const input = document.getElementById('chat-input');
+  const sid = state.studentId;
+  const welcomeText = `Hi${p.name ? ' ' + p.name.split(' ')[0] : ''}! I can explain why something is on your roadmap, answer syllabus questions, or propose a change to your plan. What would you like to explore?`;
 
-  append('assistant', 'Buddy', `Hi${p.name ? ' ' + p.name.split(' ')[0] : ''}! I can explain why something is on your roadmap, answer syllabus questions, or propose a change to your plan. What would you like to explore?`);
+  const loader = append('assistant', 'Buddy', null);
+  api.chatHistory(sid).then((hist) => {
+    if (!container.isConnected || state.studentId !== sid) return;
+    loader.remove();
+    const msgs = (hist && hist.messages) || [];
+    if (msgs.length) {
+      msgs.forEach((m) => append(m.role === 'user' ? 'user' : 'assistant', m.role === 'user' ? 'You' : 'Buddy', m.content));
+    } else {
+      append('assistant', 'Buddy', welcomeText);
+    }
+  }).catch(() => {
+    if (!container.isConnected || state.studentId !== sid) return;
+    loader.remove();
+    append('assistant', 'Buddy', welcomeText);
+  });
 
   container.querySelectorAll('.suggest button').forEach((b) => b.addEventListener('click', () => { input.value = b.dataset.q; form.requestSubmit(); }));
 
@@ -92,7 +109,7 @@ export function renderChat(container, state) {
     const prop = opts.proposal;
     el.innerHTML = `${withBuddy ? buddy(text === null ? 'think' : 'idle', 34) : ''}<div class="msg-bubble">
       <span class="sender-name">${esc(sender)}${opts.blocked ? ' · guardrail' : ''}</span>
-      ${text === null ? '<span class="typing" aria-label="Buddy is typing"><i></i><i></i><i></i></span>' : `<p>${esc(text)}</p>`}
+      ${text === null ? '<span class="typing" aria-label="Buddy is typing"><i></i><i></i><i></i></span>' : (who === 'user' ? `<div class="msg-md"><p>${esc(text).replace(/\n/g, '<br/>')}</p></div>` : `<div class="msg-md">${renderMarkdown(text)}</div>`)}
       ${prop ? `<div class="msg-proposal"><strong>Proposed change: ${esc(proposalLabel(prop))}</strong>
           <div class="small" style="margin-top:4px;">${esc(proposalWhy(prop))}</div>
           <div class="small" style="margin-top:4px;"><strong>Effect:</strong> ${esc(prop.impact_summary)}</div>
