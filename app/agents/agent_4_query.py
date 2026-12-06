@@ -191,7 +191,7 @@ class QueryAdaptationAgent:
             logging.getLogger("ebuddy.agent4").exception("Course facts could not be added to the answer context")
         return facts[:6]
 
-    def _unavailable_text(self, card: ContextCard) -> str:
+    def _unavailable_text(self, card: ContextCard, include_reasons: bool = False) -> str:
         """What the student reads when no model answer exists: say so, then show real plan facts."""
         lines = ["I can't write a full answer to that right now because the AI model is switched off or did not respond. "
                  f"Here is what your records show for {card.goal_name}, Semester {card.current_semester}:"]
@@ -200,6 +200,18 @@ class QueryAdaptationAgent:
             lines.append("- **This semester:** " + ", ".join(
                 " ".join(x for x in (it.get("course_id"), it.get("title")) if x) or str(it.get("item_type"))
                 for it in items[:4]))
+        if include_reasons and items:
+            reasons = []
+            for it in items:
+                why = str((it.get("reason") or {}).get("why_this") or "").strip()
+                if not why:
+                    continue
+                lbl = " ".join(x for x in (it.get("course_id"), it.get("title")) if x) or str(it.get("item_type"))
+                reasons.append(f"{lbl}: {why.rstrip('.').strip()}")
+                if len(reasons) >= 3:
+                    break
+            if reasons:
+                lines.append("- **Stored planner reasons:** " + "; ".join(reasons) + ".")
         weakest = self.answerer.weakest_skills(card, 3)
         lines.append("- **Weakest assessed skills:** " + (", ".join(
             f"{self._skill_label(g)} (level {float(g.get('estimated_level') or 0):.0f})" for g in weakest)
@@ -1221,7 +1233,7 @@ class QueryAdaptationAgent:
                 if ans["text"]:
                     resp_text = ans["text"] + conflict_note
                 else:
-                    resp_text = self._unavailable_text(context_card) + conflict_note
+                    resp_text = self._unavailable_text(context_card, include_reasons=True) + conflict_note
         elif intent == Intent.GOAL_CHANGE:
             target = self.detect_target_goal(message, context_card.programme_id)
             if target is None and memory is not None:
