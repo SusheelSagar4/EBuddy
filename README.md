@@ -293,7 +293,7 @@ Admin-console, embedding, chat, and packaging tests pass inside the Docker image
 |---|---|---|
 | `report/0000_endterm_report.pdf` | End-term report | |
 | `product/0000_ux_design.pdf` | UX design document (source in `product/ux_design_source/`) | |
-| `data/survey_summary.pdf` | Summary of the student survey responses | `scripts/build_survey_summary.py` |
+| `data/survey_summary.pdf` | Summary of the team's campus career survey (12–15 Nov 2026, 35 consented responses), faculty, TA and peer input, personas and requirements | prepared by the team; `scripts/build_survey_summary.py` summarises the next-round planning instrument |
 | `data/student_profiles.csv`, `data/sources.csv`, `data/schema.md`, `data/data_quality_report.md` | Data package: the 75 profiles, 525 sources with access dates, all database tables, a computed data-quality report | `scripts/build_data_package.py` (kept in step by `tests/test_data_package.py`) |
 | `demo/0000_demo.mp4` | Demo video (not in git: too large) | recorded separately |
 
