@@ -466,7 +466,7 @@ export function renderLanding(container, state, navigate) {
     });
   });
 
-  const narrow = () => window.innerWidth < 860;
+  const narrow = () => window.innerWidth <= 920;
   function activeIndex() {
     const mid = window.scrollY + window.innerHeight * 0.5;
     let idx = 0;
@@ -515,6 +515,8 @@ export function renderLanding(container, state, navigate) {
     if (mascot) {
       mascot.setPose(reduced ? 'idle' : v.pose);
       layout();
+    } else if (typeof refreshMetrics === 'function') {
+      refreshMetrics();
     }
     railBtns.forEach((b) => {
       const on = Number(b.dataset.jump) === idx;
@@ -544,8 +546,13 @@ export function renderLanding(container, state, navigate) {
 
   function layout() {
     if (!mascot || current < 0) return;
-    if (narrow()) mascot.setOffset(0, 1.6);
-    else mascot.setOffset(customOpen ? 1.9 : views[current].x, 0);
+    if (narrow()) mascot.setOffset(0, 1.5);
+    else {
+      const mid = window.innerWidth < 1180;
+      const x = customOpen ? (mid ? 1.45 : 1.9) : (mid ? Math.min(views[current].x, 1.55) : views[current].x);
+      mascot.setOffset(x, 0);
+    }
+    refreshMetrics();
   }
 
   // Rail & CTA navigation
@@ -683,26 +690,47 @@ export function renderLanding(container, state, navigate) {
     store.set('ebuddy_theme', next);
   });
 
-  // keep the companion's toolbar just under its resting body (not its float), every frame it moves
+  // keep the companion's toolbar just under its resting body (not its float), settling smoothly on scroll/resize
   const buddyBar = root.querySelector('#ld-buddy-bar');
   const ticker = root.querySelector('.ld-ticker');
-  let dockRaf = 0, dockFloor = Infinity;
+  const heroCopy = root.querySelector('.ld-hero-copy');
+  let dockRaf = 0, dockFloor = Infinity, dockLeft = 0, lastBarKey = '';
   // the lowest the toolbar may sit: above the ticker while it is on screen, else above the window edge
   function measureDock() {
     const top = ticker.getBoundingClientRect().top;
     dockFloor = (top > 0 && top < window.innerHeight ? top : window.innerHeight) - buddyBar.offsetHeight - 16;
   }
-  window.addEventListener('scroll', measureDock, { passive: true });
-  window.addEventListener('resize', measureDock);
+  function kickDock(frames = 75) {
+    dockLeft = Math.max(dockLeft, frames);
+    if (!dockRaf && !disposed && mascot) dockRaf = requestAnimationFrame(dock);
+  }
+  function refreshMetrics() {
+    measureDock();
+    measureCopy();
+    kickDock(75);
+  }
+  const onWinMetric = () => refreshMetrics();
+  window.addEventListener('scroll', onWinMetric, { passive: true });
+  window.addEventListener('resize', onWinMetric);
   function dock() {
     dockRaf = 0;
     if (disposed || !mascot) return;
     const p = mascot.restScreen(narrow() ? -1.15 : -2.05);
-    const barY = Math.min(p.y, dockFloor);
-    buddyBar.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(barY)}px) translateX(-50%)`;
-    buddyBar.classList.add('docked');
+    const barX = Math.round(p.x);
+    let barY = Math.round(Math.min(p.y, dockFloor));
+    // on a phone the words fill the lower half: the toolbar stays above them, over the companion if it must
+    if (narrow() && heroCopy && root.classList.contains('at-hero')) {
+      const t = heroCopy.getBoundingClientRect().top;
+      if (t > 0) barY = Math.round(Math.max(72, Math.min(barY, t - buddyBar.offsetHeight - 12)));
+    }
+    const barKey = `${barX},${barY}`;
+    if (barKey !== lastBarKey) {
+      lastBarKey = barKey;
+      buddyBar.style.transform = `translate(${barX}px, ${barY}px) translateX(-50%)`;
+      buddyBar.classList.add('docked');
+    }
     try { frameHero(barY); } catch (e) { /* a frame that cannot be placed is skipped; the next one tries again */ }
-    dockRaf = requestAnimationFrame(dock);
+    if (--dockLeft > 0) dockRaf = requestAnimationFrame(dock);
   }
 
   // the hero's colour panel frames the companion (it follows the figure's resting place, not its float),
@@ -729,7 +757,6 @@ export function renderLanding(container, state, navigate) {
     }
   }
   function frameHero(barY) {
-    measureCopy();
     const c = mascot.restScreen(0);
     const r = c.y - mascot.restScreen(1.8).y;            // the aura's radius, in pixels
     const vw = window.innerWidth;
@@ -926,8 +953,8 @@ export function renderLanding(container, state, navigate) {
     clearInterval(loopTimer);
     clearTimeout(headTimer); clearTimeout(sayWait); clearTimeout(stepsTimer); head.stop(); sayText.stop();
     ['wheel', 'touchstart', 'keydown'].forEach((ev) => window.removeEventListener(ev, markMoved));
-    window.removeEventListener('scroll', measureDock);
-    window.removeEventListener('resize', measureDock);
+    window.removeEventListener('scroll', onWinMetric);
+    window.removeEventListener('resize', onWinMetric);
     if (mascot) mascot.dispose();
     if (active && active.dispose === dispose) active = null;
   }
@@ -961,7 +988,7 @@ export function renderLanding(container, state, navigate) {
     mascot.setAccessory(prefs.accessory);
     current = -1;
     onScroll();
-    measureDock();
+    refreshMetrics();
     dock();
     if (!reduced) setTimeout(() => { if (!disposed && window.scrollY < 40) showBubble(); }, 750);
   }).catch(() => { stage.classList.add('no-3d'); });

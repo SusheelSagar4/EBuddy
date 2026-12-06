@@ -4,7 +4,7 @@
 //   · the loop dial (bottom right: the six stages of the learning loop, the open one popped out, Mochi in the middle)
 // Colour always means a loop stage (see design/loop.css).
 import { esc } from './ui.js';
-import { buddy } from './buddy.js';
+import { buddy, getBuddyPrefs } from './buddy.js';
 
 const LOOP = [
   { id: 'assess', label: 'Assess', href: '#diagnostic', c: 'var(--s-assess)', on: 'var(--ink)' },
@@ -157,6 +157,15 @@ function mountPalette() {
   });
 }
 
+function renderTopBuddy(link) {
+  if (!link) return;
+  const prefs = getBuddyPrefs();
+  const mood = prefs.mood || 'idle';
+  link.title = `Ask ${prefs.name || 'Mochi'}`;
+  link.setAttribute('aria-label', `Ask ${prefs.name || 'Mochi'}`);
+  link.innerHTML = buddy(mood, 38, `Ask ${prefs.name || 'Mochi'}`);
+}
+
 function mountTopBuddy() {
   const right = document.querySelector('.top-right');
   if (!right || document.getElementById('top-buddy-link')) return;
@@ -164,10 +173,9 @@ function mountTopBuddy() {
   link.href = '#chat';
   link.className = 'top-buddy-link';
   link.id = 'top-buddy-link';
-  link.setAttribute('aria-label', 'Ask the buddy');
-  link.title = 'Ask the buddy';
-  link.innerHTML = buddy('idle', 38, 'Ask the buddy', { shape: 'orb', look: 'mint', mood: 'focused', accessory: 'star' });
+  renderTopBuddy(link);
   right.appendChild(link);
+  window.addEventListener('ebuddy:prefs', () => renderTopBuddy(document.getElementById('top-buddy-link')));
 }
 
 function mount() {

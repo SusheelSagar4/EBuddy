@@ -36,16 +36,22 @@ export function mountFactStrip(screenEl, getProfile) {
     // the student's own companion in the top-right corner of the page header: one tap to Ask the buddy.
     // Not on Home (the companion beside "Hi <name>" is that link there) and not on the chat page itself.
     const corner = head;
-    if (corner && !location.hash.startsWith('#chat') && !corner.querySelector('.head-buddy')) {
+    if (corner && !location.hash.startsWith('#chat')) {
       corner.classList.add('has-head-buddy');
-      corner.insertAdjacentHTML('beforeend', `<a class="head-buddy" href="#chat" aria-label="Ask buddy">
-        ${buddy('idle', 52)}<span class="hb-tip" aria-hidden="true">Ask buddy</span></a>`);
+      const hbMarkup = `<a class="head-buddy" href="#chat" aria-label="Ask buddy">
+        ${buddy('idle', 52)}<span class="hb-tip" aria-hidden="true">Ask buddy</span></a>`;
+      const existing = corner.querySelector('.head-buddy');
+      if (!existing) corner.insertAdjacentHTML('beforeend', hbMarkup);
     }
     if (!head || head.nextElementSibling?.classList.contains('fact-strip')) return;
     head.insertAdjacentHTML('afterend', factStripHtml(p));
   };
   new MutationObserver(() => { if (!queued) { queued = true; requestAnimationFrame(place); } })
     .observe(screenEl, { childList: true, subtree: true });
+  window.addEventListener('ebuddy:prefs', () => {
+    const hb = screenEl.querySelector('.head-buddy');
+    if (hb) hb.innerHTML = `${buddy('idle', 52)}<span class="hb-tip" aria-hidden="true">Ask buddy</span>`;
+  });
 }
 
 // ------------------------------------------------------------------ evidence ledger

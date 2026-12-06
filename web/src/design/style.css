@@ -683,7 +683,7 @@ details.sem-block[open] > summary .chev { transform: rotate(180deg); }
 .signup-steps { list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: var(--space-lg) 0 var(--space-md); padding: 0; }
 .signup-steps li { display: flex; gap: 8px; align-items: flex-start; padding: 8px; border-radius: var(--radius-sm); border-top: 3px solid var(--border-color); color: var(--text-muted); min-width: 0; }
 .signup-steps li strong { display: block; font-size: 0.85rem; color: inherit; }
-.signup-steps li small { display: block; font-size: 0.74rem; color: var(--text-faint); overflow-wrap: anywhere; }
+.signup-steps li small { display: block; font-size: 0.72rem; color: var(--text-faint); overflow-wrap: break-word; }
 .signup-steps li .n { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 0.75rem; background: var(--bg-subtle); }
 .signup-steps li.active { border-top-color: var(--color-primary); color: var(--text-main); }
 .signup-steps li.active .n { background: var(--color-primary); color: var(--on-accent); }

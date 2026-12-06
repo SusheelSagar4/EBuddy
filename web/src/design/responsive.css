@@ -1,0 +1,55 @@
+/* ===================================================================
+ * PHONES AND TABLETS
+ * Loaded last. Fixes for narrow screens that the earlier sheets leave open:
+ * nothing widens the page, the top bar keeps the screen name readable, the sign-up steps stay on one row,
+ * and the My plan / Learn & practise panel becomes a short strip instead of a third of the screen.
+ * =================================================================== */
+
+/* a grid column never grows past the screen because one child inside it is wide */
+.engage-row > *, .home-grid > *, .home-cards > *, .grid-2 > *, .grid-3 > *, .fut-grid > *, .two-ledgers > * { min-width: 0; }
+.week-card .done-row > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.home-trackers > *, .ht-top > * { min-width: 0; }
+.ht-block { overflow-wrap: anywhere; }
+.gp-sem { min-width: 0; }
+@media (max-width: 640px) {
+  .gp-sems { gap: 4px; }
+  .gp-sem { flex: 1 1 0; max-width: 48px; }
+  .gp-sem small { font-size: 0.6rem; white-space: nowrap; }
+}
+
+/* ------------------------------------------------------------------ workspace panel (My plan, Learn & practise) */
+@media (max-width: 860px) {
+  body.workspace-mode .ws-side {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px 12px;
+    padding: 10px 12px; border-right: 0; border-bottom: 1.5px solid var(--border-color);
+  }
+  body.workspace-mode .ws-head { display: none; }                 /* the top bar already names the screen */
+  body.workspace-mode .ws-back { grid-column: 1; font-size: 0.78rem; white-space: nowrap; }
+  body.workspace-mode .ws-switch { grid-column: 2; }
+  body.workspace-mode .ws-groups, body.workspace-mode .ws-links { grid-column: 1 / -1; min-width: 0; }
+  body.workspace-mode .ws-groups { gap: 8px; }
+  body.workspace-mode .ws-group { padding: 6px 10px; gap: 8px; align-items: center; }
+  body.workspace-mode .ws-group.on { box-shadow: 3px 3px 0 var(--stage, var(--pop)); }
+  body.workspace-mode .ws-ico { width: 24px; height: 24px; font-size: 0.85rem; }
+  body.workspace-mode .ws-group strong { font-size: 0.74rem; }
+}
+
+/* ------------------------------------------------------------------ phones */
+@media (max-width: 640px) {
+  /* top bar: the screen name takes the free room and may wrap once; the student pill shrinks to its avatar */
+  .top-nav { gap: 6px; padding: 8px 12px; }
+  .top-left { flex: 1 1 auto; min-width: 0; gap: 6px; }
+  .top-nav h1 {
+    flex: 1 1 auto; min-width: 0; font-size: 0.84rem; line-height: 1.1; white-space: normal; overflow: hidden; text-overflow: clip;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  }
+  .top-right { flex: 0 0 auto; gap: 6px; }
+  .switcher-btn { padding: 3px; gap: 0; max-width: none; min-width: 0; }
+  .switcher-btn .switcher-text, .switcher-btn > [aria-hidden="true"] { display: none; }
+
+  /* sign-up: the five steps stay on one row, number above a short label */
+  .signup .signup-steps { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+  .signup .signup-steps li { flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 12px 2px 4px; }
+  .signup .signup-steps li small { display: none; }
+  .signup .signup-steps li strong { font-size: 0.64rem; line-height: 1.15; }
+}

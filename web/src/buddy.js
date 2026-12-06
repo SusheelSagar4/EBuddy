@@ -87,8 +87,8 @@ function shapePath(shape) {
   if (shape === 'orb') {
     return 'M60 18 C92 18 106 42 106 66 C106 94 88 112 60 112 C32 112 14 94 14 66 C14 42 28 18 60 18 Z';
   }
-  // default: chubby squishy mochi bean
-  return 'M60 22 C88 22 106 40 106 70 C106 98 90 112 60 112 C30 112 14 98 14 70 C14 40 32 22 60 22 Z';
+  // default: chubby squishy mochi bean with rounded Mochi ears matching 3D Hero Mochi
+  return 'M60 26 C70 26 77 28 82 31 C86 17 101 18 100 34 C105 44 107 56 107 70 C107 98 90 112 60 112 C30 112 13 98 13 70 C13 56 15 44 20 34 C19 18 34 17 38 31 C43 28 50 26 60 26 Z';
 }
 
 function faceMarkup(mood, animMood) {
