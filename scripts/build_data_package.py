@@ -255,7 +255,8 @@ def build_sources() -> list[dict]:
                     "url": url if URL_RE.match(url) else "", "publisher": r["publisher"],
                     "accessed_on": r["retrieved_on"], "date_basis": "recorded in the data",
                     "used_in": "|".join(sorted(tables)), "records": n, "verified": "", "licence": r["licence"],
-                    "notes": (r["notes"] + ("" if URL_RE.match(url) else f" [location: {url}]")).strip()})
+                    "notes": (r["notes"] if URL_RE.match(url) else
+                              f"No single web address: {r['notes']} [location: {url}]").strip()})
 
     seen = {o["url"] for o in out if o["url"]}
     for i, (url, b) in enumerate(sorted(prov.items()), 1):
@@ -299,7 +300,8 @@ def build_sources() -> list[dict]:
         out.append({"source_id": sid, "kind": "link_collection", "title": title, "url": url, "publisher": pub,
                     "accessed_on": acc, "date_basis": basis, "used_in": "|".join(sorted(b["tables"])),
                     "records": b["n"], "verified": verified(b), "licence": "",
-                    "notes": f"{len(b['urls'])} distinct links, listed in the tables named in used_in"})
+                    "notes": ("" if url else "No single web address: ")
+                             + f"{len(b['urls'])} distinct links, listed in the tables named in used_in"})
 
     lib = os.path.join(DATA, "raw", "library", "publications.csv")
     out.append({"source_id": "COLL_LIBRARY_CATALOGUE", "kind": "dataset_export",
@@ -308,7 +310,7 @@ def build_sources() -> list[dict]:
                 "date_basis": "date the file entered the repository (no access date recorded)",
                 "used_in": "data/raw/library/publications.csv|data/raw/library/publications_electrical.csv|data/raw/library/publications_metallurgy.csv",
                 "records": len(read_csv(lib)), "verified": "", "licence": "Institutional record",
-                "notes": "Reference only; not loaded into PostgreSQL (see data/raw/library/README.md)"})
+                "notes": "No web address: an offline catalogue export, kept in data/raw/library/. Reference only; not loaded into PostgreSQL (see data/raw/library/README.md)"})
     return out
 
 
