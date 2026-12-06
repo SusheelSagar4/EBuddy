@@ -32,7 +32,7 @@ def context(browser, width, height, student=True, scheme="light", motion="no-pre
     pg.wait_for_timeout(800)
     pg.evaluate("localStorage.clear(); localStorage.setItem('ebuddy_tour_seen', 'true');"
                 + (f"localStorage.setItem('ebuddy_student_id', '{STUDENT}');" if student else "")
-                + f"localStorage.setItem('ebuddy_theme', '{scheme}')")
+                + f"localStorage.setItem('ebuddy_theme_v2', '{scheme}')")
     pg.reload(wait_until="domcontentloaded")
     pg.wait_for_timeout(1500)
     return pg

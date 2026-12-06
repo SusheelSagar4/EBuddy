@@ -46,7 +46,7 @@ def page(browser, width, height, scheme="light"):
     pg.goto(f"{BASE}/app/#welcome", wait_until="domcontentloaded")
     pg.wait_for_timeout(800)
     pg.evaluate(f"localStorage.setItem('ebuddy_student_id', '{STUDENT}'); localStorage.setItem('ebuddy_tour_seen', 'true');"
-                f"localStorage.setItem('ebuddy_theme', '{scheme}')")
+                f"localStorage.setItem('ebuddy_theme_v2', '{scheme}')")
     pg.reload(wait_until="domcontentloaded")
     pg.wait_for_timeout(1500)
     return pg

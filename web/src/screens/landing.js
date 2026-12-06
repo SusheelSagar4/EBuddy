@@ -687,7 +687,7 @@ export function renderLanding(container, state, navigate) {
     const cur = el.dataset.theme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     const next = cur === 'dark' ? 'light' : 'dark';
     el.dataset.theme = next;
-    store.set('ebuddy_theme', next);
+    store.set('ebuddy_theme_v2', next);
   });
 
   // keep the companion's toolbar just under its resting body (not its float), settling smoothly on scroll/resize

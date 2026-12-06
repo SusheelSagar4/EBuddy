@@ -19,7 +19,7 @@ document.getElementById('theme-btn').addEventListener('click', () => {
   const r = document.documentElement;
   const cur = r.dataset.theme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
   r.dataset.theme = cur === 'dark' ? 'light' : 'dark';
-  try { localStorage.setItem('ebuddy_theme', r.dataset.theme); } catch (e) { /* storage blocked */ }
+  try { localStorage.setItem('ebuddy_theme_v2', r.dataset.theme); } catch (e) { /* storage blocked */ }
 });
 
 const shuffle = (list) => { const a = list.slice(); for (let i = a.length - 1; i > 0; i -= 1) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };

@@ -75,3 +75,31 @@
 .sr-main .sr-title { flex: 1 1 100%; }
 .sr-tags { margin-top: 0; }
 .sr-row .done-btn { width: 30px; height: 30px; }
+
+/* ------------------------------------------------------------------ phones: room for the content
+   Less padding around cards, hero titles sized for a phone, the fact strip as a tidy two-column grid,
+   chat replies at full width, and enough space at the bottom that the floating buddy never covers the last line. */
+@media (max-width: 640px) {
+  .content-container { padding: 12px 10px 104px; }
+  .screen-card { padding: 14px 12px; }
+  .page-head, .screen-header { padding: 16px 14px; }
+  .page-head.has-head-buddy, .screen-header.has-head-buddy { padding: 16px 56px 16px 14px; }
+  .page-head h2, .screen-header h2 { font-size: 1.45rem; line-height: 1.08; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+  .page-head .subtitle, .page-head p, .screen-header p { font-size: 0.9rem; line-height: 1.45; }
+  .page-head .btn, .screen-header .btn { padding: 10px 16px; font-size: 0.78rem; }
+
+  .fact-strip, .screen-card .fact-strip { display: grid; grid-template-columns: 1fr 1fr; width: 100%; margin: -8px 0 20px; }
+  .fact { border-left: 0; border-top: 1px solid var(--border-color); padding: 6px 10px; min-width: 0; flex-direction: column; align-items: flex-start; gap: 0; }
+  .fact:nth-child(-n+2) { border-top: 0; }
+  .fact:nth-child(even) { border-left: 1px solid var(--border-color); }
+  .fact:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+  .chat-feed { padding: 10px; }
+  .chat-msg.msg-assistant.has-buddy > .buddy { display: none; }
+  .chat-msg.msg-assistant.has-buddy > .msg-bubble, .chat-msg .msg-bubble { max-width: 100%; }
+
+  .btn { min-height: 40px; }
+  input, select, textarea { font-size: 16px; }   /* stops iPhone zooming in on focus */
+  .filters { flex-wrap: wrap; }
+  table { display: block; max-width: 100%; overflow-x: auto; }
+}
